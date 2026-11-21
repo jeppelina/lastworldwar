@@ -1,6 +1,6 @@
 // Övningsmotorn. Väljer nästa ord och övning utifrån hur bra barnet kan ordet (words.js), ritar övningen i
 // frågepanelen och rapporterar rätt eller fel till striden. Innehållet kommer från content/world<N>.json.
-import { record, meet, tasksFor, tierOf, isDue, NEW_AS, numOf } from './words.js';
+import { record, meet, tasksFor, tierOf, isDue, NEW_AS, numOf, READ, earMode, bridgeOn } from './words.js';
 import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
 
@@ -59,7 +59,7 @@ export class Quiz {
     this.node = o.content.nodes[o.nodeIdx] || o.content.nodes[o.content.nodes.length - 1];
     this.items = [...(o.prior || []).map((i) => ({ ...i, node: 0 })), ...o.content.items]; this.byId = Object.fromEntries(this.items.map((i) => [i.id, i]));
     const n = this.node.n, boss = this.node.type === 'boss';
-    this.reach = this.items.filter((i) => i.node <= n);                                   // allt barnet kan ha mött hittills
+    this.reach = this.items.filter((i) => i.node <= n && !i.noDrill);                     // allt barnet kan ha mött hittills (småorden, noDrill, övas bara i meningar)
     this.own = boss ? this.reach.filter((i) => i.node > 0) : [...(this.node.introduce || []), ...(this.node.phrases || [])].map((id) => this.byId[id]).filter(Boolean);
     this.earlier = this.reach.filter((i) => !this.own.includes(i));
     this.sentences = (this.node.sentences || []).map((id) => o.content.sentences.find((s) => s.id === id)).filter(Boolean);
@@ -68,6 +68,7 @@ export class Quiz {
     if (this.firstOptions === undefined) this.firstOptions = K.firstOptions || 2;
     // De nya övningarna (K.ex): i striderna. Ordgymmet (GymQuiz i gym.js) får samma övningar som förut om det inte ber om dem.
     this.extra = o.extra !== undefined ? !!o.extra : new.target === Quiz && !!(K.ex && K.ex.on);
+    this.earTeach = o.earTeach !== undefined ? !!o.earTeach : new.target === Quiz;      // möt-kortet i öronläget: i striderna, inte i gymmet
     this.hunts = this.extra ? this.sentences.filter((s) => this.huntable(s)) : [];     // meningar med scen (Scene Hunt), även för den som inte läser
     if (!this.reading) {          // utan läsning: ord utan bild tas nästan inte med (ungefär vart sjunde), och inga meningar
       const keep = (i) => !!i.pic || Math.random() < 0.15, hasPic = this.own.some((i) => i.pic);
@@ -120,6 +121,8 @@ export class Quiz {
   task(item) {
     const rec = this.book[item.id]; this.last = item; this.cnt[item.id] = (this.cnt[item.id] || 0) + 1;
     const list = tasksFor(item, rec, this.reading, this.extra), F = forced();
+    // Öronläget (v33): ett ord som fått för många fel på läsfrågor visas först som möt-kort igen, en gång per strid.
+    if (rec && earMode(rec) && this.meetOn && this.earTeach && !(this.taught || (this.taught = new Set())).has(item.id)) { this.taught.add(item.id); return { item, type: 'meet', meet: true, reteach: true }; }
     const t = { item, type: F && list.includes(F) ? F : pick(list), free: !rec && !this.meetOn, meet: !rec && this.meetOn };
     if (NEW_AS[t.type] && !this.prep(t)) t.type = pick(tasksFor(item, rec, this.reading));
     return t;
@@ -159,8 +162,8 @@ export class Quiz {
   }
   // Meningens innehållsord (uses, annars brickorna som finns som ord). Småorden (isolated: false) finns inte bland orden i spelet.
   usesOf(s) {
-    if (s.uses && s.uses.length) return s.uses.filter((id) => this.byId[id]);
-    const en = new Map(this.items.map((i) => [String(i.en).toLowerCase(), i.id]));
+    if (s.uses && s.uses.length) return s.uses.filter((id) => this.byId[id] && !this.byId[id].noDrill);
+    const en = new Map(this.items.filter((i) => !i.noDrill).map((i) => [String(i.en).toLowerCase(), i.id]));
     return [...new Set((s.tiles || []).map((t) => en.get(String(t).toLowerCase().replace(/[^a-z' ]/g, ''))).filter(Boolean))];
   }
   ready(s) { return this.usesOf(s).every((id) => !!this.book[id]); }      // alla innehållsord är mötta
@@ -190,7 +193,16 @@ export class Quiz {
   // Ett ord vars möt-kort är uppe men inte tryckt räknas fortfarande som nytt här.
   newNow() { let left = Math.max(0, this.newCap - this.newSeen); return this.own.filter((i) => !this.book[i.id] && (this.intro.has(i.id) || left-- > 0)); }
 
-  foils(item, n, needPic) {
+  // plain (v33, läsfrågor under K.read.similarFrom): skrivna felalternativ som börjar på en annan bokstav och helst är tydligt
+  // olika långa, och inga av innehållets lika ord (item.foils, t.ex. five: four, fly). Räcker de inte fylls det på som förut.
+  foils(item, n, needPic, plain = false) {
+    if (plain) {
+      const f0 = (i) => String(i.en).charAt(0).toLowerCase(), len = (i) => String(i.en).length;
+      const okP = (i) => i && i !== item && i.pos !== 'phrase' === (item.pos !== 'phrase') && i.sv !== item.sv && f0(i) !== f0(item);
+      const c = shuffle(this.reach.filter(okP)), far = c.filter((i) => Math.abs(len(i) - len(item)) >= 2), near = c.filter((i) => !far.includes(i));
+      const got = [...far, ...near].slice(0, n); if (got.length >= n) return got;
+      return [...got, ...this.foils(item, n + got.length, needPic).filter((i) => !got.includes(i))].slice(0, n);
+    }
     const ok = (i) => i && i !== item && i.pos !== 'phrase' === (item.pos !== 'phrase') && (!needPic || i.pic) && i.sv !== item.sv;
     const out = (item.foils || []).map((id) => this.byId[id]).filter((i) => ok(i) && i.node <= this.node.n);
     const same = shuffle(this.reach.filter((i) => ok(i) && !out.includes(i) && (i.cat === item.cat || i.pos === item.pos)));
@@ -255,7 +267,9 @@ export class Quiz {
         urls.forEach((u, i) => { p = p.then(() => { cs.forEach((c) => c.classList.remove('playing')); if (cs[i]) cs[i].classList.add('playing'); return P(u); }); });
         p.then(() => cs.forEach((c) => c.classList.remove('playing'))); };
       for (const o of opts) {
-        const b = document.createElement('button'); b.className = 'card' + (txt ? ' txt' : '') + (o.cls ? ' ' + o.cls : ''); b.innerHTML = o.html;
+        const b = document.createElement('button'); b.className = 'card' + (txt ? ' txt' : '') + (o.cls ? ' ' + o.cls : '') + (o.say ? ' has-say' : ''); b.innerHTML = o.html;
+        if (o.say) { const sb = document.createElement('span'); sb.className = 'say'; sb.textContent = '🔊'; sb.setAttribute('role', 'button'); sb.setAttribute('aria-label', 'Hear this word');
+          sb.onclick = (e) => { e.stopPropagation(); if (!locked) P(o.say); }; b.appendChild(sb); }      // bron: lyssna på kortet först, sedan välja
         b.onclick = () => { if (locked || stepped) return;
           if (fixing) { if (o.ok) { b.classList.remove('tapme'); P(en); fixing = false; finish(false); } return; }      // efter fel svar: barnet trycker på rätt kort, och hör ordet, innan striden går vidare
           if (o.ok && o.next) { stepped = true; b.classList.add('right'); return o.next(); }
@@ -270,7 +284,10 @@ export class Quiz {
     };
     // Ljudkort: ett nummer i en färgad ring och en högtalare. Orden hörs i kortens ordning (x.seq).
     const soundCards = (list) => list.map((o, i) => ({ html: `<span class="qsnd"><b class="q${i}">${i + 1}</b>🔊</span>`, ok: o === it }));
-    const withFoils = (n, needPic, html) => shuffle([it, ...this.foils(it, n, needPic)]).map((o) => ({ html: html(o), ok: o === it }));
+    // Läsfrågorna (v33, READ i words.js): lättare felalternativ under K.read.similarFrom, och en ljudknapp på varje kort
+    // (o.say) tills ordet har klarat K.read.bridge läsfrågor.
+    const RD = K.read || {}, isRead = !!it && RD.on && READ.includes(T), plain = isRead && Math.max(0, tierOf(this.book[it.id])) < (RD.similarFrom || 0), bridge = isRead && bridgeOn(this.book[it.id]);
+    const withFoils = (n, needPic, html) => shuffle([it, ...this.foils(it, n, needPic, plain)]).map((o) => ({ html: html(o), ok: o === it, say: bridge && o.audio ? `audio/${o.audio}.mp3` : null }));
     const nFirst = Math.max(1, this.firstOptions - 1);                   // riskfri första fråga (bara när möt-korten är av): firstOptions kort (balance.js)
     const rr = it && this.book[it.id], hard = !!rr && rr.w >= (this.pk.hardWrong || 99) && rr.w > rr.r;      // svårt ord: fler fel än rätt. Då bara två val.
     // Antal felalternativ efter ordets nivå (K.choices, v18): två kort på Wood, tre på Iron, fyra från Steel.

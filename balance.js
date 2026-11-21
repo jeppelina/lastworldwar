@@ -179,7 +179,12 @@
 //                    halva saldot. Bossens krav kan ha ord från tidigare världar (K.gate.boss.also): världsboss 2 vill ha
 //                    tio ord från värld 1 på Gold (sex i yngre läget). Ordgymmet tränar sex ord tills de stiger (K.gym.focus),
 //                    18 frågor per pass: ungefär fem ord når Gold per pass. Saldot fick sedan ett tak på 500 ('balance-v32-cap').
-export const version = 32;
+//   v33  2026-11-21  Läsfrågorna (K.read): det läsande barnet hade 80 till 88 procent rätt på frågor med ljud men 56 och 63 på
+//                    bild -> skrivet ord och svenska -> engelska. Felalternativen börjar på en annan bokstav under Gold, korten
+//                    har en ljudknapp tills ordet klarat två läsfrågor, och två fel i rad byter ordet till lyssnarfrågor tills
+//                    två rätt. Ordlistan (K.words): småorden a, the, and, is, can, it, this, not övas bara i meningar, och den
+//                    som inte är i ung-läget får högst 11 nya ord per bana (värld 1 tappar flower, map, enemy, go_to_bed, preschool).
+export const version = 33;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -317,6 +322,14 @@ export const K = {
   meet: { on: true, gap: 2 },
   // Power start: alla banans nya ord hörda på sidan före striden ger första rätta svaret mult gånger skadan. Bara skadan.
   powerStart: { on: true, mult: 2 },
+  // v33: ordlistan för övningarna (drillContent i words.js). skip: småord som bara finns i meningar, inte som egna ord.
+  // max: högst så många nya ord och fraser per bana för den som inte är i ung-läget (ung-läget har redan hälften).
+  // v33: läsfrågorna (bild -> skrivet ord, svenska -> engelska), se READ i words.js. similarFrom: från den nivån (3 = Gold) får
+  // korten lika ord (cake, cookie); under den börjar felalternativen på en annan bokstav. bridge: så många rätta läsfrågor
+  // har korten en ljudknapp. backAfter: så många fel i rad på läsfrågor byter ordet till lyssnarfrågor (med ett möt-kort i
+  // striden), backRight: så många rätta lyssnarsvar tar tillbaka läsfrågorna.
+  read: { on: true, similarFrom: 3, bridge: 2, backAfter: 2, backRight: 2 },
+  words: { skip: ['a', 'the', 'and', 'is', 'can', 'it', 'this', 'not'], max: 11 },
   wordShare: 1,        // andel av varje banas ord som används (introduce och phrases, de första i listan). 1 = alla.
   // Minispel (noderna av typen 'mini' i map/data.js och sidostoppen). Guldet räknas som fiendeguld på nodens rek, så att det
   // växer med världarna: first = så många fienders guld första gången noden spelas klart (vinst eller inte), daily = första

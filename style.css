@@ -164,6 +164,9 @@ header h2 { flex:1; margin:0; font-size:18px; } header .back { background:var(--
 .word .gap { letter-spacing:3px; } .word u { color:#d8433b; text-decoration:none; }
 .cards.n2 { grid-template-columns:repeat(2, 1fr); max-width:520px; } .cards.n3 { grid-template-columns:repeat(3, 1fr); }
 .card.txt { font-size:clamp(17px, 4vw, 32px); font-weight:800; color:#1d1b2e; padding:4px; overflow-wrap:anywhere; }
+.card.has-say { position:relative; padding-bottom:46px; }
+.card .say { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); font-size:24px; line-height:1; padding:6px 22px; border-radius:999px; background:#2b4a9a; color:#fff; box-shadow:0 3px 0 #1b2f66; cursor:pointer; }
+.card .say:active { transform:translateX(-50%) translateY(2px); box-shadow:0 1px 0 #1b2f66; }
 .tilebox { flex:1; max-width:760px; display:flex; flex-direction:column; gap:10px; justify-content:center; }
 .slots, .tiles { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
 .slots i { font-style:normal; min-width:44px; height:48px; padding:0 8px; border-radius:10px; border:3px dashed #5a6088; display:grid; place-items:center; font-size:24px; font-weight:800; }

@@ -60,12 +60,29 @@ export function meet(book, id, day) { if (!book[id]) book[id] = { s: 0, d: 0, la
 // start: försprång. Är det här första gången ordet möts och svaret är rätt får ordet minst så många poäng.
 // Spelet ger inget försprång längre (balans v13). Parametern finns kvar för att gamla svar i loggen ska spelas upp exakt som förut.
 // Returnerar { before, after, top, up }: nivån före och efter, högsta nivån före svaret, och up = ordet nådde en ny högsta nivå.
+// ---------- Läsfrågorna (balans v33, K.read) ----------
+// READ: frågorna där barnet ska hitta den skrivna engelskan utan ljud (bild -> ord, svenska -> engelska). Det var där det
+// läsande barnet föll (56 och 63 procent rätt 2026-11-21, mot 80 till 88 på frågorna med ljud).
+//   rd  rätta svar på en läsfråga totalt. Under K.read.bridge har korten en ljudknapp (bron från ljud till skrift).
+//   rx  fel på läsfrågor sedan senaste rätta. Vid K.read.backAfter får ordet lyssnarfrågor i stället (earMode).
+//   rb  rätta lyssnarsvar i öronläget. Vid K.read.backRight går ordet tillbaka till läsfrågorna.
+// Fälten räknas fram ur svarsloggen som allt annat i ordboken och påverkar inte poäng eller nivå.
+export const READ = ['picture_pick_word', 'sv_to_en'];
+const EAR = ['listen_pick_word', 'listen_pick_picture', 'en_to_sv', 'true_false'];
+const RK = () => K.read || {};
+export const earMode = (rec) => !!rec && !!RK().on && (rec.rx || 0) >= (RK().backAfter || 99);
+export const bridgeOn = (rec) => !!RK().on && (!rec || (rec.rd || 0) < (RK().bridge || 0));
+function readTrack(rec, right, type) {
+  if (READ.includes(type)) { if (right) { rec.rd = (rec.rd || 0) + 1; rec.rx = 0; rec.rb = 0; } else rec.rx = (rec.rx || 0) + 1; return; }
+  if (right && EAR.includes(type) && earMode(rec)) { rec.rb = (rec.rb || 0) + 1; if (rec.rb >= (RK().backRight || 2)) { rec.rx = 0; rec.rb = 0; } }
+}
 export function record(book, id, right, type, day, start = 0) {
   const first = !book[id], rec = meet(book, id, day), before = tierOf(rec);
   if (rec.mt === undefined) rec.mt = Math.max(0, before);    // bok från före balans v2: nivåer som redan nåtts räknas som nådda
   if (rec.last !== day) rec.td = 0;
   rec.last = day;
   if (rec.qday !== day) { rec.qday = day; rec.qn = 0; rec.qw = 0; } rec.qn++; if (!right) rec.qw++;      // frågor och fel i dag (för urvalet i quiz.js)
+  readTrack(rec, right, type);
   if (right) {
     let gain = WEIGHT[type] || 1;
     if (rec.ld !== day) { if (rec.ld >= 0 && day - rec.ld >= INTERVAL[before]) gain *= 2; rec.d++; rec.ld = day; }   // ny dag, och extra om det gått lagom lång tid
@@ -108,11 +125,32 @@ export function thinContent(content, share) {
   if (!(share < 1)) return content;
   const drop = new Set();
   const nodes = content.nodes.map((n) => { const o = { ...n }; for (const key of ['introduce', 'phrases']) { const a = n[key] || [], keep = Math.ceil(a.length * share); a.slice(keep).forEach((id) => drop.add(id)); o[key] = a.slice(0, keep); } return o; });
+  return dropWords(content, nodes, drop);
+}
+// Tar bort orden i drop ur världens ordlista, och meningarna som använder dem. nodes: banorna med sina nya listor.
+function dropWords(content, nodes, drop, mark = (i) => i) {
   const en = new Map(content.items.map((i) => [String(i.en).toLowerCase(), i.id]));
   const uses = (s) => (s.uses && s.uses.length ? s.uses : [...new Set((s.tiles || []).map((t) => en.get(String(t).toLowerCase().replace(/[^a-z' ]/g, ''))).filter(Boolean))]);
   const gone = new Set((content.sentences || []).filter((s) => uses(s).some((u) => drop.has(u))).map((s) => s.id));
   for (const n of nodes) n.sentences = (n.sentences || []).filter((id) => !gone.has(id));
-  return { ...content, nodes, items: content.items.filter((i) => !drop.has(i.id)), sentences: (content.sentences || []).filter((s) => !gone.has(s.id)) };
+  return { ...content, nodes, items: content.items.filter((i) => !drop.has(i.id)).map(mark), sentences: (content.sentences || []).filter((s) => !gone.has(s.id)) };
+}
+
+// Ordlistan för övningarna (balans v33, K.words). skip: småord (a, the, and ...) som inte övas som egna ord. De ligger kvar
+// i världens ordlista (märkta noDrill) så att meningarna som använder dem finns kvar, men inga banor inför dem och quiz.js
+// frågar inte på dem. max: högst så många nya ord och fraser per bana; de sista nya orden på en längre bana tas bort helt
+// (som i thinContent). max 0 = inget tak (ung-läget har redan hälften av orden).
+export function drillContent(content, { max = 0, skip = [] } = {}) {
+  const sk = new Set(skip), drop = new Set();
+  if (!max && !content.items.some((i) => sk.has(i.id))) return content;
+  const nodes = content.nodes.map((n) => {
+    const o = { ...n }, I = (n.introduce || []).filter((id) => !sk.has(id)), Ph = (n.phrases || []).filter((id) => !sk.has(id));
+    let over = max > 0 ? I.length + Ph.length - max : 0;
+    const cut = Math.max(0, Math.min(over, I.length - 1)); I.slice(I.length - cut).forEach((id) => drop.add(id)); o.introduce = I.slice(0, I.length - cut);
+    over -= cut; o.phrases = over > 0 ? Ph.slice(0, Ph.length - over) : Ph; if (over > 0) Ph.slice(Ph.length - over).forEach((id) => drop.add(id));
+    return o;
+  });
+  return dropWords(content, nodes, drop, (i) => (sk.has(i.id) ? { ...i, noDrill: true } : i));
 }
 
 // Vilka övningar som passar ordet just nu. Ord med bild börjar med att lyssna och peka; ord utan bild börjar
@@ -122,7 +160,8 @@ export function thinContent(content, share) {
 // quiz.js drar en plats på måfå: varje ny typ får round(andel * 60) platser och resten fylls med de vanliga typerna.
 // Om en ny typ inte går att göra just då (inget att räkna, inget felalternativ) väljer quiz.js ur den vanliga listan.
 export function tasksFor(item, rec, reading = true, extra = false) {
-  const base = baseTasks(item, rec, reading), E = K.ex;
+  let base = baseTasks(item, rec, reading); const E = K.ex;
+  if (earMode(rec)) base = base.map((t) => (READ.includes(t) ? 'listen_pick_word' : t));      // öronläget: läsfrågorna byts mot ljud -> skrivet ord
   if (!extra || !rec || !E || !E.on) return base;
   const t = Math.max(0, tierOf(rec)), add = [], n = numOf(item);
   if (n >= E.count.min && n <= E.count.max) {      // räkna med örat (v24): välj gruppen från första mötet, lägg dem i huset från houseFrom

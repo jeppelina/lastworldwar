@@ -6,7 +6,7 @@ import { Battle, loadArt } from './battle.js';
 import { Quiz } from './quiz.js';
 import { showTitle, playIntro, drawPage } from './intro.js';
 import { pic, preloadPics } from './pics.js';
-import { TIERS, STEEL, tierOf, isDue, nextNeed, countAt, thinContent, logRows, replayRows, record as recordWord } from './words.js';
+import { TIERS, STEEL, tierOf, isDue, nextNeed, countAt, thinContent, drillContent, logRows, replayRows, record as recordWord } from './words.js';
 import * as R from './rules.js';
 import { K, version as BV, nodes as BAL_NODES } from './balance.js';
 import * as sync from './sync.js';
@@ -252,8 +252,11 @@ function enterMap(jump) {
 // Världens innehåll så som det här barnet möter det: ung-läget och K.wordShare tar bort de sista orden på varje bana.
 const THIN = {};
 const wordShare = (p = P) => (p && p.young ? K.young.thin : K.wordShare ?? 1);
-function contentFor(k, p = P) { const c = CONTENT[k], sh = wordShare(p); if (!c || !(sh < 1)) return c || null; const key = k + '|' + sh; return THIN[key] || (THIN[key] = thinContent(c, sh)); }
-const counts = (it, p) => !it.combo && (p.reading !== false || (!!it.pic && !it.newPic));   // den som inte läser möter nästan bara ord med bild, så bara de räknas. Fraserna med ritad bild (combo) och ord som fått bild senare (newPic) räknas inte, så att ingens stjärnor eller mätare ändras
+// K.words (v33): småorden övas inte som egna ord, och den som inte är i ung-läget får högst K.words.max nya ord per bana.
+function contentFor(k, p = P) { const c = CONTENT[k], sh = wordShare(p), W = K.words || {}; if (!c) return null; const young = !!(p && p.young), key = k + '|' + sh + '|' + young;
+  return THIN[key] || (THIN[key] = drillContent(sh < 1 ? thinContent(c, sh) : c, { max: young ? 0 : W.max || 0, skip: W.skip || [] })); }
+const SKIP = new Set((K.words && K.words.skip) || []);
+const counts = (it, p) => !it.combo && !SKIP.has(it.id) && (p.reading !== false || (!!it.pic && !it.newPic));   // den som inte läser möter nästan bara ord med bild, så bara de räknas. Fraserna med ritad bild (combo) och ord som fått bild senare (newPic) räknas inte, så att ingens stjärnor eller mätare ändras
 // Orden som en bana inför (det är dem barnet övar mest när banan spelas om).
 function nodeWords(k, i, p = P) { const c = contentFor(k, p), nd = c && c.nodes[i]; if (!nd) return []; const by = c._by || (c._by = Object.fromEntries(c.items.map((it) => [it.id, it]))); return [...(nd.introduce || []), ...(nd.phrases || [])].map((id) => by[id]).filter((it) => it && counts(it, p)); }
 // ---------- Stoppets färg och medaljerna (2026-11-18) ----------
