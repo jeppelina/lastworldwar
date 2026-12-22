@@ -740,7 +740,7 @@
   }
   // i = nodindex i stigen. sj = index i världens sidostopp (då gäller inte i).
   function openCard(i, sj) {
-    const w = worlds[view.world], isSide = sj != null && sj >= 0, nd = isSide ? w.side[sj] : w.nodes[i], d = isSide ? 0 : state.done[w.id][i], ci = curNode(w), locked = isSide ? !state.done[w.id][nd.after] : !d && i !== ci, el = $('#card');
+    const w = worlds[view.world], isSide = sj != null && sj >= 0, nd = isSide ? w.side[sj] : w.nodes[i], d = isSide ? 0 : state.done[w.id][i], ci = curNode(w), closed = !isSide && nd.type !== 'mini' ? w.closed || '' : '', locked = !!closed || (isSide ? !state.done[w.id][nd.after] : !d && i !== ci), el = $('#card');      // closed (data.js): världens stopp är stängda tills innehållet är färdigt
     cardNode = isSide ? -1 : i; cardSide = isSide ? sj : -1;
     el.querySelector('.reward').previousElementSibling.textContent = nd.type === 'shop' ? 'Today' : 'Reward';
     if (nd.type === 'shop' && isSide) return shopCard(w, nd, locked, ((worldInf(w) || {}).side || [])[sj]);
@@ -761,7 +761,7 @@
       : inf.bonus ? coin(inf.bonus) + ' the first time' : inf.f < 1 ? 'Small (' + Math.round(inf.f * 100) + '%)' : 'Gold and XP';
     el.querySelector('.stars').innerHTML = isStar(nd) ? [0, 1, 2].map((s) => icon(s < d ? 'star' : 'starOff')).join('') : 'No stars here';
     const notes = [];
-    if (locked) notes.push('Locked. Finish the levels before this one.');
+    if (locked) notes.push(closed || 'Locked. Finish the levels before this one.');
     else if (shut && !(gate.reqs && gate.reqs.length > 1)) notes.push(gate.text, 'Make more words ' + gate.tier + ' to wake the boss.');
     else if (shut) notes.push('The boss sleeps. To wake it:');
     else {

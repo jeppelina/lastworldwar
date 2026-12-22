@@ -84,6 +84,7 @@ window.GAME_DATA = {
     },
     {
       id: 'frostbergen', name: 'Frost Mountains', biome: 'ice',
+      closed: 'The road is full of snow. Come back soon!',      // tas bort när content/world4.json är på plats
       stage: 'Words', theme: 'Colours, numbers and how things are',
       nodes: [
         ['level', 'The Snow Field', 'red, blue, green', 16],
