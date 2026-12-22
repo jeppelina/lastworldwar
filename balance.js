@@ -184,7 +184,10 @@
 //                    har en ljudknapp tills ordet klarat två läsfrågor, och två fel i rad byter ordet till lyssnarfrågor tills
 //                    två rätt. Ordlistan (K.words): småorden a, the, and, is, can, it, this, not övas bara i meningar, och den
 //                    som inte är i ung-läget får högst 11 nya ord per bana (värld 1 tappar flower, map, enemy, go_to_bed, preschool).
-export const version = 33;
+//   v34  2026-12-22  Guld för ord som når Emerald och uppåt: 12, 16, 20, 25 -> 5, 6, 8, 10 (K.learn.gold). v32 sänkte bara de lägre
+//                    stegen. Barnet i ung-läget hade 29 ord på Gold, och varje ord som nådde Emerald gav 62 guld på nivå 16 (nu 26).
+//                    Guld som redan är tjänat ligger kvar.
+export const version = 34;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -302,7 +305,7 @@ export const K = {
   // Nivåerna: 0 Wood, 1 Iron, 2 Steel, 3 Gold, 4 Emerald, 5 Crystal, 6 Star, 7 Neutron Star.
   // kill: andel av fiendernas xp som finns kvar i världar som har innehållsfil (övriga världar ger full fiende-xp).
   learn: { share: [0, 0.01, 0.025, 0.035, 0.045, 0.05, 0.05, 0.05], mult: 1, kill: 0.2,
-    gold: [0, 1, 2, 3, 12, 16, 20, 25] },   // v32: Iron 2 -> 1, Steel 4 -> 2, Gold 8 -> 3 (Gold går nu fort att nå i gymmet)   // guld per ordnivå, räknat i fiendeguld på hjältens nivå (Iron 2, Steel 4 ...). 0 = inget guld för ord.
+    gold: [0, 1, 2, 3, 5, 6, 8, 10] },   // v32: Iron 2 -> 1, Steel 4 -> 2, Gold 8 -> 3 (Gold går nu fort att nå i gymmet). v34: Emerald 12 -> 5, Crystal 16 -> 6, Star 20 -> 8, Neutron Star 25 -> 10   // guld per ordnivå, räknat i fiendeguld på hjältens nivå (Iron 2, Steel 4 ...). 0 = inget guld för ord.
   // Ordmätare. boss: bossen går att utmana när `share` av världens ord har nått nivå `tier` (2 = Steel).
   // node: mätaren längs vägen (en ny bana öppnas när share av de tidigare banornas ord är Iron). INTE BYGGD i spelet:
   // föräldern har inte bett om den och ett lås på vanliga banor kan stänga in ett barn. `on` läses bara av simulatorn.
