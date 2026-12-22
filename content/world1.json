@@ -880,7 +880,7 @@
    "sv": "röd",
    "pos": "color",
    "cat": "color",
-   "pic": null,
+   "pic": "🔴",
    "hint": "🔴",
    "say": "Red.",
    "audio": "red",
@@ -900,7 +900,8 @@
     "id": "c_red_apple",
     "en": "A red apple.",
     "sv": "Ett rött äpple."
-   }
+   },
+   "newPic": true
   },
   {
    "id": "green",
@@ -908,7 +909,7 @@
    "sv": "grön",
    "pos": "color",
    "cat": "color",
-   "pic": null,
+   "pic": "🟢",
    "hint": "🟢",
    "say": "Green.",
    "audio": "green",
@@ -925,7 +926,8 @@
     "id": "c_green_frog",
     "en": "A green frog.",
     "sv": "En grön groda."
-   }
+   },
+   "newPic": true
   },
   {
    "id": "key",
@@ -1224,7 +1226,7 @@
    "sv": "blå",
    "pos": "color",
    "cat": "color",
-   "pic": null,
+   "pic": "🔵",
    "hint": "🔵",
    "say": "Blue.",
    "audio": "blue",
@@ -1241,7 +1243,8 @@
     "id": "c_blue_fish",
     "en": "A blue fish.",
     "sv": "En blå fisk."
-   }
+   },
+   "newPic": true
   },
   {
    "id": "yellow",
@@ -1249,7 +1252,7 @@
    "sv": "gul",
    "pos": "color",
    "cat": "color",
-   "pic": null,
+   "pic": "🟡",
    "hint": "🟡",
    "say": "Yellow.",
    "audio": "yellow",
@@ -1266,7 +1269,8 @@
     "id": "c_yellow_flower",
     "en": "A yellow flower.",
     "sv": "En gul blomma."
-   }
+   },
+   "newPic": true
   },
   {
    "id": "run",
@@ -1693,7 +1697,7 @@
    "sv": "svart",
    "pos": "color",
    "cat": "color",
-   "pic": null,
+   "pic": "⚫",
    "hint": "⚫",
    "say": "Black.",
    "audio": "black",
@@ -1710,7 +1714,8 @@
     "id": "c_black_cat",
     "en": "A black cat.",
     "sv": "En svart katt."
-   }
+   },
+   "newPic": true
   },
   {
    "id": "a",

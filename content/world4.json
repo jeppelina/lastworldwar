@@ -1,0 +1,3251 @@
+{
+ "schema": 1,
+ "world": "frostbergen",
+ "title": "Frost Mountains",
+ "locale": {
+  "target": "en-US",
+  "support": "sv-SE"
+ },
+ "about": "Genereras av prototypes/content/build_world4.py. Ändra där, inte här.",
+ "items": [
+  {
+   "id": "snow",
+   "en": "snow",
+   "sv": "snö",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🌨️",
+   "say": "Snow.",
+   "audio": "snow",
+   "node": 1,
+   "foils": [],
+   "avoid": [
+    "snowman",
+    "white",
+    "cold",
+    "ice"
+   ]
+  },
+  {
+   "id": "snowman",
+   "en": "snowman",
+   "sv": "snögubbe",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "⛄",
+   "say": "Snowman.",
+   "audio": "snowman",
+   "node": 1,
+   "foils": []
+  },
+  {
+   "id": "white",
+   "en": "white",
+   "sv": "vit",
+   "pos": "color",
+   "cat": "color",
+   "pic": "⚪",
+   "say": "White.",
+   "audio": "white",
+   "node": 1,
+   "foils": [],
+   "accept": [
+    "wight"
+   ]
+  },
+  {
+   "id": "scarf",
+   "en": "scarf",
+   "sv": "halsduk",
+   "pos": "noun",
+   "cat": "clothes",
+   "pic": "🧣",
+   "say": "Scarf.",
+   "audio": "scarf",
+   "node": 1,
+   "foils": []
+  },
+  {
+   "id": "glove",
+   "en": "glove",
+   "sv": "handske, vante",
+   "pos": "noun",
+   "cat": "clothes",
+   "pic": "🧤",
+   "say": "Glove.",
+   "audio": "glove",
+   "node": 1,
+   "foils": [
+    "scarf"
+   ]
+  },
+  {
+   "id": "jacket",
+   "en": "jacket",
+   "sv": "jacka",
+   "pos": "noun",
+   "cat": "clothes",
+   "pic": "🧥",
+   "say": "Jacket.",
+   "audio": "jacket",
+   "node": 1,
+   "foils": [],
+   "avoid": [
+    "t_shirt"
+   ]
+  },
+  {
+   "id": "ice",
+   "en": "ice",
+   "sv": "is",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🧊",
+   "say": "Ice.",
+   "audio": "ice",
+   "node": 2,
+   "foils": [],
+   "avoid": [
+    "cold"
+   ]
+  },
+  {
+   "id": "penguin",
+   "en": "penguin",
+   "sv": "pingvin",
+   "pos": "noun",
+   "cat": "animal",
+   "pic": "🐧",
+   "say": "Penguin.",
+   "audio": "penguin",
+   "node": 2,
+   "foils": []
+  },
+  {
+   "id": "bridge",
+   "en": "bridge",
+   "sv": "bro",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🌉",
+   "say": "Bridge.",
+   "audio": "bridge",
+   "node": 2,
+   "foils": []
+  },
+  {
+   "id": "boots",
+   "en": "boots",
+   "sv": "stövlar",
+   "pos": "noun",
+   "cat": "clothes",
+   "pic": "🥾",
+   "say": "Boots.",
+   "audio": "boots",
+   "node": 2,
+   "foils": [],
+   "avoid": [
+    "shoe",
+    "new_shoe",
+    "old_shoe"
+   ]
+  },
+  {
+   "id": "brown",
+   "en": "brown",
+   "sv": "brun",
+   "pos": "color",
+   "cat": "color",
+   "pic": "🟤",
+   "say": "Brown.",
+   "audio": "brown",
+   "node": 2,
+   "foils": [],
+   "accept": [
+    "braun"
+   ]
+  },
+  {
+   "id": "mom",
+   "en": "mom",
+   "sv": "mamma",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👩",
+   "say": "Mom.",
+   "audio": "mom",
+   "node": 3,
+   "foils": [],
+   "accept": [
+    "mum"
+   ],
+   "avoid": [
+    "sister"
+   ]
+  },
+  {
+   "id": "dad",
+   "en": "dad",
+   "sv": "pappa",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👨",
+   "say": "Dad.",
+   "audio": "dad",
+   "node": 3,
+   "foils": [],
+   "avoid": [
+    "brother"
+   ]
+  },
+  {
+   "id": "brother",
+   "en": "brother",
+   "sv": "bror",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👦",
+   "say": "Brother.",
+   "audio": "brother",
+   "node": 3,
+   "foils": [],
+   "avoid": [
+    "friend"
+   ]
+  },
+  {
+   "id": "sister",
+   "en": "sister",
+   "sv": "syster",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👧",
+   "say": "Sister.",
+   "audio": "sister",
+   "node": 3,
+   "foils": [],
+   "avoid": [
+    "friend"
+   ]
+  },
+  {
+   "id": "baby",
+   "en": "baby",
+   "sv": "bebis",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👶",
+   "say": "Baby.",
+   "audio": "baby",
+   "node": 3,
+   "foils": [],
+   "avoid": [
+    "sleep"
+   ]
+  },
+  {
+   "id": "friend",
+   "en": "friend",
+   "sv": "kompis",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "🧑‍🤝‍🧑",
+   "say": "Friend.",
+   "audio": "friend",
+   "node": 3,
+   "foils": [],
+   "avoid": [
+    "hug",
+    "play"
+   ]
+  },
+  {
+   "id": "wolf",
+   "en": "wolf",
+   "sv": "varg",
+   "pos": "noun",
+   "cat": "animal",
+   "pic": "🐺",
+   "say": "Wolf.",
+   "audio": "wolf",
+   "node": 5,
+   "foils": [],
+   "avoid": [
+    "dog",
+    "fox"
+   ]
+  },
+  {
+   "id": "dark",
+   "en": "dark",
+   "sv": "mörk",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🌑",
+   "say": "Dark.",
+   "audio": "dark",
+   "node": 5,
+   "foils": []
+  },
+  {
+   "id": "loud",
+   "en": "loud",
+   "sv": "högljudd",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "📢",
+   "say": "Loud.",
+   "audio": "loud",
+   "node": 5,
+   "foils": [],
+   "avoid": [
+    "sing",
+    "music"
+   ]
+  },
+  {
+   "id": "quiet",
+   "en": "quiet",
+   "sv": "tyst",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🤫",
+   "say": "Quiet.",
+   "audio": "quiet",
+   "node": 5,
+   "foils": [
+    "loud"
+   ]
+  },
+  {
+   "id": "scared",
+   "en": "scared",
+   "sv": "rädd",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "😱",
+   "say": "Scared.",
+   "audio": "scared",
+   "node": 5,
+   "foils": [],
+   "avoid": [
+    "cry"
+   ]
+  },
+  {
+   "id": "brave",
+   "en": "brave",
+   "sv": "modig",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🦸",
+   "say": "Brave.",
+   "audio": "brave",
+   "node": 5,
+   "foils": [
+    "scared"
+   ],
+   "avoid": [
+    "sword",
+    "shield",
+    "battle"
+   ]
+  },
+  {
+   "id": "long",
+   "en": "long",
+   "sv": "lång",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "📏",
+   "say": "Long.",
+   "audio": "long",
+   "node": 6,
+   "foils": [],
+   "avoid": [
+    "snake"
+   ]
+  },
+  {
+   "id": "short",
+   "en": "short",
+   "sv": "kort",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "📏",
+   "say": "Short.",
+   "audio": "short",
+   "node": 6,
+   "foils": [
+    "long"
+   ]
+  },
+  {
+   "id": "wet",
+   "en": "wet",
+   "sv": "blöt",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "💦",
+   "say": "Wet.",
+   "audio": "wet",
+   "node": 6,
+   "foils": [],
+   "accept": [
+    "whet"
+   ],
+   "avoid": [
+    "rain",
+    "water",
+    "swim"
+   ]
+  },
+  {
+   "id": "dry",
+   "en": "dry",
+   "sv": "torr",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🏜️",
+   "say": "Dry.",
+   "audio": "dry",
+   "node": 6,
+   "foils": [
+    "wet"
+   ],
+   "avoid": [
+    "sun",
+    "hot"
+   ]
+  },
+  {
+   "id": "heavy",
+   "en": "heavy",
+   "sv": "tung",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🏋️",
+   "say": "Heavy.",
+   "audio": "heavy",
+   "node": 6,
+   "foils": [],
+   "avoid": [
+    "strong"
+   ]
+  },
+  {
+   "id": "light",
+   "en": "light",
+   "sv": "lätt",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🪶",
+   "say": "Light.",
+   "audio": "light",
+   "node": 6,
+   "foils": [
+    "heavy"
+   ],
+   "accept": [
+    "lite"
+   ],
+   "avoid": [
+    "leaf",
+    "ball"
+   ]
+  },
+  {
+   "id": "night",
+   "en": "night",
+   "sv": "natt",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🌃",
+   "say": "Night.",
+   "audio": "night",
+   "node": 7,
+   "foils": [
+    "light"
+   ],
+   "accept": [
+    "knight"
+   ],
+   "avoid": [
+    "dark",
+    "moon",
+    "star",
+    "sleep",
+    "go_to_bed"
+   ]
+  },
+  {
+   "id": "sky",
+   "en": "sky",
+   "sv": "himmel",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🌤️",
+   "say": "Sky.",
+   "audio": "sky",
+   "node": 7,
+   "foils": [],
+   "avoid": [
+    "cloud",
+    "sun",
+    "bird"
+   ]
+  },
+  {
+   "id": "cloud",
+   "en": "cloud",
+   "sv": "moln",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "☁️",
+   "say": "Cloud.",
+   "audio": "cloud",
+   "node": 7,
+   "foils": [],
+   "avoid": [
+    "rain"
+   ]
+  },
+  {
+   "id": "pink",
+   "en": "pink",
+   "sv": "rosa",
+   "pos": "color",
+   "cat": "color",
+   "pic": "🩷",
+   "say": "Pink.",
+   "audio": "pink",
+   "node": 7,
+   "foils": []
+  },
+  {
+   "id": "purple",
+   "en": "purple",
+   "sv": "lila",
+   "pos": "color",
+   "cat": "color",
+   "pic": "🟣",
+   "say": "Purple.",
+   "audio": "purple",
+   "node": 7,
+   "foils": [
+    "pink"
+   ]
+  },
+  {
+   "id": "beautiful",
+   "en": "beautiful",
+   "sv": "vacker",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": null,
+   "say": "Beautiful.",
+   "audio": "beautiful",
+   "node": 7,
+   "foils": []
+  },
+  {
+   "id": "seal",
+   "en": "seal",
+   "sv": "säl",
+   "pos": "noun",
+   "cat": "animal",
+   "pic": "🦭",
+   "say": "Seal.",
+   "audio": "seal",
+   "node": 9,
+   "foils": [],
+   "accept": [
+    "ceil"
+   ]
+  },
+  {
+   "id": "whale",
+   "en": "whale",
+   "sv": "val",
+   "pos": "noun",
+   "cat": "animal",
+   "pic": "🐳",
+   "say": "Whale.",
+   "audio": "whale",
+   "node": 9,
+   "foils": [
+    "seal"
+   ],
+   "accept": [
+    "wail"
+   ],
+   "avoid": [
+    "fish"
+   ]
+  },
+  {
+   "id": "skate",
+   "en": "skate",
+   "sv": "åka skridskor",
+   "pos": "verb",
+   "cat": "action",
+   "pic": "⛸️",
+   "say": "Skate.",
+   "audio": "skate",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "ice"
+   ]
+  },
+  {
+   "id": "snowball",
+   "en": "snowball",
+   "sv": "snöboll",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "⚪",
+   "say": "Snowball.",
+   "audio": "snowball",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "snow",
+    "snowman",
+    "ball"
+   ]
+  },
+  {
+   "id": "grey",
+   "en": "grey",
+   "sv": "grå",
+   "pos": "color",
+   "cat": "color",
+   "pic": "🩶",
+   "say": "Grey.",
+   "audio": "grey",
+   "node": 9,
+   "foils": [],
+   "accept": [
+    "gray"
+   ]
+  },
+  {
+   "id": "wind",
+   "en": "wind",
+   "sv": "vind",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "💨",
+   "say": "Wind.",
+   "audio": "wind",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "cloud"
+   ]
+  },
+  {
+   "id": "eleven",
+   "en": "eleven",
+   "sv": "elva",
+   "pos": "number",
+   "cat": "number",
+   "pic": "🔢",
+   "say": "Eleven.",
+   "audio": "eleven",
+   "node": 10,
+   "foils": [
+    "twelve"
+   ],
+   "accept": [
+    "11"
+   ]
+  },
+  {
+   "id": "twelve",
+   "en": "twelve",
+   "sv": "tolv",
+   "pos": "number",
+   "cat": "number",
+   "pic": "🔢",
+   "say": "Twelve.",
+   "audio": "twelve",
+   "node": 10,
+   "foils": [
+    "eleven",
+    "twenty"
+   ],
+   "accept": [
+    "12"
+   ]
+  },
+  {
+   "id": "twenty",
+   "en": "twenty",
+   "sv": "tjugo",
+   "pos": "number",
+   "cat": "number",
+   "pic": "🔢",
+   "say": "Twenty.",
+   "audio": "twenty",
+   "node": 10,
+   "foils": [
+    "twelve"
+   ],
+   "accept": [
+    "20"
+   ]
+  },
+  {
+   "id": "hundred",
+   "en": "hundred",
+   "sv": "hundra",
+   "pos": "number",
+   "cat": "number",
+   "pic": "💯",
+   "say": "Hundred.",
+   "audio": "hundred",
+   "node": 10,
+   "foils": [],
+   "accept": [
+    "100",
+    "a hundred"
+   ]
+  },
+  {
+   "id": "next_to",
+   "en": "next to",
+   "sv": "bredvid",
+   "pos": "function",
+   "cat": "small",
+   "pic": "↔️",
+   "say": "Next to.",
+   "audio": "next_to",
+   "node": 10,
+   "foils": [],
+   "accept": [
+    "next two"
+   ]
+  },
+  {
+   "id": "behind",
+   "en": "behind",
+   "sv": "bakom",
+   "pos": "function",
+   "cat": "small",
+   "pic": "🔙",
+   "say": "Behind.",
+   "audio": "behind",
+   "node": 10,
+   "foils": [
+    "next_to"
+   ]
+  },
+  {
+   "id": "grandma",
+   "en": "grandma",
+   "sv": "mormor, farmor",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👵",
+   "say": "Grandma.",
+   "audio": "grandma",
+   "node": 11,
+   "foils": [
+    "grandpa"
+   ],
+   "avoid": [
+    "old"
+   ]
+  },
+  {
+   "id": "grandpa",
+   "en": "grandpa",
+   "sv": "morfar, farfar",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👴",
+   "say": "Grandpa.",
+   "audio": "grandpa",
+   "node": 11,
+   "foils": [
+    "grandma"
+   ],
+   "avoid": [
+    "old"
+   ]
+  },
+  {
+   "id": "funny",
+   "en": "funny",
+   "sv": "rolig",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🤡",
+   "say": "Funny.",
+   "audio": "funny",
+   "node": 11,
+   "foils": [],
+   "avoid": [
+    "laugh"
+   ]
+  },
+  {
+   "id": "same",
+   "en": "same",
+   "sv": "samma, lika",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🟰",
+   "say": "Same.",
+   "audio": "same",
+   "node": 11,
+   "foils": [],
+   "avoid": [
+    "two"
+   ]
+  },
+  {
+   "id": "different",
+   "en": "different",
+   "sv": "olika",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🔀",
+   "say": "Different.",
+   "audio": "different",
+   "node": 11,
+   "foils": [
+    "same"
+   ],
+   "avoid": [
+    "two"
+   ]
+  },
+  {
+   "id": "angry",
+   "en": "angry",
+   "sv": "arg",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "😠",
+   "say": "Angry.",
+   "audio": "angry",
+   "node": 12,
+   "foils": [],
+   "avoid": [
+    "enemy"
+   ]
+  },
+  {
+   "id": "tired",
+   "en": "tired",
+   "sv": "trött",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🥱",
+   "say": "Tired.",
+   "audio": "tired",
+   "node": 12,
+   "foils": [],
+   "avoid": [
+    "sleep",
+    "go_to_bed"
+   ]
+  },
+  {
+   "id": "strong",
+   "en": "strong",
+   "sv": "stark",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "💪",
+   "say": "Strong.",
+   "audio": "strong",
+   "node": 12,
+   "foils": [],
+   "avoid": [
+    "arm"
+   ]
+  },
+  {
+   "id": "mountain",
+   "en": "mountain",
+   "sv": "berg",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🏔️",
+   "say": "Mountain.",
+   "audio": "mountain",
+   "node": 12,
+   "foils": [],
+   "avoid": [
+    "go_skiing"
+   ]
+  },
+  {
+   "id": "ph_be_careful",
+   "en": "Be careful!",
+   "sv": "Var försiktig!",
+   "pos": "phrase",
+   "cat": "phrase",
+   "pic": null,
+   "say": "Be careful!",
+   "audio": "ph_be_careful",
+   "node": 2
+  },
+  {
+   "id": "ph_dont_worry",
+   "en": "Don't worry!",
+   "sv": "Oroa dig inte!",
+   "pos": "phrase",
+   "cat": "phrase",
+   "pic": null,
+   "say": "Don't worry!",
+   "audio": "ph_dont_worry",
+   "node": 12
+  },
+  {
+   "id": "ph_im_cold",
+   "en": "I'm cold!",
+   "sv": "Jag fryser!",
+   "pos": "phrase",
+   "cat": "phrase",
+   "pic": null,
+   "say": "I'm cold!",
+   "audio": "ph_im_cold",
+   "node": 12
+  }
+ ],
+ "sentences": [
+  {
+   "id": "f_snow_white",
+   "node": 1,
+   "en": "The snow is white.",
+   "sv": "Snön är vit.",
+   "say": "The snow is white.",
+   "audio": "s/f_snow_white",
+   "tiles": [
+    "The",
+    "snow",
+    "is",
+    "white"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "white",
+     "black",
+     "red"
+    ]
+   }
+  },
+  {
+   "id": "f_see_snowman",
+   "node": 1,
+   "en": "I can see a snowman.",
+   "sv": "Jag kan se en snögubbe.",
+   "say": "I can see a snowman.",
+   "audio": "s/f_see_snowman",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "a",
+    "snowman"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "snowman",
+     "scarf",
+     "jacket"
+    ]
+   }
+  },
+  {
+   "id": "f_scarf_red",
+   "node": 1,
+   "en": "My scarf is red.",
+   "sv": "Min halsduk är röd.",
+   "say": "My scarf is red.",
+   "audio": "s/f_scarf_red",
+   "tiles": [
+    "My",
+    "scarf",
+    "is",
+    "red"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "scarf",
+     "glove",
+     "jacket"
+    ]
+   }
+  },
+  {
+   "id": "f_want_jacket",
+   "node": 1,
+   "en": "I want my new jacket.",
+   "sv": "Jag vill ha min nya jacka.",
+   "say": "I want my new jacket.",
+   "audio": "s/f_want_jacket",
+   "tiles": [
+    "I",
+    "want",
+    "my",
+    "new",
+    "jacket"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "jacket",
+     "scarf",
+     "glove"
+    ]
+   }
+  },
+  {
+   "id": "f_penguin_ice",
+   "node": 2,
+   "en": "The penguin is on the ice.",
+   "sv": "Pingvinen är på isen.",
+   "say": "The penguin is on the ice.",
+   "audio": "s/f_penguin_ice",
+   "tiles": [
+    "The",
+    "penguin",
+    "is",
+    "on",
+    "the",
+    "ice"
+   ],
+   "gap": {
+    "index": 5,
+    "options": [
+     "ice",
+     "bridge",
+     "snow"
+    ]
+   }
+  },
+  {
+   "id": "f_brown_boots",
+   "node": 2,
+   "en": "I have brown boots.",
+   "sv": "Jag har bruna stövlar.",
+   "say": "I have brown boots.",
+   "audio": "s/f_brown_boots",
+   "tiles": [
+    "I",
+    "have",
+    "brown",
+    "boots"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "brown",
+     "white",
+     "black"
+    ]
+   }
+  },
+  {
+   "id": "f_walk_bridge",
+   "node": 2,
+   "en": "I can walk on the bridge.",
+   "sv": "Jag kan gå på bron.",
+   "say": "I can walk on the bridge.",
+   "audio": "s/f_walk_bridge",
+   "tiles": [
+    "I",
+    "can",
+    "walk",
+    "on",
+    "the",
+    "bridge"
+   ],
+   "gap": {
+    "index": 5,
+    "options": [
+     "bridge",
+     "ice",
+     "snow"
+    ]
+   }
+  },
+  {
+   "id": "f_penguin_fast",
+   "node": 2,
+   "en": "The penguin is fast.",
+   "sv": "Pingvinen är snabb.",
+   "say": "The penguin is fast.",
+   "audio": "s/f_penguin_fast",
+   "tiles": [
+    "The",
+    "penguin",
+    "is",
+    "fast"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "fast",
+     "brown",
+     "old"
+    ]
+   }
+  },
+  {
+   "id": "f_my_mom",
+   "node": 3,
+   "en": "This is my mom.",
+   "sv": "Det här är min mamma.",
+   "say": "This is my mom.",
+   "audio": "s/f_my_mom",
+   "tiles": [
+    "This",
+    "is",
+    "my",
+    "mom"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "mom",
+     "dad",
+     "baby"
+    ]
+   }
+  },
+  {
+   "id": "f_dad_cook",
+   "node": 3,
+   "en": "My dad can cook.",
+   "sv": "Min pappa kan laga mat.",
+   "say": "My dad can cook.",
+   "audio": "s/f_dad_cook",
+   "tiles": [
+    "My",
+    "dad",
+    "can",
+    "cook"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "dad",
+     "mom",
+     "brother"
+    ]
+   }
+  },
+  {
+   "id": "f_baby_sleep",
+   "node": 3,
+   "en": "The baby can sleep.",
+   "sv": "Bebisen kan sova.",
+   "say": "The baby can sleep.",
+   "audio": "s/f_baby_sleep",
+   "tiles": [
+    "The",
+    "baby",
+    "can",
+    "sleep"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "sleep",
+     "run",
+     "climb"
+    ]
+   }
+  },
+  {
+   "id": "f_like_friend",
+   "node": 3,
+   "en": "I like my friend.",
+   "sv": "Jag gillar min kompis.",
+   "say": "I like my friend.",
+   "audio": "s/f_like_friend",
+   "tiles": [
+    "I",
+    "like",
+    "my",
+    "friend"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "friend",
+     "baby",
+     "brother"
+    ]
+   }
+  },
+  {
+   "id": "f_sister_happy",
+   "node": 3,
+   "en": "My sister is happy.",
+   "sv": "Min syster är glad.",
+   "say": "My sister is happy.",
+   "audio": "s/f_sister_happy",
+   "tiles": [
+    "My",
+    "sister",
+    "is",
+    "happy"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "happy",
+     "sad",
+     "old"
+    ]
+   }
+  },
+  {
+   "id": "f_brother_run",
+   "node": 3,
+   "en": "My brother can run fast.",
+   "sv": "Min bror kan springa fort.",
+   "say": "My brother can run fast.",
+   "audio": "s/f_brother_run",
+   "tiles": [
+    "My",
+    "brother",
+    "can",
+    "run",
+    "fast"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "brother",
+     "sister",
+     "dad"
+    ]
+   }
+  },
+  {
+   "id": "f_forest_dark",
+   "node": 5,
+   "en": "The forest is dark.",
+   "sv": "Skogen är mörk.",
+   "say": "The forest is dark.",
+   "audio": "s/f_forest_dark",
+   "tiles": [
+    "The",
+    "forest",
+    "is",
+    "dark"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "dark",
+     "quiet",
+     "loud"
+    ]
+   }
+  },
+  {
+   "id": "f_wolf_loud",
+   "node": 5,
+   "en": "The wolf is loud.",
+   "sv": "Vargen är högljudd.",
+   "say": "The wolf is loud.",
+   "audio": "s/f_wolf_loud",
+   "tiles": [
+    "The",
+    "wolf",
+    "is",
+    "loud"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "loud",
+     "quiet",
+     "brown"
+    ]
+   }
+  },
+  {
+   "id": "f_baby_quiet",
+   "node": 5,
+   "en": "The baby is quiet.",
+   "sv": "Bebisen är tyst.",
+   "say": "The baby is quiet.",
+   "audio": "s/f_baby_quiet",
+   "tiles": [
+    "The",
+    "baby",
+    "is",
+    "quiet"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "quiet",
+     "loud",
+     "dark"
+    ]
+   }
+  },
+  {
+   "id": "f_not_scared",
+   "node": 5,
+   "en": "She is not scared.",
+   "sv": "Hon är inte rädd.",
+   "say": "She is not scared.",
+   "audio": "s/f_not_scared",
+   "tiles": [
+    "She",
+    "is",
+    "not",
+    "scared"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "scared",
+     "brave",
+     "loud"
+    ]
+   }
+  },
+  {
+   "id": "f_brother_brave",
+   "node": 5,
+   "en": "My brother is brave.",
+   "sv": "Min bror är modig.",
+   "say": "My brother is brave.",
+   "audio": "s/f_brother_brave",
+   "tiles": [
+    "My",
+    "brother",
+    "is",
+    "brave"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "brave",
+     "scared",
+     "dark"
+    ]
+   }
+  },
+  {
+   "id": "f_wolf_snow",
+   "node": 5,
+   "en": "The wolf is in the snow.",
+   "sv": "Vargen är i snön.",
+   "say": "The wolf is in the snow.",
+   "audio": "s/f_wolf_snow",
+   "tiles": [
+    "The",
+    "wolf",
+    "is",
+    "in",
+    "the",
+    "snow"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "wolf",
+     "penguin",
+     "baby"
+    ]
+   }
+  },
+  {
+   "id": "f_scarf_long",
+   "node": 6,
+   "en": "My scarf is long.",
+   "sv": "Min halsduk är lång.",
+   "say": "My scarf is long.",
+   "audio": "s/f_scarf_long",
+   "tiles": [
+    "My",
+    "scarf",
+    "is",
+    "long"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "long",
+     "short",
+     "wet"
+    ]
+   }
+  },
+  {
+   "id": "f_pencil_short",
+   "node": 6,
+   "en": "The pencil is short.",
+   "sv": "Pennan är kort.",
+   "say": "The pencil is short.",
+   "audio": "s/f_pencil_short",
+   "tiles": [
+    "The",
+    "pencil",
+    "is",
+    "short"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "short",
+     "long",
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "f_dog_wet",
+   "node": 6,
+   "en": "The dog is wet.",
+   "sv": "Hunden är blöt.",
+   "say": "The dog is wet.",
+   "audio": "s/f_dog_wet",
+   "tiles": [
+    "The",
+    "dog",
+    "is",
+    "wet"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "wet",
+     "dry",
+     "light"
+    ]
+   }
+  },
+  {
+   "id": "f_jacket_dry",
+   "node": 6,
+   "en": "My jacket is dry.",
+   "sv": "Min jacka är torr.",
+   "say": "My jacket is dry.",
+   "audio": "s/f_jacket_dry",
+   "tiles": [
+    "My",
+    "jacket",
+    "is",
+    "dry"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "dry",
+     "wet",
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "f_box_heavy",
+   "node": 6,
+   "en": "The box is heavy.",
+   "sv": "Lådan är tung.",
+   "say": "The box is heavy.",
+   "audio": "s/f_box_heavy",
+   "tiles": [
+    "The",
+    "box",
+    "is",
+    "heavy"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "heavy",
+     "light",
+     "short"
+    ]
+   }
+  },
+  {
+   "id": "f_hat_light",
+   "node": 6,
+   "en": "My hat is light.",
+   "sv": "Min mössa är lätt.",
+   "say": "My hat is light.",
+   "audio": "s/f_hat_light",
+   "tiles": [
+    "My",
+    "hat",
+    "is",
+    "light"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "light",
+     "heavy",
+     "long"
+    ]
+   }
+  },
+  {
+   "id": "f_night_dark",
+   "node": 7,
+   "en": "The night is dark.",
+   "sv": "Natten är mörk.",
+   "say": "The night is dark.",
+   "audio": "s/f_night_dark",
+   "tiles": [
+    "The",
+    "night",
+    "is",
+    "dark"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "dark",
+     "pink",
+     "loud"
+    ]
+   }
+  },
+  {
+   "id": "f_see_cloud",
+   "node": 7,
+   "en": "I can see a cloud.",
+   "sv": "Jag kan se ett moln.",
+   "say": "I can see a cloud.",
+   "audio": "s/f_see_cloud",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "a",
+    "cloud"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "cloud",
+     "star",
+     "wolf"
+    ]
+   }
+  },
+  {
+   "id": "f_sky_beautiful",
+   "node": 7,
+   "en": "The sky is beautiful.",
+   "sv": "Himlen är vacker.",
+   "say": "The sky is beautiful.",
+   "audio": "s/f_sky_beautiful",
+   "tiles": [
+    "The",
+    "sky",
+    "is",
+    "beautiful"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "beautiful",
+     "heavy",
+     "scared"
+    ]
+   }
+  },
+  {
+   "id": "f_want_pink",
+   "node": 7,
+   "en": "I want a pink hat.",
+   "sv": "Jag vill ha en rosa mössa.",
+   "say": "I want a pink hat.",
+   "audio": "s/f_want_pink",
+   "tiles": [
+    "I",
+    "want",
+    "a",
+    "pink",
+    "hat"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "pink",
+     "purple",
+     "white"
+    ]
+   }
+  },
+  {
+   "id": "f_whale_big",
+   "node": 9,
+   "en": "The whale is big.",
+   "sv": "Valen är stor.",
+   "say": "The whale is big.",
+   "audio": "s/f_whale_big",
+   "tiles": [
+    "The",
+    "whale",
+    "is",
+    "big"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "whale",
+     "seal",
+     "penguin"
+    ]
+   }
+  },
+  {
+   "id": "f_seal_ice",
+   "node": 9,
+   "en": "The seal is on the ice.",
+   "sv": "Sälen är på isen.",
+   "say": "The seal is on the ice.",
+   "audio": "s/f_seal_ice",
+   "tiles": [
+    "The",
+    "seal",
+    "is",
+    "on",
+    "the",
+    "ice"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "seal",
+     "whale",
+     "wolf"
+    ]
+   }
+  },
+  {
+   "id": "f_skate_ice",
+   "node": 9,
+   "en": "I can skate on the ice.",
+   "sv": "Jag kan åka skridskor på isen.",
+   "say": "I can skate on the ice.",
+   "audio": "s/f_skate_ice",
+   "tiles": [
+    "I",
+    "can",
+    "skate",
+    "on",
+    "the",
+    "ice"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "skate",
+     "swim",
+     "climb"
+    ]
+   }
+  },
+  {
+   "id": "f_big_snowball",
+   "node": 9,
+   "en": "I have a big snowball.",
+   "sv": "Jag har en stor snöboll.",
+   "say": "I have a big snowball.",
+   "audio": "s/f_big_snowball",
+   "tiles": [
+    "I",
+    "have",
+    "a",
+    "big",
+    "snowball"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "snowball",
+     "seal",
+     "whale"
+    ]
+   }
+  },
+  {
+   "id": "f_sky_grey",
+   "node": 9,
+   "en": "The sky is grey.",
+   "sv": "Himlen är grå.",
+   "say": "The sky is grey.",
+   "audio": "s/f_sky_grey",
+   "tiles": [
+    "The",
+    "sky",
+    "is",
+    "grey"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "grey",
+     "purple",
+     "brown"
+    ]
+   }
+  },
+  {
+   "id": "f_hear_wind",
+   "node": 9,
+   "en": "I can hear the wind.",
+   "sv": "Jag kan höra vinden.",
+   "say": "I can hear the wind.",
+   "audio": "s/f_hear_wind",
+   "tiles": [
+    "I",
+    "can",
+    "hear",
+    "the",
+    "wind"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "wind",
+     "cloud",
+     "snow"
+    ]
+   }
+  },
+  {
+   "id": "f_twelve_eggs",
+   "node": 10,
+   "en": "I have twelve eggs.",
+   "sv": "Jag har tolv ägg.",
+   "say": "I have twelve eggs.",
+   "audio": "s/f_twelve_eggs",
+   "tiles": [
+    "I",
+    "have",
+    "twelve",
+    "eggs"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "twelve",
+     "eleven",
+     "twenty"
+    ]
+   }
+  },
+  {
+   "id": "f_twenty_stars",
+   "node": 10,
+   "en": "I can see twenty stars.",
+   "sv": "Jag kan se tjugo stjärnor.",
+   "say": "I can see twenty stars.",
+   "audio": "s/f_twenty_stars",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "twenty",
+    "stars"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "twenty",
+     "twelve",
+     "eleven"
+    ]
+   }
+  },
+  {
+   "id": "f_next_to_seal",
+   "node": 10,
+   "en": "The penguin is next to the seal.",
+   "sv": "Pingvinen är bredvid sälen.",
+   "say": "The penguin is next to the seal.",
+   "audio": "s/f_next_to_seal",
+   "tiles": [
+    "The",
+    "penguin",
+    "is",
+    "next to",
+    "the",
+    "seal"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "next to",
+     "behind",
+     "under"
+    ]
+   }
+  },
+  {
+   "id": "f_behind_tree",
+   "node": 10,
+   "en": "The wolf is behind the tree.",
+   "sv": "Vargen är bakom trädet.",
+   "say": "The wolf is behind the tree.",
+   "audio": "s/f_behind_tree",
+   "tiles": [
+    "The",
+    "wolf",
+    "is",
+    "behind",
+    "the",
+    "tree"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "behind",
+     "next to",
+     "under"
+    ]
+   }
+  },
+  {
+   "id": "f_grandma_old",
+   "node": 11,
+   "en": "My grandma is old.",
+   "sv": "Min mormor är gammal.",
+   "say": "My grandma is old.",
+   "audio": "s/f_grandma_old",
+   "tiles": [
+    "My",
+    "grandma",
+    "is",
+    "old"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "grandma",
+     "baby",
+     "sister"
+    ]
+   }
+  },
+  {
+   "id": "f_see_grandpa",
+   "node": 11,
+   "en": "I can see my grandpa.",
+   "sv": "Jag kan se min morfar.",
+   "say": "I can see my grandpa.",
+   "audio": "s/f_see_grandpa",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "my",
+    "grandpa"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "grandpa",
+     "grandma",
+     "friend"
+    ]
+   }
+  },
+  {
+   "id": "f_friend_funny",
+   "node": 11,
+   "en": "My friend is funny.",
+   "sv": "Min kompis är rolig.",
+   "say": "My friend is funny.",
+   "audio": "s/f_friend_funny",
+   "tiles": [
+    "My",
+    "friend",
+    "is",
+    "funny"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "funny",
+     "same",
+     "long"
+    ]
+   }
+  },
+  {
+   "id": "f_same_hat",
+   "node": 11,
+   "en": "We have the same hat.",
+   "sv": "Vi har samma mössa.",
+   "say": "We have the same hat.",
+   "audio": "s/f_same_hat",
+   "tiles": [
+    "We",
+    "have",
+    "the",
+    "same",
+    "hat"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "same",
+     "funny",
+     "different"
+    ]
+   }
+  },
+  {
+   "id": "f_different_music",
+   "node": 11,
+   "en": "They like different music.",
+   "sv": "De gillar olika musik.",
+   "say": "They like different music.",
+   "audio": "s/f_different_music",
+   "tiles": [
+    "They",
+    "like",
+    "different",
+    "music"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "different",
+     "same",
+     "heavy"
+    ]
+   }
+  },
+  {
+   "id": "f_mountain_big",
+   "node": 12,
+   "en": "The mountain is big.",
+   "sv": "Berget är stort.",
+   "say": "The mountain is big.",
+   "audio": "s/f_mountain_big",
+   "tiles": [
+    "The",
+    "mountain",
+    "is",
+    "big"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "big",
+     "small",
+     "white"
+    ]
+   }
+  },
+  {
+   "id": "f_wolf_angry",
+   "node": 12,
+   "en": "The wolf is angry.",
+   "sv": "Vargen är arg.",
+   "say": "The wolf is angry.",
+   "audio": "s/f_wolf_angry",
+   "tiles": [
+    "The",
+    "wolf",
+    "is",
+    "angry"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "angry",
+     "tired",
+     "funny"
+    ]
+   }
+  },
+  {
+   "id": "f_dad_strong",
+   "node": 12,
+   "en": "My dad is strong.",
+   "sv": "Min pappa är stark.",
+   "say": "My dad is strong.",
+   "audio": "s/f_dad_strong",
+   "tiles": [
+    "My",
+    "dad",
+    "is",
+    "strong"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "strong",
+     "tired",
+     "different"
+    ]
+   }
+  },
+  {
+   "id": "f_baby_tired",
+   "node": 12,
+   "en": "The baby is tired.",
+   "sv": "Bebisen är trött.",
+   "say": "The baby is tired.",
+   "audio": "s/f_baby_tired",
+   "tiles": [
+    "The",
+    "baby",
+    "is",
+    "tired"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "tired",
+     "strong",
+     "angry"
+    ]
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "n": 1,
+   "type": "level",
+   "name": "The Snow Field",
+   "introduce": [
+    "snow",
+    "snowman",
+    "white",
+    "scarf",
+    "glove",
+    "jacket"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_snow_white",
+    "f_see_snowman",
+    "f_scarf_red",
+    "f_want_jacket"
+   ],
+   "young": {
+    "introduce": [
+     "snow",
+     "snowman",
+     "white",
+     "red",
+     "blue"
+    ],
+    "sentences": [
+     "c_red_apple",
+     "c_blue_fish"
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "type": "level",
+   "name": "The Ice Bridge",
+   "introduce": [
+    "ice",
+    "penguin",
+    "bridge",
+    "boots",
+    "brown"
+   ],
+   "phrases": [
+    "ph_be_careful"
+   ],
+   "sentences": [
+    "f_penguin_ice",
+    "f_brown_boots",
+    "f_walk_bridge",
+    "f_penguin_fast"
+   ],
+   "young": {
+    "introduce": [
+     "ice",
+     "penguin",
+     "green",
+     "yellow",
+     "sun"
+    ],
+    "sentences": [
+     "c_green_frog",
+     "c_yellow_flower",
+     "c_green_leaf"
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "type": "level",
+   "name": "Igloo Village",
+   "introduce": [
+    "mom",
+    "dad",
+    "brother",
+    "sister",
+    "baby",
+    "friend"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_my_mom",
+    "f_dad_cook",
+    "f_baby_sleep",
+    "f_like_friend",
+    "f_sister_happy",
+    "f_brother_run"
+   ],
+   "young": {
+    "introduce": [
+     "mom",
+     "dad",
+     "one",
+     "two",
+     "three"
+    ],
+    "sentences": [
+     "c_two_dogs",
+     "c_three_frogs",
+     "c_one_egg",
+     "c_three_pigs"
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "type": "chest",
+   "name": "Frozen Chest",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 5,
+   "type": "level",
+   "name": "The Cave",
+   "introduce": [
+    "wolf",
+    "dark",
+    "loud",
+    "quiet",
+    "scared",
+    "brave"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_forest_dark",
+    "f_wolf_loud",
+    "f_baby_quiet",
+    "f_not_scared",
+    "f_brother_brave",
+    "f_wolf_snow"
+   ],
+   "young": {
+    "introduce": [
+     "wolf",
+     "scared",
+     "black",
+     "four",
+     "five"
+    ],
+    "sentences": [
+     "c_black_cat",
+     "c_four_bees",
+     "c_five_stars"
+    ]
+   }
+  },
+  {
+   "n": 6,
+   "type": "level",
+   "name": "The Icicles",
+   "introduce": [
+    "long",
+    "short",
+    "wet",
+    "dry",
+    "heavy",
+    "light"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_scarf_long",
+    "f_pencil_short",
+    "f_dog_wet",
+    "f_jacket_dry",
+    "f_box_heavy",
+    "f_hat_light"
+   ],
+   "young": {
+    "introduce": [
+     "long",
+     "short",
+     "cold",
+     "hot",
+     "six"
+    ],
+    "sentences": []
+   }
+  },
+  {
+   "n": 7,
+   "type": "level",
+   "name": "Northern Lights",
+   "introduce": [
+    "night",
+    "sky",
+    "cloud",
+    "pink",
+    "purple",
+    "beautiful"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_night_dark",
+    "f_see_cloud",
+    "f_sky_beautiful",
+    "f_want_pink"
+   ],
+   "young": {
+    "introduce": [
+     "night",
+     "cloud",
+     "pink",
+     "purple",
+     "seven"
+    ],
+    "sentences": []
+   }
+  },
+  {
+   "n": 8,
+   "type": "shop",
+   "name": "The Ice Mirrors",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 9,
+   "type": "level",
+   "name": "The Frozen Lake",
+   "introduce": [
+    "seal",
+    "whale",
+    "skate",
+    "snowball",
+    "grey",
+    "wind"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_whale_big",
+    "f_seal_ice",
+    "f_skate_ice",
+    "f_big_snowball",
+    "f_sky_grey",
+    "f_hear_wind"
+   ],
+   "young": {
+    "introduce": [
+     "seal",
+     "whale",
+     "run",
+     "jump",
+     "ball"
+    ],
+    "sentences": []
+   }
+  },
+  {
+   "n": 10,
+   "type": "level",
+   "name": "The Glacier",
+   "introduce": [
+    "eleven",
+    "twelve",
+    "twenty",
+    "hundred",
+    "next_to",
+    "behind"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_twelve_eggs",
+    "f_twenty_stars",
+    "f_next_to_seal",
+    "f_behind_tree"
+   ],
+   "young": {
+    "introduce": [
+     "in",
+     "on",
+     "under",
+     "nine",
+     "ten"
+    ],
+    "sentences": []
+   }
+  },
+  {
+   "n": 11,
+   "type": "level",
+   "name": "The Warm Cabin",
+   "introduce": [
+    "grandma",
+    "grandpa",
+    "funny",
+    "same",
+    "different"
+   ],
+   "phrases": [],
+   "sentences": [
+    "f_grandma_old",
+    "f_see_grandpa",
+    "f_friend_funny",
+    "f_same_hat",
+    "f_different_music"
+   ],
+   "young": {
+    "introduce": [
+     "apple",
+     "key",
+     "sock",
+     "flower",
+     "hungry"
+    ],
+    "sentences": []
+   },
+   "blocks": true
+  },
+  {
+   "n": 12,
+   "type": "level",
+   "name": "The Peak",
+   "introduce": [
+    "angry",
+    "tired",
+    "strong",
+    "mountain"
+   ],
+   "phrases": [
+    "ph_dont_worry",
+    "ph_im_cold"
+   ],
+   "sentences": [
+    "f_mountain_big",
+    "f_wolf_angry",
+    "f_dad_strong",
+    "f_baby_tired"
+   ],
+   "young": {
+    "introduce": [
+     "angry",
+     "tired",
+     "strong",
+     "mountain"
+    ],
+    "sentences": []
+   },
+   "blocks": true
+  },
+  {
+   "n": 13,
+   "type": "boss",
+   "name": "The Shivering Giant",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  }
+ ],
+ "borrow": {
+  "items": [
+   {
+    "id": "red",
+    "en": "red",
+    "sv": "röd",
+    "pos": "color",
+    "cat": "color",
+    "pic": "🔴",
+    "say": "Red.",
+    "audio": "red",
+    "accept": [
+     "read"
+    ],
+    "node": 1,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "blue",
+    "en": "blue",
+    "sv": "blå",
+    "pos": "color",
+    "cat": "color",
+    "pic": "🔵",
+    "say": "Blue.",
+    "audio": "blue",
+    "node": 1,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "green",
+    "en": "green",
+    "sv": "grön",
+    "pos": "color",
+    "cat": "color",
+    "pic": "🟢",
+    "say": "Green.",
+    "audio": "green",
+    "node": 2,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "yellow",
+    "en": "yellow",
+    "sv": "gul",
+    "pos": "color",
+    "cat": "color",
+    "pic": "🟡",
+    "say": "Yellow.",
+    "audio": "yellow",
+    "node": 2,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "sun",
+    "en": "sun",
+    "sv": "sol",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "☀️",
+    "say": "Sun.",
+    "audio": "sun",
+    "accept": [
+     "son"
+    ],
+    "node": 2,
+    "foils": [
+     "star",
+     "moon"
+    ],
+    "from": 1
+   },
+   {
+    "id": "one",
+    "en": "one",
+    "sv": "ett",
+    "pos": "number",
+    "cat": "number",
+    "pic": "1️⃣",
+    "say": "One.",
+    "audio": "one",
+    "accept": [
+     "won",
+     "1"
+    ],
+    "node": 3,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "two",
+    "en": "two",
+    "sv": "två",
+    "pos": "number",
+    "cat": "number",
+    "pic": "2️⃣",
+    "say": "Two.",
+    "audio": "two",
+    "accept": [
+     "to",
+     "too",
+     "2"
+    ],
+    "node": 3,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "three",
+    "en": "three",
+    "sv": "tre",
+    "pos": "number",
+    "cat": "number",
+    "pic": "3️⃣",
+    "say": "Three.",
+    "audio": "three",
+    "accept": [
+     "3"
+    ],
+    "node": 3,
+    "foils": [
+     "tree"
+    ],
+    "from": 1
+   },
+   {
+    "id": "black",
+    "en": "black",
+    "sv": "svart",
+    "pos": "color",
+    "cat": "color",
+    "pic": "⚫",
+    "say": "Black.",
+    "audio": "black",
+    "node": 5,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "four",
+    "en": "four",
+    "sv": "fyra",
+    "pos": "number",
+    "cat": "number",
+    "pic": "4️⃣",
+    "say": "Four.",
+    "audio": "four",
+    "accept": [
+     "for",
+     "4"
+    ],
+    "node": 5,
+    "foils": [
+     "five"
+    ],
+    "from": 1
+   },
+   {
+    "id": "five",
+    "en": "five",
+    "sv": "fem",
+    "pos": "number",
+    "cat": "number",
+    "pic": "5️⃣",
+    "say": "Five.",
+    "audio": "five",
+    "accept": [
+     "5"
+    ],
+    "node": 5,
+    "foils": [
+     "four",
+     "fly"
+    ],
+    "from": 1
+   },
+   {
+    "id": "cold",
+    "en": "cold",
+    "sv": "kall",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🥶",
+    "say": "Cold.",
+    "audio": "cold",
+    "node": 6,
+    "foils": [
+     "hot"
+    ],
+    "from": 2
+   },
+   {
+    "id": "hot",
+    "en": "hot",
+    "sv": "varm",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🥵",
+    "say": "Hot.",
+    "audio": "hot",
+    "accept": [
+     "hut"
+    ],
+    "node": 6,
+    "avoid": [
+     "sun"
+    ],
+    "foils": [],
+    "from": 2
+   },
+   {
+    "id": "six",
+    "en": "six",
+    "sv": "sex",
+    "pos": "number",
+    "cat": "number",
+    "pic": "6️⃣",
+    "say": "Six.",
+    "audio": "six",
+    "node": 6,
+    "foils": [],
+    "from": 2
+   },
+   {
+    "id": "seven",
+    "en": "seven",
+    "sv": "sju",
+    "pos": "number",
+    "cat": "number",
+    "pic": "7️⃣",
+    "say": "Seven.",
+    "audio": "seven",
+    "node": 7,
+    "foils": [
+     "six"
+    ],
+    "from": 2
+   },
+   {
+    "id": "run",
+    "en": "run",
+    "sv": "springa",
+    "pos": "verb",
+    "cat": "action",
+    "pic": "🏃",
+    "say": "Run.",
+    "audio": "run",
+    "node": 9,
+    "avoid": [
+     "walk",
+     "run_fast"
+    ],
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "jump",
+    "en": "jump",
+    "sv": "hoppa",
+    "pos": "verb",
+    "cat": "action",
+    "pic": "🤸",
+    "say": "Jump.",
+    "audio": "jump",
+    "node": 9,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "ball",
+    "en": "ball",
+    "sv": "boll",
+    "pos": "noun",
+    "cat": "thing",
+    "pic": "⚽",
+    "say": "Ball.",
+    "audio": "ball",
+    "node": 9,
+    "avoid": [
+     "in",
+     "on",
+     "under",
+     "next_to",
+     "behind",
+     "same"
+    ],
+    "foils": [],
+    "from": 2
+   },
+   {
+    "id": "in",
+    "en": "in",
+    "sv": "i",
+    "pos": "function",
+    "cat": "small",
+    "pic": "📥",
+    "say": "In.",
+    "audio": "in",
+    "accept": [
+     "inn"
+    ],
+    "node": 10,
+    "foils": [],
+    "from": 2
+   },
+   {
+    "id": "on",
+    "en": "on",
+    "sv": "på",
+    "pos": "function",
+    "cat": "small",
+    "pic": "🔝",
+    "say": "On.",
+    "audio": "on",
+    "node": 10,
+    "foils": [
+     "in"
+    ],
+    "from": 2
+   },
+   {
+    "id": "under",
+    "en": "under",
+    "sv": "under",
+    "pos": "function",
+    "cat": "small",
+    "pic": "⬇️",
+    "say": "Under.",
+    "audio": "under",
+    "node": 10,
+    "foils": [
+     "on",
+     "in"
+    ],
+    "from": 2
+   },
+   {
+    "id": "nine",
+    "en": "nine",
+    "sv": "nio",
+    "pos": "number",
+    "cat": "number",
+    "pic": "9️⃣",
+    "say": "Nine.",
+    "audio": "nine",
+    "node": 10,
+    "foils": [
+     "seven"
+    ],
+    "from": 2
+   },
+   {
+    "id": "ten",
+    "en": "ten",
+    "sv": "tio",
+    "pos": "number",
+    "cat": "number",
+    "pic": "🔟",
+    "say": "Ten.",
+    "audio": "ten",
+    "node": 10,
+    "foils": [],
+    "from": 2
+   },
+   {
+    "id": "apple",
+    "en": "apple",
+    "sv": "äpple",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "🍎",
+    "say": "Apple.",
+    "audio": "apple",
+    "node": 11,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "key",
+    "en": "key",
+    "sv": "nyckel",
+    "pos": "noun",
+    "cat": "thing",
+    "pic": "🔑",
+    "say": "Key.",
+    "audio": "key",
+    "node": 11,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "sock",
+    "en": "sock",
+    "sv": "strumpa",
+    "pos": "noun",
+    "cat": "clothes",
+    "pic": "🧦",
+    "say": "Sock.",
+    "audio": "sock",
+    "accept": [
+     "sok"
+    ],
+    "node": 11,
+    "avoid": [
+     "boots"
+    ],
+    "foils": [
+     "shoe"
+    ],
+    "from": 2
+   },
+   {
+    "id": "flower",
+    "en": "flower",
+    "sv": "blomma",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "🌸",
+    "say": "Flower.",
+    "audio": "flower",
+    "accept": [
+     "flour"
+    ],
+    "node": 11,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "hungry",
+    "en": "hungry",
+    "sv": "hungrig",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🍽️",
+    "say": "Hungry.",
+    "audio": "hungry",
+    "node": 11,
+    "avoid": [
+     "eat"
+    ],
+    "foils": [],
+    "from": 2
+   }
+  ],
+  "sentences": [
+   {
+    "id": "c_red_apple",
+    "en": "A red apple.",
+    "sv": "Ett rött äpple.",
+    "say": "A red apple.",
+    "audio": "s/c_red_apple",
+    "uses": [
+     "a",
+     "red",
+     "apple"
+    ],
+    "tiles": [
+     "A",
+     "red",
+     "apple"
+    ],
+    "scene": {
+     "pic": "🍎",
+     "color": "red"
+    },
+    "foils": [
+     {
+      "pic": "🍏",
+      "color": "green"
+     },
+     {
+      "pic": "🌼",
+      "color": "yellow"
+     },
+     {
+      "pic": "🍎",
+      "color": "red",
+      "n": 2
+     }
+    ],
+    "node": 1
+   },
+   {
+    "id": "c_blue_fish",
+    "en": "A blue fish.",
+    "sv": "En blå fisk.",
+    "say": "A blue fish.",
+    "audio": "s/c_blue_fish",
+    "uses": [
+     "a",
+     "blue",
+     "fish"
+    ],
+    "tiles": [
+     "A",
+     "blue",
+     "fish"
+    ],
+    "scene": {
+     "pic": "🐟",
+     "color": "blue"
+    },
+    "foils": [
+     {
+      "pic": "🐠",
+      "color": "yellow"
+     },
+     {
+      "pic": "🐸",
+      "color": "green"
+     },
+     {
+      "pic": "💧",
+      "color": "blue"
+     }
+    ],
+    "node": 1
+   },
+   {
+    "id": "c_green_frog",
+    "en": "A green frog.",
+    "sv": "En grön groda.",
+    "say": "A green frog.",
+    "audio": "s/c_green_frog",
+    "uses": [
+     "a",
+     "green",
+     "frog"
+    ],
+    "tiles": [
+     "A",
+     "green",
+     "frog"
+    ],
+    "scene": {
+     "pic": "🐸",
+     "color": "green"
+    },
+    "foils": [
+     {
+      "pic": "🐟",
+      "color": "blue"
+     },
+     {
+      "pic": "🍏",
+      "color": "green"
+     },
+     {
+      "pic": "🍃",
+      "color": "green"
+     }
+    ],
+    "node": 2
+   },
+   {
+    "id": "c_yellow_flower",
+    "en": "A yellow flower.",
+    "sv": "En gul blomma.",
+    "say": "A yellow flower.",
+    "audio": "s/c_yellow_flower",
+    "uses": [
+     "a",
+     "yellow",
+     "flower"
+    ],
+    "tiles": [
+     "A",
+     "yellow",
+     "flower"
+    ],
+    "scene": {
+     "pic": "🌼",
+     "color": "yellow"
+    },
+    "foils": [
+     {
+      "pic": "🌹",
+      "color": "red"
+     },
+     {
+      "pic": "☀️",
+      "color": "yellow"
+     },
+     {
+      "pic": "🍃",
+      "color": "green"
+     }
+    ],
+    "node": 2
+   },
+   {
+    "id": "c_green_leaf",
+    "en": "A green leaf.",
+    "sv": "Ett grönt löv.",
+    "say": "A green leaf.",
+    "audio": "s/c_green_leaf",
+    "uses": [
+     "a",
+     "green",
+     "leaf"
+    ],
+    "tiles": [
+     "A",
+     "green",
+     "leaf"
+    ],
+    "scene": {
+     "pic": "🍃",
+     "color": "green"
+    },
+    "foils": [
+     {
+      "pic": "🍂",
+      "color": "red"
+     },
+     {
+      "pic": "🐸",
+      "color": "green"
+     },
+     {
+      "pic": "🌹",
+      "color": "red"
+     }
+    ],
+    "node": 2
+   },
+   {
+    "id": "c_two_dogs",
+    "en": "Two dogs.",
+    "sv": "Två hundar.",
+    "say": "Two dogs.",
+    "audio": "s/c_two_dogs",
+    "uses": [
+     "two",
+     "dog"
+    ],
+    "tiles": [
+     "Two",
+     "dogs"
+    ],
+    "scene": {
+     "pic": "🐶",
+     "n": 2
+    },
+    "foils": [
+     {
+      "pic": "🐶",
+      "n": 1
+     },
+     {
+      "pic": "🐶",
+      "n": 3
+     },
+     {
+      "pic": "🐱",
+      "n": 2
+     }
+    ],
+    "node": 3
+   },
+   {
+    "id": "c_three_frogs",
+    "en": "Three frogs.",
+    "sv": "Tre grodor.",
+    "say": "Three frogs.",
+    "audio": "s/c_three_frogs",
+    "uses": [
+     "three",
+     "frog"
+    ],
+    "tiles": [
+     "Three",
+     "frogs"
+    ],
+    "scene": {
+     "pic": "🐸",
+     "n": 3
+    },
+    "foils": [
+     {
+      "pic": "🐸",
+      "n": 2
+     },
+     {
+      "pic": "🐸",
+      "n": 1
+     },
+     {
+      "pic": "🦆",
+      "n": 3
+     }
+    ],
+    "node": 3
+   },
+   {
+    "id": "c_one_egg",
+    "en": "One egg.",
+    "sv": "Ett ägg.",
+    "say": "One egg.",
+    "audio": "s/c_one_egg",
+    "uses": [
+     "one",
+     "egg"
+    ],
+    "tiles": [
+     "One",
+     "egg"
+    ],
+    "scene": {
+     "pic": "🥚",
+     "n": 1
+    },
+    "foils": [
+     {
+      "pic": "🥚",
+      "n": 2
+     },
+     {
+      "pic": "🥚",
+      "n": 3
+     },
+     {
+      "pic": "🍎",
+      "n": 1
+     }
+    ],
+    "node": 3
+   },
+   {
+    "id": "c_three_pigs",
+    "en": "Three pigs.",
+    "sv": "Tre grisar.",
+    "say": "Three pigs.",
+    "audio": "s/c_three_pigs",
+    "uses": [
+     "three",
+     "pig"
+    ],
+    "tiles": [
+     "Three",
+     "pigs"
+    ],
+    "scene": {
+     "pic": "🐷",
+     "n": 3
+    },
+    "foils": [
+     {
+      "pic": "🐷",
+      "n": 2
+     },
+     {
+      "pic": "🐮",
+      "n": 3
+     },
+     {
+      "pic": "🐷",
+      "n": 1
+     }
+    ],
+    "node": 3
+   },
+   {
+    "id": "c_black_cat",
+    "en": "A black cat.",
+    "sv": "En svart katt.",
+    "say": "A black cat.",
+    "audio": "s/c_black_cat",
+    "uses": [
+     "a",
+     "black",
+     "cat"
+    ],
+    "tiles": [
+     "A",
+     "black",
+     "cat"
+    ],
+    "scene": {
+     "pic": "🐈‍⬛",
+     "color": "black"
+    },
+    "foils": [
+     {
+      "pic": "🐱",
+      "color": "yellow"
+     },
+     {
+      "pic": "🐶",
+      "color": "black"
+     },
+     {
+      "pic": "🐈‍⬛",
+      "color": "black",
+      "n": 2
+     }
+    ],
+    "node": 5
+   },
+   {
+    "id": "c_four_bees",
+    "en": "Four bees.",
+    "sv": "Fyra bin.",
+    "say": "Four bees.",
+    "audio": "s/c_four_bees",
+    "uses": [
+     "four",
+     "bee"
+    ],
+    "tiles": [
+     "Four",
+     "bees"
+    ],
+    "scene": {
+     "pic": "🐝",
+     "n": 4
+    },
+    "foils": [
+     {
+      "pic": "🐝",
+      "n": 5
+     },
+     {
+      "pic": "🐝",
+      "n": 3
+     },
+     {
+      "pic": "🐦",
+      "n": 4
+     }
+    ],
+    "node": 5
+   },
+   {
+    "id": "c_five_stars",
+    "en": "Five stars.",
+    "sv": "Fem stjärnor.",
+    "say": "Five stars.",
+    "audio": "s/c_five_stars",
+    "uses": [
+     "five",
+     "star"
+    ],
+    "tiles": [
+     "Five",
+     "stars"
+    ],
+    "scene": {
+     "pic": "⭐",
+     "n": 5
+    },
+    "foils": [
+     {
+      "pic": "⭐",
+      "n": 4
+     },
+     {
+      "pic": "⭐",
+      "n": 2
+     },
+     {
+      "pic": "🌸",
+      "n": 5
+     }
+    ],
+    "node": 5
+   }
+  ]
+ }
+}

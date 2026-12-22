@@ -6,7 +6,7 @@ import { Battle, loadArt } from './battle.js';
 import { Quiz } from './quiz.js';
 import { showTitle, playIntro, drawPage } from './intro.js';
 import { pic, preloadPics } from './pics.js';
-import { TIERS, STEEL, tierOf, isDue, nextNeed, countAt, thinContent, drillContent, logRows, replayRows, record as recordWord } from './words.js';
+import { TIERS, STEEL, tierOf, isDue, nextNeed, countAt, thinContent, youngContent, drillContent, logRows, replayRows, record as recordWord } from './words.js';
 import * as R from './rules.js';
 import { K, version as BV, nodes as BAL_NODES } from './balance.js';
 import * as sync from './sync.js';
@@ -254,7 +254,7 @@ const THIN = {};
 const wordShare = (p = P) => (p && p.young ? K.young.thin : K.wordShare ?? 1);
 // K.words (v33): småorden övas inte som egna ord, och den som inte är i ung-läget får högst K.words.max nya ord per bana.
 function contentFor(k, p = P) { const c = CONTENT[k], sh = wordShare(p), W = K.words || {}; if (!c) return null; const young = !!(p && p.young), key = k + '|' + sh + '|' + young;
-  return THIN[key] || (THIN[key] = drillContent(sh < 1 ? thinContent(c, sh) : c, { max: young ? 0 : W.max || 0, skip: W.skip || [] })); }
+  return THIN[key] || (THIN[key] = drillContent(young ? youngContent(c, sh) : sh < 1 ? thinContent(c, sh) : c, { max: young ? 0 : W.max || 0, skip: W.skip || [] })); }
 const SKIP = new Set((K.words && K.words.skip) || []);
 const counts = (it, p) => !it.combo && !SKIP.has(it.id) && (p.reading !== false || (!!it.pic && !it.newPic));   // den som inte läser möter nästan bara ord med bild, så bara de räknas. Fraserna med ritad bild (combo) och ord som fått bild senare (newPic) räknas inte, så att ingens stjärnor eller mätare ändras
 // Orden som en bana inför (det är dem barnet övar mest när banan spelas om).
@@ -317,7 +317,7 @@ function practiceTarget(k, p = P) { for (let j = k; j >= 0; j--) { const i = pra
 function bossGate(k, p = P) {
   const G = K.gate && K.gate.boss, c = contentFor(k, p); if (!G || !c) return null;
   const items = c.items.filter((it) => counts(it, p)), n = items.length, have = countAt(p.words || {}, items, G.tier);
-  const need = Math.ceil((p.young ? K.young.bossShare : G.share) * n - 1e-9), forced = !!(p.open && p.open[R.WORLD_IDS[k]]), best = practiceNode(k, p);
+  const need = Math.min(p.young ? K.young.bossMax || Infinity : Infinity, Math.ceil((p.young ? K.young.bossShare : G.share) * n - 1e-9)), forced = !!(p.open && p.open[R.WORLD_IDS[k]]), best = practiceNode(k, p);
   // Finns ingen bana att öva på hålls bossen öppen: mätaren får aldrig stänga in ett barn.
   // Krav på ord från tidigare världar (K.gate.boss.also, v32), till exempel tio ord från värld 1 på Gold. De övas i den världens
   // ordgym, som alltid finns, så de håller bossen stängd även när det inte finns någon bana att öva på här.
@@ -500,7 +500,7 @@ function maybeStory(r, k, i, node, w, then) {
     const key = w.id + ':' + i, last = (P.lstory || {})[key];
     if (!list.length || (last && last.day === today() && last.dn >= (K.listen.perDay || 1) && !r.force)) return then();      // högst perDay berättelser per stopp och dag
     const story = list[(last ? last.n : 0) % list.length], items = {};
-    for (let j = 0; j <= k; j++) { const c = contentFor(j); if (c) for (const it of c.items) items[it.id] = items[it.id] || it; }
+    for (let j = k; j >= 0; j--) { const c = contentFor(j); if (c) for (const it of c.items) items[it.id] = items[it.id] || it; }      // världens egen kopia först: ett lånat ord (yngre läget) räknas där men inte i värld 1
     const book = P.words || (P.words = {}), here = new Set((contentFor(k).nodes || []).slice(0, i + 1).flatMap((nd) => nd ? [...(nd.introduce || []), ...(nd.phrases || [])] : [])), met = (it) => (!!book[it.id] || here.has(it.id)) && counts(it, P), log = battle && battle.quiz ? battle.quiz.log : null, day = dayNum();
     let gold = 0;
     unlock();
@@ -997,14 +997,14 @@ function sv(key, text) { return heardFew(key) ? `  (${text})` : ''; }
 function heardFew(key) { P.heard = P.heard || {}; P.heard[key] = (P.heard[key] || 0) + 1; return P.heard[key] <= 5; }
 
 // ---------- Boken: orden man har mött, färgade efter hur bra man kan dem. Ord man inte mött finns inte här. ----------
-const CATS = [['animal', 'Animals'], ['nature', 'Nature'], ['home', 'At home'], ['game', 'The game'], ['body', 'The body'], ['food', 'Food'], ['clothes', 'Clothes'], ['thing', 'Things'], ['color', 'Colours'], ['number', 'Numbers'], ['verb', 'Doing words'], ['adj', 'Describing words'], ['small', 'Small words'], ['function', 'Small words'], ['phrase', 'Phrases']];
+const CATS = [['animal', 'Animals'], ['nature', 'Nature'], ['home', 'At home'], ['game', 'The game'], ['body', 'The body'], ['family', 'The family'], ['food', 'Food'], ['clothes', 'Clothes'], ['thing', 'Things'], ['color', 'Colours'], ['number', 'Numbers'], ['verb', 'Doing words'], ['adj', 'Describing words'], ['small', 'Small words'], ['function', 'Small words'], ['phrase', 'Phrases']];
 let bSel = null;
 function openBook() { bSel = null; show('book'); renderBook(); }
 // ---------- Ordgymmet (gym.js): träna alla mötta ord, ingen fiende. Nås från ordboken. ----------
 // k = världen vars gym barnet står i: där tränas den världens ord. I en värld utan ordlista tränas alla mötta ord.
 function startGym(k) {
   if (battle) { battle.destroy(); battle = null; }
-  const book = P.words || (P.words = {}), src = CONTENT[k] ? [CONTENT[k]] : Object.values(CONTENT), items = src.flatMap((c) => c.items).filter((it) => book[it.id] && counts(it, P));
+  const book = P.words || (P.words = {}), src = CONTENT[k] ? [P.young && CONTENT[k].borrow ? contentFor(k) : CONTENT[k]] : Object.values(CONTENT), items = src.flatMap((c) => c.items).filter((it) => book[it.id] && counts(it, P));      // borrow: yngre lägets ordlista har ord ur tidigare världar
   const sentences = P.reading === false ? [] : MAP ? MAP.worlds.flatMap((w, j) => (CONTENT[j] && (!CONTENT[k] || j === k) ? CONTENT[j].sentences.filter((s) => ((P.done || {})[w.id] || [])[s.node - 1] && s.tiles.length <= 6) : [])) : [];
   const lv0 = P.level, before = heroStats(P), day = dayNum();
   run = { level: P.level, stats: before, words: 0, wordXp: 0 };
@@ -1165,7 +1165,7 @@ function namesForm() {
       const bought = buys.length ? `<details class="buys"><summary>Senaste köp (${buys.length})</summary>` + buys.map((e) => { const it = BY_ID[e.payload.item]; return `<div class="buy"><span>${it ? it.name : e.payload.item}, ${fmt(e.payload.price)} guld, ${when(e.ts)}</span><button type="button" class="btn alt" data-u="${i}:${e.payload.item}">Ångra köpet</button></div>`; }).join('') + '</details>' : '';
       return `<div class="kid"><input data-i="${i}" maxlength="12" value="${p.name.replace(/"/g, '')}" aria-label="Namn ${i + 1}"><label class="chk"><input type="checkbox" data-r="${i}" ${p.reading !== false ? 'checked' : ''}> Läser</label><label class="chk"><input type="checkbox" data-y="${i}" ${p.young ? 'checked' : ''}> Yngre barn</label>${gate}${powers}${bought}${story}</div>`;
     }).join('') + `</div><p class="dim">Utan "Läser" får barnet nästan bara bilduppgifter, och högst två val när något ska läsas.</p>
-    <p class="dim">"Yngre barn": ${pct(K.young.thin)} procent av orden på varje bana, bossen öppnar när ${pct(K.young.bossShare)} procent av världens ord är Steel (annars ${pct(K.gate.boss.share)}), och varje ord som blir starkare ger ${K.young.learnMult} gånger så mycket xp.</p>
+    <p class="dim">"Yngre barn": ${pct(K.young.thin)} procent av orden på varje bana, bossen öppnar när ${pct(K.young.bossShare)} procent av världens ord är Steel, dock högst ${K.young.bossMax} ord (annars ${pct(K.gate.boss.share)}), och varje ord som blir starkare ger ${K.young.learnMult} gånger så mycket xp.</p>
     <p class="dim">"Öppna bossen för hand" släpper barnet förbi ordmätaren i den värld det står i. Använd den om barnet har fastnat.</p>
     <p class="dim">Berättelsen: korta stunder där kejsaren visar sig, efter verkliga framsteg och med minst ${K.story.gap} vunna strider emellan. De ger och tar ingenting. Tryck på en stund för att spela upp den igen. "Nollställ berättelsen" gör att barnet får se dem på nytt, och det som stunderna har ändrat på kartan försvinner tills dess.</p>
     <p class="dim">Små händelser (sedan 2026-11-16): korta skämt och spår på kartan i takt med framstegen, med samma avstånd som stunderna. Spåren (flagga vid en slagen boss, staty dagen efter, en hittad kista med ett skämt i, en blomma per ${K.happen.bloomEvery} starka ord) och livet på kartan (djur, väder, vagn, båt, fyrverkeri, husdjuret) ger heller ingenting.</p>
@@ -1238,7 +1238,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
 (async function () {
   const art = await loadArt();
   words = (await (await fetch('audio/words.json')).json()).words;
-  for (const n of [1, 2, 3]) try { const c = await (await fetch(`content/world${n}.json`)).json(); c.items = c.items.filter((it) => it.isolated !== false); CONTENT[n - 1] = c; } catch (e) { console.error(`world${n}.json`, e); }
+  for (const n of [1, 2, 3, 4]) try { const c = await (await fetch(`content/world${n}.json`)).json(); c.items = c.items.filter((it) => it.isolated !== false); CONTENT[n - 1] = c; } catch (e) { console.error(`world${n}.json`, e); }
   for (const f of bossFiles()) try { BOSSDATA[f] = await (await fetch(f)).json(); } catch (e) { console.error(f, e); }      // saknas filen klarar sig bossen utan (se boss/sphinx.js)
   checkUpdate(); preloadPics();
   armyPool().then((a) => { ARMY = a; });                              // kejsarens armé (berättelsen): släpps in i banorna av ST.armyFor

@@ -55,6 +55,9 @@ const order = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 //            typen och hoppar över den (den ser då inte guldet förrän den är uppdaterad, men inget går sönder).
 //   Okända typer och okända fält hoppas över (en äldre klient ser nyare händelser utan att gå sönder).
 // Returnerar samma form som profilerna i main.js (utan name, look och heard som stannar på enheten).
+// Världar som gick att spela innan de var färdiga: en seger från en äldre balansversion än den här räknas inte som klarad
+// (guld och xp står kvar), så att barnet möter banans ord när världen öppnar. Frost Mountains fick sitt innehåll i v35.
+const OPENED = { frostbergen: 35 };
 export function fold(events, opts = {}) {
   const xpToLevel = opts.xpToLevel || defaultXpToLevel, day = opts.day || dayKey();
   const evs = [...events].sort(order);
@@ -68,7 +71,7 @@ export function fold(events, opts = {}) {
       else earned += Math.max(0, int(p.gold));
       xpTotal += Math.max(0, int(p.xp));
       if (p.kind === 'battle') { runs++; if (!p.win) defeats++; }
-      if (p.win && world && node >= 0 && node < 1000) {
+      if (p.win && world && node >= 0 && node < 1000 && !(int(p.bv) < (OPENED[world] || 0))) {
         const arr = done[world] || (done[world] = []);
         while (arr.length <= node) arr.push(0);
         arr[node] = Math.max(arr[node], Math.min(3, Math.max(1, int(p.stars))));

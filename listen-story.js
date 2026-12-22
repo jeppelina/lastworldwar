@@ -11,10 +11,11 @@
 //   pool                 ord barnet har mött, som felkort kan väljas bland
 //   young                yngre läget: färre luckor, paus före ordet, högst tre kort
 //   onAnswer(item, right) första försöket på en lucka.  onDone({ right, n }) när barnet trycker Continue.
+import { apart } from './words.js';
 const rnd = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
 const norm = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const GROUP = { phrase: 'phrase', home: 'do', action: 'do', describe: 'describe', number: 'number', small: 'place' };
+const GROUP = { phrase: 'phrase', home: 'do', action: 'do', describe: 'describe', number: 'number', small: 'place', color: 'color', family: 'family' };
 const groupOf = (it) => GROUP[it.cat] || (it.cat === 'animal' ? 'animal' : it.cat === 'food' ? 'food' : 'thing');
 const SKIP = new Set(['hot_milk', 'cold_milk']);      // bilderna väntar på beslut
 
@@ -121,7 +122,7 @@ export function playStory(o) {
   // ----- felkorten -----
   const inStory = new Set(LINES.flatMap((L) => L.cands.map((c) => c.id)));
   function foilsFor(right) {
-    const ok = (it) => it && it.id !== right.id && !SKIP.has(it.id) && /^</.test(pic(it)) && !it.en.includes(right.en) && !right.en.includes(it.en), out = [];
+    const ok = (it) => it && it.id !== right.id && !SKIP.has(it.id) && /^</.test(pic(it)) && !it.en.includes(right.en) && !right.en.includes(it.en) && apart(it, right), out = [];
     if (step.foilsFromStory) out.push(...rnd([...inStory].map(item).filter((it) => ok(it) && o.canGap(it) && groupOf(it) === groupOf(right))));
     const pool = o.pool.filter((it) => ok(it) && (!inStory.has(it.id) || groupOf(right) === 'place') && !out.includes(it));
     out.push(...rnd(pool.filter((it) => groupOf(it) === groupOf(right))), ...rnd(pool.filter((it) => groupOf(it) !== groupOf(right))));

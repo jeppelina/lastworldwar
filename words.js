@@ -18,13 +18,14 @@ export const WEIGHT = { listen_pick_picture: 1, true_false: 1, picture_pick_word
   count_pick: 1, count_word: 1.5, picword_sv: 1, picword_hear: 1.5, fix_page: 1, scene_hunt: 2, spell_chant: 3,
   // Räkna med örat (balans v24): välj gruppen (som att höra ett ord och välja bilden) och lägg dem i huset (svårare: att
   // plocka fram rätt antal själv, som att höra ett ord och välja det skrivna). count_pick och count_word görs inte längre.
-  count_group: 1, count_house: 1.5 };
+  count_group: 1, count_house: 1.5,
+  ice_block: 1 };      // isblocken ur bossens mur som vanlig övning (v35): hör en färg eller ett tal, välj blocket
 
 // De nya ordövningarna bokförs i ordboken (och i händelsen 'words') under en äldre typ med samma vikt, som bossarnas
 // uppgifter (BOSS_AS). En äldre klient räknar då exakt samma ordbok ur samma rader. Övningens eget namn sparas bara i
 // svarsloggen (lv_answers, fältet exercise). Ändra aldrig en rad här: vikten för en sparad rad får inte ändras i efterhand.
 export const NEW_AS = { count_pick: 'listen_pick_picture', count_word: 'listen_pick_word', picword_sv: 'listen_pick_picture', picword_hear: 'listen_pick_word', fix_page: 'true_false',
-  count_group: 'listen_pick_picture', count_house: 'listen_pick_word' };
+  count_group: 'listen_pick_picture', count_house: 'listen_pick_word', ice_block: 'listen_pick_picture' };
 // Taltal, för räkneövningen. Ett ord är ett tal om det har kategorin 'number' och står här.
 export const NUMS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 export const numOf = (item) => (item && item.cat === 'number' && NUMS[String(item.en).toLowerCase()]) || 0;
@@ -41,6 +42,7 @@ export const BOSS_AS = {
   troll_order: 'listen_pick_picture', troll_order_text: 'listen_pick_word',
   sphinx_odd: 'listen_pick_picture', sphinx_pattern: 'listen_pick_picture', sphinx_pattern_text: 'read_pick_picture',
   sphinx_clue: 'listen_pick_picture', sphinx_clue_text: 'read_pick_picture',
+  giant_hear: 'listen_pick_picture', giant_read: 'read_pick_picture',
 };
 
 export const tierOf = (rec) => { if (!rec) return -1; let t = 0; for (let i = 1; i < TIERS.length; i++) if (rec.s >= NEED_SCORE[i] && rec.d >= NEED_DAYS[i]) t = i; return t; };
@@ -127,6 +129,19 @@ export function thinContent(content, share) {
   const nodes = content.nodes.map((n) => { const o = { ...n }; for (const key of ['introduce', 'phrases']) { const a = n[key] || [], keep = Math.ceil(a.length * share); a.slice(keep).forEach((id) => drop.add(id)); o[key] = a.slice(0, keep); } return o; });
   return dropWords(content, nodes, drop);
 }
+// Yngre lägets innehåll (balans v35). Har världen en egen ordlista för yngre läget (fältet young per bana, värld 4) gäller den,
+// annars den första andelen av varje banas ord (thinContent). Listan får hämta ord och meningar ur tidigare världar: de ligger
+// färdiga i content.borrow och räknas då som världens egna. Fraser är aldrig med.
+export function youngContent(content, share) {
+  if (!content.nodes.some((n) => n.young)) return thinContent(content, share);
+  const B = content.borrow || {}, want = new Set(content.nodes.flatMap((n) => (n.young && n.young.introduce) || [])), drop = new Set(content.items.filter((i) => !want.has(i.id)).map((i) => i.id));
+  const nodes = content.nodes.map((n) => { const { young, ...o } = n; return { ...o, introduce: young ? young.introduce.slice() : [], phrases: [] }; }), out = dropWords(content, nodes, drop);
+  out.nodes.forEach((n, i) => { const y = content.nodes[i].young; if (y) n.sentences = [...n.sentences, ...(y.sentences || [])]; });
+  const { borrow, ...rest } = out;
+  return { ...rest, items: [...out.items, ...(B.items || [])], sentences: [...out.sentences, ...(B.sentences || [])] };
+}
+// Får två ord stå bredvid varandra som svarskort? Ord vars bilder liknar varandra (avoid i innehållet) får inte det.
+export const apart = (a, b) => !(a.avoid || []).includes(b.id) && !(b.avoid || []).includes(a.id);
 // Tar bort orden i drop ur världens ordlista, och meningarna som använder dem. nodes: banorna med sina nya listor.
 function dropWords(content, nodes, drop, mark = (i) => i) {
   const en = new Map(content.items.map((i) => [String(i.en).toLowerCase(), i.id]));

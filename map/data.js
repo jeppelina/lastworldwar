@@ -84,19 +84,20 @@ window.GAME_DATA = {
     },
     {
       id: 'frostbergen', name: 'Frost Mountains', biome: 'ice',
-      closed: 'The road is full of snow. Come back soon!',      // tas bort när content/world4.json är på plats
-      stage: 'Words', theme: 'Colours, numbers and how things are',
+      stage: 'Words', theme: 'Colours, family and how things are',
       nodes: [
-        ['level', 'The Snow Field', 'red, blue, green', 16],
-        ['level', 'The Ice Bridge', 'yellow, black, white', 16],
-        ['level', 'Igloo Village', 'one, two, three', 18],
+        ['level', 'The Snow Field', 'snow, white, scarf', 16],
+        ['level', 'The Ice Bridge', 'ice, penguin, brown', 16],
+        ['level', 'Igloo Village', 'mom, dad, friend', 18],
         ['chest', 'Frozen Chest', 'A chest full of gold', 70],
-        ['level', 'The Cave', 'four, five, six', 18],
-        ['level', 'The Icicles', 'big, small, cold', 20],
-        ['level', 'Northern Lights', 'happy, sad, fast', 20],
+        ['level', 'The Cave', 'wolf, dark, scared', 18],
+        ['level', 'The Icicles', 'long, short, wet, dry', 20],
+        ['level', 'Northern Lights', 'night, pink, purple', 20],
         ['mini', 'The Ice Mirrors', 'Spark Pairs', 0, { game: 'pairs', level: 2 }],
-        ['level', 'The Glacier', 'seven, eight, nine, ten', 22],
-        ['level', 'The Peak', 'Mixed words', 22],
+        ['level', 'The Frozen Lake', 'seal, whale, skate', 20],
+        ['level', 'The Glacier', 'eleven, twelve, behind', 22],
+        ['level', 'The Warm Cabin', 'grandma, funny, same', 22],
+        ['level', 'The Peak', 'angry, tired, strong', 22],
         ['boss', 'The Shivering Giant', 'All words from Frost Mountains', 160]
       ],
       side: [{ id: 's2', after: 1, node: ['mini', 'Word Gym', 'Train your words', 0, { game: 'gym', level: 1 }] }, { id: 's1', after: 8, node: ['mini', 'Echo Peak', "Owl's Echo", 0, { game: 'echo', level: 2 }] }, { id: 's3', after: 0, node: ['shop', 'Igloo Shop', 'Golden and Emerald gear', 0] }]

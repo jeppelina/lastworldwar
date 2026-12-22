@@ -29,6 +29,23 @@
 .bside:empty { display:none; }
 .bside .btn { flex:1; min-height:56px; padding:6px 8px; font-size:clamp(15px, 2.2vw, 20px); line-height:1.1; }
 .bside .btn[hidden] { display:none; }
+/* Isväggen (The Shivering Giant): blocken är korten. En tinad ruta är ett hål som står kvar. */
+.quiz.boss .cards.wall { gap:6px; grid-template-columns:repeat(4, 1fr); }
+.quiz.boss .cards.wall.n3, .quiz.boss .cards.wall.n6 { grid-template-columns:repeat(3, 1fr); }
+.quiz.boss .cards.wall .iceb { background:none; border:0; padding:0; box-shadow:none; display:grid; place-items:center; min-height:56px; min-width:0; overflow:hidden; position:relative; }
+.quiz.boss .cards.wall .iceb .pimg { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }      /* absolut: bilden ska aldrig göra raden högre än panelen */
+.quiz.boss .cards.wall .iceb.new { animation:icefall .4s ease-in backwards; } .quiz.boss .cards.wall .iceb.new:nth-child(even) { animation-delay:.12s; }
+.quiz.boss .cards.wall .iceb:disabled { opacity:1; }
+.quiz.boss .cards.wall .iceb.frost .pimg { filter:grayscale(1) brightness(1.35) contrast(.45); animation:shake .3s; }
+.quiz.boss .cards.wall .iceb.right { background:none; box-shadow:none; }
+.quiz.boss .cards.wall .iceb.crack .pimg { animation:icecrack .8s steps(6) forwards; }
+.icehole { min-height:56px; border-radius:10px; border:3px dashed #8cc4ec55; }
+/* Samma block som vanlig övning på de sista banorna (ice_block i quiz.js) */
+.quiz:not(.boss) .card.iceb { background:none; border:0; padding:0; box-shadow:none; position:relative; min-height:72px; }
+.quiz:not(.boss) .card.iceb .pimg { position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; image-rendering:pixelated; }
+@keyframes icefall { from { transform:translateY(-34px); opacity:0; } }
+@keyframes icecrack { 0% { transform:none; } 25% { transform:scale(1.08) rotate(-2deg); filter:brightness(1.5); } 60% { transform:scale(1.02) translateY(4px); clip-path:polygon(0 0, 42% 0, 36% 48%, 46% 100%, 0 100%, 0 0, 58% 0, 100% 0, 100% 100%, 62% 100%, 50% 50%); } 100% { transform:translateY(26px) scale(.8); opacity:0; } }
+.brow.say { gap:14px; align-items:center; } .brow.say .bt { font-size:clamp(24px, 5.4vh, 44px); font-weight:800; color:#fff; text-shadow:0 2px 0 #0008; }
 /* Bossens replik: en pratbubbla mellan hjälten och bossen. Går att trycka bort. */
 .bsay { position:absolute; left:40%; top:17%; transform:translateX(-50%); max-width:min(54%, 460px); min-height:56px; padding:8px 16px; border-radius:16px; background:#fffdf4; color:#1d1b2e; box-shadow:0 4px 0 #8f8266, 0 0 0 3px #1d1b2e33; text-align:left; z-index:4; animation:pop .2s cubic-bezier(.2, 1.6, .4, 1); }
 .bsay[hidden] { display:none; }
@@ -56,6 +73,7 @@
 #result .rmiss .pimg { width:30px; height:30px; }
 @media (max-width: 520px) { .stones { gap:2px; } .stones i { width:11px; height:11px; border-width:1px; border-radius:3px; } }
 @media (max-height: 500px) {
+  .quiz.boss .cards.wall.n6 { grid-template-columns:repeat(6, 1fr); }      /* liggande telefon: en rad, två får inte plats under ordet */
   .quiz.boss .bmain { gap:6px; } .brow { height:56px; }
   .bsay { top:15%; padding:5px 12px; }
   .hud .hp.foe.stonebar .name { display:none; }

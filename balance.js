@@ -187,7 +187,17 @@
 //   v34  2026-12-22  Guld för ord som når Emerald och uppåt: 12, 16, 20, 25 -> 5, 6, 8, 10 (K.learn.gold). v32 sänkte bara de lägre
 //                    stegen. Barnet i ung-läget hade 29 ord på Gold, och varje ord som nådde Emerald gav 62 guld på nivå 16 (nu 26).
 //                    Guld som redan är tjänat ligger kvar.
-export const version = 34;
+//   v35  2026-12-22  Värld 4, Frost Mountains, har fått sitt innehåll: 59 ord på tio banor (content/world4.json). Två banor till än förut
+//                    (nodes.rec.frostbergen, 11 -> 13 noder), på förälderns önskan, så att barnet i yngre läget hinner ta igen ord.
+//                    Yngre läget har här en egen ordlista (young per bana, youngContent i words.js) i stället för halva listan: 49
+//                    ord, varav 28 ur värld 1 och 2 som det barnet aldrig mött (färgerna, talen, in, on, under, sun, apple ...).
+//                    De räknas som världens egna. Segrar i världen från före v35 räknas inte som klarade (OPENED i sync.js).
+//                    Bossen, The Shivering Giant, har fått sin egen mekanik (boss/giant.js, K.boss.giant): isblock med stjärnor,
+//                    ett ord i fas 1 och 2, två ord ihop i fas 3 ("two red", "big blue"). Samma stenar och faser som de andra.
+//                    På de två sista banorna kommer blocken som vanlig övning (ice_block), så att muren inte är ny hos bossen.
+//                    young.bossMax: bossen kräver aldrig mer än 14 Steel-ord i yngre läget (värld 1 till 3 kräver 13, 12 och 10, här
+//                    hade 35 % blivit 18), så att de extra orden inte blir extra väntan.
+export const version = 35;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -239,6 +249,7 @@ export const K = {
     fix: { share: 0, from: 1, wrong: 0.6 },   // Fix Page avstängd i v29 (för lik ja/nej-frågan, och gissning för den som inte läser)
     hunt: { share: 0.3, noread: 0.2, cards: { read: 4, noread: 3 } },
     chant: { share: 0.3, maxTiles: 5 },
+    ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
   },
   requeueGap: 2,       // ett missat ord kommer tillbaka tidigast efter så här många frågor (världar utan innehållsfil)
   options: 4,          // antal svarskort (världar utan innehållsfil)
@@ -342,7 +353,7 @@ export const K = {
   // Bossfighter med ordstenar (bossar som har en egen mekanik, se game/boss/ och "Bossfight med ordstenar" i rules.js).
   // Förstriden före bossen är en vanlig strid och rörs inte. Tas ett id bort ur `on` blir den bossen en vanlig frågestrid igen.
   boss: {
-    on: ['glomsk', 'gatfull'],   // The Forgetful Troll (Word Forest) och The Riddle Sphinx (Sun Desert)
+    on: ['glomsk', 'gatfull', 'frostina'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35)
     stones: 8,                   // ordstenar: en per löst uppgift, alla tända är seger
     phases: [1 / 3, 2 / 3],      // andel tända stenar där fas 2 och fas 3 börjar (8 stenar: efter 2 och 5, alltså 2 + 3 + 3 uppgifter)
     wrong: 1.5,                  // fel svar: bossens slag är så här många gånger bossens skada (K.tier.atk.boss gäller som förut)
@@ -353,6 +364,7 @@ export const K = {
     // Uppgifternas storlek. full = barn som läser och inte har ung-läget, small = barn som inte läser eller har ung-läget.
     troll: { say: 3, cards: { full: 3, small: 2 }, order: { full: 3, small: 2 }, extra: { full: 1, small: 0 } },
     sphinx: { odd: { full: 4, small: 3 }, pattern: { full: 3, small: 2 }, clue: { full: 3, small: 2 }, clues: 3 },
+    giant: { wall: { full: [4, 6, 6], small: [3, 4, 4] }, max: 6 },      // isblock i muren per fas, och högsta antalet stjärnor i ett block
     review: 0.3,                 // andel av uppgifterna som hämtar sitt ord ur tidigare världar (repetition)
     talkMs: 2600,                // så länge står en replik från bossen kvar (går att trycka bort)
   },
@@ -381,7 +393,7 @@ export const K = {
   happen: { ambient: { first: 20, pause: [45, 90], dur: [7, 11] }, chestDays: 3, chestLevels: 3, statueDays: 1, bloomEvery: 10, bloomMax: 8 },
   // Ung-läge (bocken "Yngre barn" per barn på föräldraskärmen). bossStones: antal ordstenar i en bossfight.
   listen: { on: true, gold: 0.2, perDay: 3 },   // Listen to the story efter striden (listen-story.js): guld per rätt lucka på första försöket, i andelar av en fiendes guld (v31)
-  young: { thin: 0.5, bossShare: 0.35, learnMult: 1.25, bossStones: 6 },   // learnMult 3 till 1.25 i v29
+  young: { thin: 0.5, bossShare: 0.35, bossMax: 14, learnMult: 1.25, bossStones: 6 },   // learnMult 3 till 1.25 i v29
   // Skillträdet (game/skills.js): sparks låser upp steg som ändrar hur hjälten ser ut. Antalet sparks sparas aldrig, det
   // räknas fram ur nivån, klarade världsbossar och boken, minus de steg som är upplåsta. Talen får bara ändras åt det
   // generösa hållet: blir en spark dyrare kan ett barn ha fler upplåsta steg än sparks, och då faller de senast
@@ -422,7 +434,7 @@ export const nodes = {
     ordskogen:       [1, 2, 3, null, 4, 5, null, 6, 6, 7, 8],
     soloknen:        [8, 9, 10, null, 10, 11, null, 12, 12, 13, 14],
     svamptrasket:    [14, 15, 16, 16, null, 17, 18, null, 18, 19, 20],
-    frostbergen:     [20, 21, 22, null, 22, 23, 24, null, 24, 25, 26],
+    frostbergen:     [20, 21, 22, null, 22, 23, 23, null, 24, 24, 25, 25, 26],      // v35: två banor till (The Frozen Lake och The Warm Cabin), medan bara nod 0 hade sparade framsteg
     meningsvulkanen: [26, 27, 27, 28, null, 28, 29, null, 30, 30, 31, 32],
     molnslottet:     [32, 33, 34, 34, null, 35, 36, null, 36, 37, 38],
   },

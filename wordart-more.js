@@ -2,3 +2,4 @@
 import './wordart-life.js';
 import './wordart-act.js';
 import './wordart-things.js';
+import './wordart-winter.js';

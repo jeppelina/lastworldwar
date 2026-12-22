@@ -1,6 +1,7 @@
 // Övningsmotorn. Väljer nästa ord och övning utifrån hur bra barnet kan ordet (words.js), ritar övningen i
 // frågepanelen och rapporterar rätt eller fel till striden. Innehållet kommer från content/world<N>.json.
-import { record, meet, tasksFor, tierOf, isDue, NEW_AS, numOf, READ, earMode, bridgeOn } from './words.js';
+import { COLS as ICE, blockURL } from './boss/giant.js';
+import { apart, record, meet, tasksFor, tierOf, isDue, NEW_AS, numOf, READ, earMode, bridgeOn } from './words.js';
 import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
 
@@ -13,12 +14,13 @@ const forced = () => globalThis.__quizForce || null;
 // Färgerna i meningarnas scener (scene.color) som en ram runt scenen.
 const COL = { red: '#e2473d', green: '#2fae62', blue: '#3d7be2', yellow: '#f2c632', black: '#26262e', white: '#ffffff', brown: '#8a5a2b', pink: '#ff8ad8', orange: '#f08a20', purple: '#8a4ad8', grey: '#8a8a96', gray: '#8a8a96' };
 // Plural till räknefraserna ("Five cats."). Samma lista som i prototypes/audio/gen_count.py. Bara substantiv med ett ord kommer hit.
-const ODD = { mouse: 'mice', fish: 'fish', sheep: 'sheep', foot: 'feet', tooth: 'teeth', man: 'men', woman: 'women', child: 'children', person: 'people', deer: 'deer', goose: 'geese', leaf: 'leaves', wolf: 'wolves', knife: 'knives', tomato: 'tomatoes', potato: 'potatoes', cactus: 'cacti' };
+const ODD = { mouse: 'mice', fish: 'fish', sheep: 'sheep', foot: 'feet', tooth: 'teeth', man: 'men', woman: 'women', child: 'children', person: 'people', deer: 'deer', goose: 'geese', leaf: 'leaves', wolf: 'wolves', scarf: 'scarves', snowman: 'snowmen', knife: 'knives', tomato: 'tomatoes', potato: 'potatoes', cactus: 'cacti' };
 // Ord som inte går att räkna ("How many waters?"). De väljs aldrig som det som ska räknas.
 const MASS = new Set(['water', 'milk', 'juice', 'bread', 'cheese', 'rice', 'soup', 'tea', 'coffee', 'sand', 'snow', 'rain', 'ice', 'money', 'breakfast', 'lunch', 'dinner', 'grass', 'sun', 'moon', 'sky', 'fire', 'food', 'music', 'homework', 'hair', 'pasta', 'yoghurt', 'jam', 'butter', 'sugar', 'salt', 'meat', 'fish_food', 'wind', 'weather', 'air', 'gold', 'school', 'preschool', 'football', 'battle', 'gear', 'porridge', 'paper', 'forest', 'pants', 'enemy']);
 const plural = (w) => ODD[w] || (/(s|sh|ch|x|z)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
 // Räkna med örat (2026-11-16): ord som inte räknas alls. Kroppsdelar ("Put five noses in the house") och huset självt.
-const COUNT_SKIP = new Set(['house', 'hand', 'foot', 'eye', 'ear', 'nose', 'mouth', 'tooth', 'leg', 'arm']);
+const COUNT_SKIP = new Set(['house', 'hand', 'foot', 'eye', 'ear', 'nose', 'mouth', 'tooth', 'leg', 'arm',
+  'mom', 'dad', 'brother', 'sister', 'friend', 'grandma', 'grandpa', 'boots', 'night', 'wind', 'bridge', 'mountain']);
 // Vilka räkneklipp som finns: audio/count/index.json (skrivs av prototypes/audio/gen_count.py). Hämtas en gång när modulen
 // laddas i webbläsaren. Tills den är hämtad (och i node) är mängden tom, och då hörs talet och sedan ordet i plural.
 const CLIPS = new Set();
@@ -57,7 +59,8 @@ export class Quiz {
   constructor(o) {
     Object.assign(this, o);
     this.node = o.content.nodes[o.nodeIdx] || o.content.nodes[o.content.nodes.length - 1];
-    this.items = [...(o.prior || []).map((i) => ({ ...i, node: 0 })), ...o.content.items]; this.byId = Object.fromEntries(this.items.map((i) => [i.id, i]));
+    const mine = new Set(o.content.items.map((i) => i.id));      // ett ord som världen har lånat från en tidigare (yngre läget) finns bara en gång
+    this.items = [...(o.prior || []).filter((i) => !mine.has(i.id)).map((i) => ({ ...i, node: 0 })), ...o.content.items]; this.byId = Object.fromEntries(this.items.map((i) => [i.id, i]));
     const n = this.node.n, boss = this.node.type === 'boss';
     this.reach = this.items.filter((i) => i.node <= n && !i.noDrill);                     // allt barnet kan ha mött hittills (småorden, noDrill, övas bara i meningar)
     this.own = boss ? this.reach.filter((i) => i.node > 0) : [...(this.node.introduce || []), ...(this.node.phrases || [])].map((id) => this.byId[id]).filter(Boolean);
@@ -91,6 +94,7 @@ export class Quiz {
       const ok = this.hunts.filter((s) => this.ready(s)), s = pick(ok.filter((x) => x !== this.lastSentence).length ? ok.filter((x) => x !== this.lastSentence) : ok);
       if (s) { this.lastSentence = s; return { sentence: s, type: 'scene_hunt' }; }
     }
+    if (this.extra && this.node.blocks && (F === 'ice_block' || (K.ex.on && this.asked > 2 && this.asked - (this.lastIce || 0) >= K.ex.ice.gap && Math.random() < K.ex.ice.share))) { const t = this.iceTask(); if (t) { this.lastIce = this.asked; return t; } }
     if (this.sentences.length && ((fs && this.reading) || (this.asked > 2 && Math.random() < 0.45))) {
       let list = this.sentences.filter((x) => x !== this.lastSentence).length ? this.sentences.filter((x) => x !== this.lastSentence) : this.sentences;
       if (F === 'scene_hunt' && list.some((x) => this.canHunt(x))) list = list.filter((x) => this.canHunt(x));
@@ -126,6 +130,15 @@ export class Quiz {
     const t = { item, type: F && list.includes(F) ? F : pick(list), free: !rec && !this.meetOn, meet: !rec && this.meetOn };
     if (NEW_AS[t.type] && !this.prep(t)) t.type = pick(tasksFor(item, rec, this.reading));
     return t;
+  }
+  // Isblock: ett mött ord för en färg eller ett tal (svagast först), och block som skiljer sig åt i både färg och antal.
+  iceTask() {
+    const kind = (i) => (ICE[i.id] ? 'color' : numOf(i) >= 1 && numOf(i) <= 6 ? 'num' : ''), all = this.reach.filter((i) => kind(i) && this.book[i.id]), list = all.filter((i) => i !== this.last && this.room(i)).sort((a, b) => this.book[a.id].s - this.book[b.id].s);
+    if (!list.length) return null;
+    const item = pick(list.slice(0, 4)), k = kind(item), n = this.nOpts(item, false), foils = shuffle(all.filter((i) => i !== item && kind(i) === k && apart(i, item))).slice(0, n - 1); if (!foils.length) return null;
+    const cols = shuffle(Object.keys(ICE)), ns = shuffle([1, 2, 3, 4, 5, 6]);
+    this.last = item; this.cnt[item.id] = (this.cnt[item.id] || 0) + 1;
+    return { item, type: 'ice_block', free: false, meet: false, ice: shuffle([item, ...foils]).map((i, j) => ({ item: i, size: '', color: k === 'color' ? i.id : cols[j], n: k === 'num' ? numOf(i) : ns[j] })) };
   }
   // Förbereder en ny ordövning: vad som ska räknas, vilket ord Page säger, vilket ord som hörs bredvid. false = går inte nu.
   prep(t) {
@@ -203,7 +216,7 @@ export class Quiz {
       const got = [...far, ...near].slice(0, n); if (got.length >= n) return got;
       return [...got, ...this.foils(item, n + got.length, needPic).filter((i) => !got.includes(i))].slice(0, n);
     }
-    const ok = (i) => i && i !== item && i.pos !== 'phrase' === (item.pos !== 'phrase') && (!needPic || i.pic) && i.sv !== item.sv;
+    const ok = (i) => i && i !== item && i.pos !== 'phrase' === (item.pos !== 'phrase') && (!needPic || i.pic) && i.sv !== item.sv && apart(i, item);
     const out = (item.foils || []).map((id) => this.byId[id]).filter((i) => ok(i) && i.node <= this.node.n);
     const same = shuffle(this.reach.filter((i) => ok(i) && !out.includes(i) && (i.cat === item.cat || i.pos === item.pos)));
     const rest = shuffle(this.reach.filter((i) => ok(i) && !out.includes(i) && !same.includes(i)));
@@ -300,6 +313,7 @@ export class Quiz {
     if (T === 'listen_pick_word') { word('🔊 ?'); return choice(withFoils(nTxt, false, (o) => esc(o.en)), true); }
     if (T === 'en_to_sv') { word(esc(it.en) + newTag); return choice(withFoils(nTxt, false, (o) => esc(o.sv)), true); }
     if (T === 'sv_to_en') { promptAudio = svA; word(`<small>SV</small> ${esc(it.sv)}`, 'sv'); return choice(withFoils(nTxt, false, (o) => esc(o.en)), true); }
+    if (T === 'ice_block') { word('🔊 Listen! Which block?<small class="below">Lyssna! Vilket block?</small>', 'long qcnt'); return choice(task.ice.map((b) => ({ html: `<img class="pimg" src="${blockURL(b)}" alt="" draggable="false">`, ok: b.item === it, cls: 'iceb', label: b.item.en }))); }
     // ----- nya övningar (v18) -----
     // ----- räkna med örat (2026-11-16) -----
     // Välj gruppen: rösten säger "Five cats." och barnet väljer kortet med just så många. Korten visar olika antal av samma
