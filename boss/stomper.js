@@ -1,6 +1,7 @@
 // The Iron Stomper (Sentence Volcano): "Fix the orders". Se docs/research/bossar.md avsnitt 3.5.
-// En maskin på två ben med en liten vilsen pilot. Orderna till maskinen har skakats om, så den stampar åt fel håll.
-// Barnet hör meningen och sätter orden på rätt plats.
+// Kejsarens högra hand: en maskin på två ben som drivs av stulna ord. Barnet hör meningen och sätter orden på rätt plats,
+// och för varje order som blir rätt går maskinen sönder lite mer. När den har fallit öppnas luckan: där inne satt en liten
+// pilot som inte kunde ta sig ut. Bossen kommer med en film (film.js) och ritas i dubbel upplösning (mech-layer.js).
 //   Fas 1  ett ord saknas i ordern: hör meningen och välj ordet
 //   Fas 2  alla ord ligger huller om buller: tryck dem i rätt ordning
 //   Fas 3  längre meningar och meningar med he, she, we och they, och ett ord för mycket (He eller She?)
@@ -11,6 +12,8 @@ import { shuffle, esc } from './fight.js';
 import { BOSS_AS, apart } from '../words.js';
 import { cardSlots } from '../who.js';
 import { pic } from '../pics.js';
+import { MechLayer } from './mech-layer.js';
+import { playFilm } from './film.js';
 
 const P = { gap: ['Listen! Which word is missing?', 'Lyssna! Vilket ord saknas?'], order: ['Listen! Fix the order!', 'Lyssna! Sätt orden rätt!'] };
 const PRON = ['He', 'She', 'We', 'They', 'I'];
@@ -74,15 +77,16 @@ class Stomper {
 }
 
 export const STOMP = {
-  id: 'stomper', title: 'Fix the orders', cheer: ['The machine sits down!', 'Maskinen sätter sig!'],
+  id: 'stomper', title: 'Fix the orders', cheer: ['You stopped it!', 'Du stoppade den!'],
+  hd: (bt) => new MechLayer(bt, bt.boom), film: playFilm, dur: [1.5, 1.9], fallMs: 3300,      // dur: sekunder för stampet och för kanonerna
   lines: {
-    intro: ['Help! It stomps! The orders are mixed up!', 'Hjälp! Den stampar! Orderna är huller om buller!'],
-    again: ['You came back! It still stomps!', 'Du kom tillbaka! Den stampar än!'],
-    phase: [['Oh no! Now all the words fell out!', 'Åh nej! Nu ramlade alla ord ut!'], ['Red lights! Long orders! Quick!', 'Röda lampor! Långa order! Fort!']],
-    right: [['Yes! That is the order!', 'Ja! Det är ordern!'], ['Click! It works!', 'Klick! Det funkar!'], ['Good! One more!', 'Bra! En till!']],
-    wrong: [['No, no! It stomps!', 'Nej, nej! Den stampar!'], ['Oops! Wrong button!', 'Oj! Fel knapp!']],
-    win: ['It stopped! Thank you, my friend!', 'Den stannade! Tack, min vän!'],
-    lose: ['Sorry! I can not stop it!', 'Förlåt! Jag kan inte stoppa den!'],
+    intro: ['Your words are mine! You can not stop me!', 'Dina ord är mina! Du kan inte stoppa mig!'],
+    again: ['You again? The Emperor is waiting!', 'Du igen? Kejsaren väntar!'],
+    phase: [['You broke my armor! Try this!', 'Du förstörde min rustning! Prova det här!'], ['No! The Emperor needs me!', 'Nej! Kejsaren behöver mig!']],
+    right: [['Ouch! My armor!', 'Aj! Min rustning!'], ['No! My words!', 'Nej! Mina ord!'], ['You are strong!', 'Du är stark!']],
+    wrong: [['Ha! That is wrong!', 'Ha! Det är fel!'], ['Ha! I am stronger!', 'Ha! Jag är starkare!']],
+    win: ['You saved me! I could not get out! Thank you!', 'Du räddade mig! Jag kom inte ut! Tack!'],
+    lose: ['Ha! Go home and practice, little hero!', 'Ha! Gå hem och öva, lilla hjälte!'],
   },
   make: (ctx) => new Stomper(ctx),
 };

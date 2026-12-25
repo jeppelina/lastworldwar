@@ -23,6 +23,7 @@ import { nodeIcon, crestIcon } from './skill-icons.js';
 import { Stage, SW, SH, GROUND } from './skill-stage.js';
 import * as ST from './story.js';
 import { playFull, mapCaption, armyPool } from './story-scenes.js';
+import { sound as bossSound } from './boss/sound.js';
 import { playStory } from './listen-story.js';
 
 const $ = (id) => document.getElementById(id);
@@ -167,6 +168,11 @@ function sfx(kind) {
     else if (BLIP[kind]) for (const [f, at, len] of BLIP[kind]) tone(f, f, at, len + 0.02, 'triangle', 0.08);
   } catch (e) {}
 }
+
+// Ljuden till The Iron Stomper (boss/sound.js). Returnerar en funktion som tystar ljudet.
+function boom(kind, o) { try { unlock(); return bossSound(actx, kind, o); } catch (e) { return () => {}; } }
+// Bossens film: hela första gången (sparas som en berättelsestund, så att den följer med mellan enheter), sedan den korta.
+function bossFilm(def, onDone) { const id = 'film-' + def.id, short = !!P.story.seen[id]; if (!short) storySeen({ id }); return { play, boom, look: P.look, gear: gearOf(P), short, onDone: () => { hush(); onDone(); } }; }
 
 // ---------- Ikoner ----------
 // Ritas när de behövs och sparas (förut alla vid start). Ett okänt id (från en nyare klient) får en tom ruta.
@@ -466,7 +472,7 @@ function startBattle(k, i, node, w) {
     } });
   };
   const begin = (power) => {
-    battle = new Battle($('battle-root'), { profile: P, worldIdx: k, nodeIdx: i, node, words: wordsFor(k, i), quiz, bossFor, rewardMult: R.rewardFactor(P.level, node.rec), play, sfx, voiceIdle, army: ST.armyFor(P.story, ARMY, ARMY_TEST), onEnd: (r) => (node.quest ? endBattle(r, k, i, node, w) : maybeStory(r, k, i, node, w, () => endBattle(r, k, i, node, w))),
+    battle = new Battle($('battle-root'), { profile: P, worldIdx: k, nodeIdx: i, node, words: wordsFor(k, i), quiz, bossFor, rewardMult: R.rewardFactor(P.level, node.rec), play, sfx, boom, bossFilm, voiceIdle, army: ST.armyFor(P.story, ARMY, ARMY_TEST), onEnd: (r) => (node.quest ? endBattle(r, k, i, node, w) : maybeStory(r, k, i, node, w, () => endBattle(r, k, i, node, w))),
       onBook: pageOn ? peek : null, bookCount: pageOn ? () => quiz.newNow().length : null, power: !!power, powerMult: K.powerStart ? K.powerStart.mult : 1 });
     // Fel ord i en mening: uppgiften fortsätter. De första (K.ex.freeSlips) är gratis, sedan slår fienden varje gång.
     if (quiz) quiz.onSlip = (t) => { if (!battle) return; if (t && t.slips <= (K.ex.freeSlips || 0)) battle.note('Oops! Try again', '#ffe14d'); else battle.slip(); };

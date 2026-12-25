@@ -294,7 +294,7 @@ export class Battle {
     this.timer = setInterval(() => this.frame(), 45);
     this.nextFight();
   }
-  destroy() { this.over = true; this.held = []; if (this.ov) { this.ov.remove(); this.ov = null; } this.cine = null; if (this.bf) this.bf.stop(); clearInterval(this.timer); clearTimeout(this.bt); this.el.innerHTML = ''; }
+  destroy() { this.over = true; this.held = []; if (this.ov) { this.ov.remove(); this.ov = null; } this.cine = null; if (this.film) { const f = this.film; this.film = null; f(); } if (this.bf) this.bf.stop(); clearInterval(this.timer); clearTimeout(this.bt); this.el.innerHTML = ''; }
   // Stridens klocka i sekunder. Den står still medan striden väntar, så att en attack som pågick fortsätter där den var.
   now() { return ((this.paused ? this.pauseAt : performance.now()) - this.away) / 1000; }
   pause() { if (this.paused || this.over) return false; this.pauseAt = performance.now(); this.paused = true; return true; }
@@ -332,10 +332,17 @@ export class Battle {
     else { b.begin(); b.rect(0, 0, W, this.groundY, ramp('#7fb7e6'), 3); b.rect(0, this.groundY - 3, W, H, ramp('#5aa257'), 3); b.end({ outline: false, edge: false }); }
     b.paint(bg.getContext('2d'));
     this.bf = f.tier === 'boss' && this.bossFor && this.quiz && R.stoneBoss(d) ? this.bossFor(this, d) : null;      // boss med egen mekanik
+    // En boss med eget lager i dubbel upplösning (spec.hd) och film när den kommer (spec.film): bara The Iron Stomper än så länge.
+    this.hd = null; const spec = this.bf && this.bf.spec;
+    if (spec && spec.hd) { try { this.hd = spec.hd(this); clearInterval(this.timer); this.timer = setInterval(() => this.frame(), 33); } catch (e) { console.error('hd', e); this.hd = null; bg.width = fg.width = W; bg.height = fg.height = H; b.paint(bg.getContext('2d')); } }
     this.mb = f.mini && MB.has(d.id) ? MB.MB[d.id] : null; this.$('.foe').classList.toggle('mini', !!this.mb);
     this.hud(); this.phase = 'intro'; this.introAt = this.now();
     // Miniboss: entrén och namnskylten i stället för den vanliga skylten, och första frågan när filmen är slut eller överhoppad.
     if (this.mb) { this.introAt = -99; return this.startCine('enter', en.members[0], () => { if (!this.over) this.ask(); }); }
+    if (this.hd && spec.film && this.bossFilm) {                 // filmen ligger över hela striden, och första frågan kommer när den är slut
+      this.el.classList.add('filming'); const go = () => { this.film = null; this.el.classList.remove('filming'); if (!this.over) { this.introAt = this.now(); this.ask(); } };
+      try { this.film = spec.film(this.el, this.bossFilm(d, go)); return; } catch (e) { console.error('film', e); this.el.classList.remove('filming'); }
+    }
     this.banner(f.tier === 'boss' ? `BOSS: ${d.name}` : n > 1 ? `${n} × ${d.name}` : d.name, f.tier === 'boss');
     this.later(() => { if (!this.over) this.ask(); }, f.tier === 'boss' ? 1800 : 1200);
   }
@@ -508,7 +515,7 @@ export class Battle {
     if (next === 'enemy') this.enemyAttack(); else { this.hud(); this.phase = 'wait'; this.askSoon(free ? 1100 : 2500); }
   }
   // kind: vilken av bossens två attacker som spelas (bara bossar med egen mekanik skickar med den).
-  enemyAttack(kind) { R.resetCountdown(this.run); this.anim = { who: 'enemy', t0: this.now(), dur: this.bf ? 1.05 : 0.85, fired: new Set(), kind: kind || 0, guard: this.guardFor() }; }
+  enemyAttack(kind) { R.resetCountdown(this.run); this.anim = { who: 'enemy', t0: this.now(), dur: this.hd && this.bf.spec.dur ? this.bf.spec.dur[kind || 0] : this.bf ? 1.05 : 0.85, fired: new Set(), kind: kind || 0, guard: this.guardFor() }; }
   // Vilken parad hjälten tar den här gången. Växlar i tur och ordning (ingen slump, så inget slumptal i spelet rörs):
   // med sköld: sköldmur, skölden högt och långt fram (oftare mot flygande fiender) eller sköld och vapen i kors; utan sköld: hög eller låg parad med
   // vapnet, och var tredje gång viker hjälten undan och tar emot slaget; utan närstridsvapen: viker undan eller duckar.
@@ -565,13 +572,13 @@ export class Battle {
 
   // ----- bildrutan -----
   frame() {
-    if (this.paused) return;                                     // boken är öppen: scenen står still
+    if (this.paused || this.film) return;                                     // boken är öppen: scenen står still
     const now = this.now(), g = this.g, { W, H, groundY } = this; if (!g) return;
     g.clear();
     const cn = this.cine, cp = cn ? Math.min(1, (now - cn.t0) / cn.spec.dur) : 0;      // minibossens film och hur långt den har kommit
     if (cn && cn.spec.shake) this.shake = Math.max(this.shake, cn.spec.shake(cp) || 0);
     const sh = this.shake > 0.7 ? Math.round((Math.random() - 0.5) * this.shake * CALM_SHAKE) : 0; this.shake *= 0.8;
-    if (BD && BD.drawAmbient) { try { BD.drawAmbient(g, BIOMES[this.worldIdx] || 'forest', W, H, groundY, now); } catch (e) {} }
+    if (BD && BD.drawAmbient && !this.hd) { try { BD.drawAmbient(g, BIOMES[this.worldIdx] || 'forest', W, H, groundY, now); } catch (e) {} }
     // hjältens läge
     const lk = this.lk;
     if (lk && this.bf && this.bf.defeated && !this.cheered && !this.anim) this.cheer();      // en hjälpt boss: segerposen medan bossen säger sin sista replik
@@ -611,6 +618,7 @@ export class Battle {
     const cc = (m) => ({ x: m.x, gy: groundY, W, H, h: d.h, w: d.w, t: now });
     try { if (cn && cn.spec.back) cn.spec.back(g, cp, cc(cn.m)); else if (!cn && this.mb && this.mb.stay && this.enemy.members[0].hp > 0) this.mb.stay(g, cc(this.enemy.members[0])); } catch (e) { if (!this.err) { this.err = 1; console.error(e); } }
     this.enemy.members.forEach((m, i) => {
+      if (this.hd) { try { this.hd.draw(now, a, Math.max(0, 1 - (now - m.hurtAt) / 0.3), this.bf, m); return; } catch (e) { console.error('hd', e); this.hd.destroy(); this.hd = null; this.$('.fg').width = W; this.$('.fg').height = H; } }      // maskinen i dubbel upplösning; går det fel ritas den vanliga figuren
       if (cn && cn.m === m) {                                    // minibossen i sin film: läge, vridning och skala från miniboss.js
         let c = {}; try { c = cn.spec.pose(cp, cc(m)) || {}; } catch (e) { if (!this.err) { this.err = 1; console.error(e); } }
         if (c.hide) return;
@@ -703,6 +711,6 @@ export class Battle {
       if (lk && lk.trail) SFX.trailPush(this.sk, [x, y], [x - 1, y], now);
     }
     if (lk || this.fx.some((e) => e.kind === 'sk')) this.fx = this.fx.filter((e) => e.kind !== 'sk' || SFX.drawFx(g, e, now, this.sk));
-    g.paint(this.ctx);
+    if (this.hd) this.hd.paintFg(g, this.ctx); else g.paint(this.ctx);
   }
 }

@@ -188,11 +188,12 @@ export class BossFight {
     const bt = this.bt, f = bt.enemy.f, m = bt.enemy.members[0]; bt.phase = 'talk'; this.defeated = 1; this.ui.clear(); this.prompt('');
     bt.hud(); bt.banner(this.spec.cheer[0], true); bt.$('.banner').classList.add('cheer'); if (bt.sfx) bt.sfx('win');
     await this.wait(300);
-    for (let i = 0; i < 4; i++) { bt.sparks(m.x - f.def.w * 0.1 + (i - 1.5) * 14, bt.groundY - f.def.h * (0.45 + 0.1 * i), 12); await this.wait(240); }
+    if (bt.hd && this.spec.fallMs) await this.wait(this.spec.fallMs);      // maskinen faller, luckan öppnas
+    if (!bt.hd) for (let i = 0; i < 4; i++) { bt.sparks(m.x - f.def.w * 0.1 + (i - 1.5) * 14, bt.groundY - f.def.h * (0.45 + 0.1 * i), 12); await this.wait(240); }
     const gold = Math.round(f.gold * (bt.rewardMult ?? 1));
     if (gold > 0) bt.float(`+${gold} gold`, m.x, bt.groundY - f.def.h - 14, 'gold');
     await this.line(this.spec.lines.win, K.boss.talkMs * 1.3);
-    bt.sparks(m.x, bt.groundY - f.def.h * 0.6, 16);
+    if (!bt.hd) bt.sparks(m.x, bt.groundY - f.def.h * 0.6, 16);
     await this.wait(500);
     bt.finish(true);
   }
