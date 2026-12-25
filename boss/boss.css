@@ -91,3 +91,7 @@
   .quiz.boss .cards.n4 { grid-template-columns:repeat(2, 1fr); }
   .bsay { left:38%; max-width:62%; }
 }
+/* The Iron Stomper: ordern med luckor (klasserna qline, slot och qcard ligger i style.css). txt = den som läser får skrivna brickor. */
+.b-stomper .brow.qline { flex-wrap:wrap; gap:8px; align-items:center; } .b-stomper .qline.txt .slot { width:auto; min-width:clamp(56px, 9vw, 96px); height:clamp(44px, 9dvh, 60px); padding:0 10px; color:#1d1b2e; }
+.b-stomper .cards.qhandrow { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; } .b-stomper .cards.qhandrow > button { flex:none; }
+.b-stomper .bchip { font-size:clamp(20px, 4.4vmin, 32px); font-weight:800; } .b-stomper .bchip:disabled { opacity:.15; } .b-stomper .bchip.bad { background:#ffb3a8; animation:shake .4s; } .b-stomper .bchip.hint { box-shadow:0 0 0 5px #ffd75e; }

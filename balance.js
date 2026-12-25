@@ -208,7 +208,11 @@
 //                    meningen är mötta. Fel som i meningsbygget: första gratis, sedan slag. En mening utan fel (de två nya,
 //                    build_sentence och spell_chant) ger nu orden i den poäng (K.ex.credit), som ett rätt listen_pick_picture-svar.
 //                    Förut gav meningar inget i ordboken. Inte simulerat: orden blir starka lite fortare för den som bygger rätt.
-export const version = 38;
+//   v39  2026-12-25  Sentence Volcano öppnar: 18 nya ord och 47 meningar, mest av gamla ord. Nya övningar (K.ex.talk, who.js): Vem är
+//                    det? (who_is: he, she, I, we, they) och bildkort i meningen (build_cards, den som inte läser). Boss med egen
+//                    mekanik: The Iron Stomper (K.boss.stomper) i stället för The Word Dragon, samma liv och skada. Nio nya fiender
+//                    (enemies-space.js) med samma tal per typ som de gamla. Uppdrag till värld 1 till 3 krävs för bossen (K.quest).
+export const version = 39;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -262,7 +266,10 @@ export const K = {
     chant: { share: 0.3, maxTiles: 5 },
     freeSlips: 1,                        // meningsbygget (v36): så många fel lagda ord per mening som inte ger något slag från fienden
     pics: { share: 0.4, gap: 4, silent: 0.4 },      // gör bilden och placera (v38): chans per fråga, minst gap frågor emellan. silent = andel där läsaren läser själv (alla ord Steel)
-    credit: ['make_picture', 'place_it', 'build_sentence', 'spell_chant'], creditAs: 'listen_pick_picture',      // meningar utan fel ger orden poäng (v38)
+    // talk (v39): meningsbanorna i värld 5 (talk per nod i innehållet). Andelar av frågorna: who = Vem är det?, pics = gör bilden
+    // och placera, cards = bildkort i meningen (bara den som inte läser). elsewhere = chans för Vem är det? på andra banor.
+    talk: { who: 0.28, pics: 0.28, cards: 0.24, elsewhere: 0.08 },
+    credit: ['make_picture', 'place_it', 'build_sentence', 'spell_chant', 'who_is', 'build_cards'], creditAs: 'listen_pick_picture',      // meningar utan fel ger orden poäng (v38)
     slipMin: 0.08,                       // de fel som ger slag tar minst så stor andel av hjältens fulla liv (v37)
     ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
   },
@@ -336,6 +343,9 @@ export const K = {
   // node: mätaren längs vägen (en ny bana öppnas när share av de tidigare banornas ord är Iron). INTE BYGGD i spelet:
   // föräldern har inte bett om den och ett lås på vanliga banor kan stänga in ett barn. `on` läses bara av simulatorn.
   // also (v32): per världsindex, krav på ord i tidigare världar (världsindex 0 = värld 1, tier 3 = Gold, n ord).
+  // Uppdragen (v39, quests.js): i världen med index world krävs de tre uppdragen för bossen, i stället för ordmätaren. waves = striderna
+  // i ett uppdrag. Fienderna kommer från den gamla världen men är lika starka som banan i Sentence Volcano som uppdraget hör till.
+  quest: { on: true, world: 4, waves: [1, 2, 2] },
   gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10, young: 6 }] } }, node: { on: false, share: 0.6, tier: 1 } },
   gym: { questions: 18, daily: 5, focus: 6, focusAsk: 3, other: 6 },   // focus (v32): så många ord som kan stiga tränas upp till focusAsk gånger per pass; var other:e fråga är ett annat ord eller en mening   // ordgymmet: frågor per pass, och dagsbonus (fiendeguld på hjältens nivå) för första passet varje dag
   knownStart: 0,       // försprånget är borttaget (v13). Var 2,5 poäng för rätt svar vid första mötet. Gamla svar i loggen har sitt försprång sparat och spelas upp som förut.
@@ -368,7 +378,7 @@ export const K = {
   // Bossfighter med ordstenar (bossar som har en egen mekanik, se game/boss/ och "Bossfight med ordstenar" i rules.js).
   // Förstriden före bossen är en vanlig strid och rörs inte. Tas ett id bort ur `on` blir den bossen en vanlig frågestrid igen.
   boss: {
-    on: ['glomsk', 'gatfull', 'frostina'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35)
+    on: ['glomsk', 'gatfull', 'frostina', 'stomper'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35), The Iron Stomper (Sentence Volcano, v39)
     stones: 8,                   // ordstenar: en per löst uppgift, alla tända är seger
     phases: [1 / 3, 2 / 3],      // andel tända stenar där fas 2 och fas 3 börjar (8 stenar: efter 2 och 5, alltså 2 + 3 + 3 uppgifter)
     wrong: 1.5,                  // fel svar: bossens slag är så här många gånger bossens skada (K.tier.atk.boss gäller som förut)
@@ -380,6 +390,7 @@ export const K = {
     troll: { say: 3, cards: { full: 3, small: 2 }, order: { full: 3, small: 2 }, extra: { full: 1, small: 0 } },
     sphinx: { odd: { full: 4, small: 3 }, pattern: { full: 3, small: 2 }, clue: { full: 3, small: 2 }, clues: 3 },
     giant: { wall: { full: [4, 6, 6], small: [3, 4, 4] }, max: 6 },      // isblock i muren per fas, och högsta antalet stjärnor i ett block
+    stomper: { mid: 5, extra: { full: [0, 0, 1], small: [1, 0, 1] } },      // mid = längsta meningen i fas 2, extra = kort för mycket per fas (läsarens fas 1 har alltid tre val)
     review: 0.3,                 // andel av uppgifterna som hämtar sitt ord ur tidigare världar (repetition)
     talkMs: 2600,                // så länge står en replik från bossen kvar (går att trycka bort)
   },

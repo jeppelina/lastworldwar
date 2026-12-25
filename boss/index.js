@@ -5,11 +5,13 @@ import { BossFight } from './fight.js';
 import { TROLL } from './troll.js';
 import { SPHINX } from './sphinx.js';
 import { GIANT } from './giant.js';
+import { STOMP } from './stomper.js';
 
 export const BOSSES = {
   glomsk: { spec: TROLL, data: null },
   gatfull: { spec: SPHINX, data: 'content/riddles2.json' },
   frostina: { spec: GIANT, data: null },
+  stomper: { spec: STOMP, data: null },
 };
 export const bossFiles = () => [...new Set(Object.values(BOSSES).map((b) => b.data).filter(Boolean))];
 // bt: striden. def: bossens post i ROSTER. o: { kept, young, data: { fil: innehåll }, svShow, tempo }. null om bossen saknar mekanik.

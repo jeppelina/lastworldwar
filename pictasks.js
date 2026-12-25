@@ -1,14 +1,18 @@
 // Meningarna till "Gör bilden" (make_picture) och "Placera" (place_it), v38. De hör inte till någon bana: en mening kan komma
 // i vilken strid som helst när barnet har mött alla ord i uses (picReady i picture.js).
 //   want   sakerna som ska ligga i ringen och hur många. 'ball:red' = färgad boll, 'car:big' och 'car:small' = storlek.
+//   from   ordet som måste vara mött för att meningen ska få komma (värld 5): det första nya ordet på banan där mönstret införs.
+//   stop   banan i värld 5 där mönstret hör hemma: där kommer meningen helst.
 //   thing, spot   Placera: saken och platsen (on, under eller in) i rummet (room.js). Bara saker som room.js kan rita.
 // Ljud: audio/s/<id>.mp3 och .slow.mp3 (prototypes/audio/gen_pictasks.py). Ändras en mening ska klippet tas bort och göras om.
-const N = { one: 1, two: 2, three: 3, four: 4, five: 5 }, OF = { mice: 'mouse', leaves: 'leaf', foxes: 'fox', fish: 'fish', tomatoes: 'tomato' };
+const N = { one: 1, two: 2, three: 3, four: 4, five: 5 }, OF = { mice: 'mouse', leaves: 'leaf', foxes: 'fox', fish: 'fish', tomatoes: 'tomato', buses: 'bus', men: 'man', women: 'woman', candies: 'candy' };
 const COLORS = ['red', 'green', 'blue', 'yellow', 'black', 'white', 'orange', 'pink', 'purple', 'brown'];
+// Inledningar i värld 5 som inte ändrar bilden: "I see a boy and a dog." De orden (see, have ...) krävs inte.
+const LEAD = /^(i|we|they) (see|have|want|like) /;
 // Meningen läses isär: [a, an, one ... five] [big, small eller en färg] sak, en eller två gånger.
 function make(en) {
   const want = {}, uses = [];
-  for (const part of en.toLowerCase().replace('.', '').split(' and ')) {
+  for (const part of en.toLowerCase().replace('.', '').replace(LEAD, '').split(' and ')) {
     const w = part.split(' '), n = N[w[0]] || 1, mod = w.length === 3 ? w[1] : '', last = w[w.length - 1], id = OF[last] || (n > 1 ? last.replace(/s$/, '') : last);
     if (N[w[0]]) uses.push(w[0]); if (mod) uses.push(mod);
     if (!COLORS.includes(mod)) uses.push(id);      // färgerna övas med bollar: alla saker på planen är bollar, så ordet ball behöver inte vara mött
@@ -16,6 +20,16 @@ function make(en) {
   }
   return { id: 'pb_' + en.toLowerCase().replace('.', '').replace(/ /g, '_'), en, uses: [...new Set(uses)], want };
 }
+// Värld 5: meningar per bana. Mönstret byggs ut från två saker (bana 1) till hela meningar (bana 11).
+const W5 = [
+  [1, 'dragon', ['A dragon and a robot.', 'A robot and a cat.', 'A dragon and two dogs.', 'A robot and a duck.', 'Two dragons and a frog.', 'Three robots.', 'A baby and a robot.']],
+  [2, 'bus', ['A bus and a train.', 'Two buses and a train.', 'Three trains and a bus.', 'Two dogs and a bus.', 'Three red balls and a blue ball.', 'Two robots and a train.', 'Four birds and a train.', 'A big bus and a small bus.']],
+  [3, 'boy', ['I see a boy and a girl.', 'I see two boys and a dog.', 'I see a girl and three cats.', 'I have a ball and a shoe.', 'I have two hats and a scarf.', 'I see a dragon and a train.', 'I have a book and a key.', 'I see two girls and a horse.']],
+  [4, 'candy', ['I want a toy and a cookie.', 'I want two cookies and a cake.', 'I have a toy and a book.', 'I want an apple and a banana.', 'I have two toys and a robot.', 'I want three carrots and an egg.', 'I like the dog and the cat.']],
+  [7, 'man', ['I see a man and a woman.', 'I see a man and two dogs.', 'I see a woman and a baby.', 'I see two men and a boy.', 'I see two women and a girl.']],
+  [11, 'phone', ['We have a phone and a key.', 'They have two dogs and a cat.', 'We want two cakes and an apple.', 'They have a phone and a book.', 'We see a dragon and three robots.', 'They see a bus and a train.']],
+];
+const five = W5.flatMap(([stop, from, list]) => list.map((en) => ({ ...make(en), stop, from })));
 const place = (thing, spot) => ({ id: `pb_${thing}_${spot}`, en: `The ${thing} is ${spot} the ${spot === 'in' ? 'box' : 'table'}.`, uses: [thing, spot], thing, spot });
 export const PICTASKS = [
   // värld 1
@@ -33,5 +47,5 @@ export const PICTASKS = [
 ].map(make).concat([
   ['cat', 'on'], ['dog', 'on'], ['apple', 'on'], ['shoe', 'on'], ['key', 'on'], ['cat', 'under'], ['dog', 'under'], ['ball', 'under'], ['key', 'under'], ['shoe', 'under'],
   ['cat', 'in'], ['dog', 'in'], ['ball', 'in'], ['apple', 'in'], ['key', 'in'],
-].map(([a, b]) => place(a, b)));
+].map(([a, b]) => place(a, b))).concat(five);
 export { COLORS };

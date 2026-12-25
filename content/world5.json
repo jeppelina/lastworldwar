@@ -1,0 +1,1922 @@
+{
+ "schema": 1,
+ "world": "meningsvulkanen",
+ "title": "Sentence Volcano",
+ "locale": {
+  "target": "en-US",
+  "support": "sv-SE"
+ },
+ "about": "Genereras av prototypes/content/build_world5.py. Ändra där, inte här.",
+ "items": [
+  {
+   "id": "dragon",
+   "en": "dragon",
+   "sv": "drake",
+   "pos": "noun",
+   "cat": "animal",
+   "pic": "🐉",
+   "say": "Dragon.",
+   "audio": "dragon",
+   "node": 1,
+   "foils": [],
+   "avoid": [
+    "snake"
+   ]
+  },
+  {
+   "id": "robot",
+   "en": "robot",
+   "sv": "robot",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🤖",
+   "say": "Robot.",
+   "audio": "robot",
+   "node": 1,
+   "foils": [],
+   "avoid": [
+    "toy"
+   ]
+  },
+  {
+   "id": "bus",
+   "en": "bus",
+   "sv": "buss",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🚌",
+   "say": "Bus.",
+   "audio": "bus",
+   "node": 2,
+   "foils": [],
+   "accept": [
+    "buss"
+   ],
+   "avoid": [
+    "car",
+    "train"
+   ]
+  },
+  {
+   "id": "train",
+   "en": "train",
+   "sv": "tåg",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🚆",
+   "say": "Train.",
+   "audio": "train",
+   "node": 2,
+   "foils": [
+    "bus"
+   ]
+  },
+  {
+   "id": "boy",
+   "en": "boy",
+   "sv": "pojke",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👦",
+   "say": "Boy.",
+   "audio": "boy",
+   "node": 3,
+   "foils": [],
+   "accept": [
+    "boi"
+   ],
+   "avoid": [
+    "brother",
+    "friend",
+    "man",
+    "dad",
+    "smile"
+   ]
+  },
+  {
+   "id": "girl",
+   "en": "girl",
+   "sv": "flicka",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👧",
+   "say": "Girl.",
+   "audio": "girl",
+   "node": 3,
+   "foils": [
+    "boy"
+   ],
+   "avoid": [
+    "sister",
+    "friend",
+    "woman",
+    "mom",
+    "smile"
+   ]
+  },
+  {
+   "id": "candy",
+   "en": "candy",
+   "sv": "godis",
+   "pos": "noun",
+   "cat": "food",
+   "pic": "🍬",
+   "say": "Candy.",
+   "audio": "candy",
+   "node": 4,
+   "foils": [],
+   "avoid": [
+    "cookie"
+   ]
+  },
+  {
+   "id": "toy",
+   "en": "toy",
+   "sv": "leksak",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🪀",
+   "say": "Toy.",
+   "audio": "toy",
+   "node": 4,
+   "foils": [],
+   "avoid": [
+    "ball",
+    "duck"
+   ]
+  },
+  {
+   "id": "throw",
+   "en": "throw",
+   "sv": "kasta",
+   "pos": "verb",
+   "cat": "action",
+   "pic": "🤾",
+   "say": "Throw.",
+   "audio": "throw",
+   "node": 6,
+   "foils": [],
+   "avoid": [
+    "ball",
+    "snowball",
+    "play_football"
+   ]
+  },
+  {
+   "id": "catch",
+   "en": "catch",
+   "sv": "fånga",
+   "pos": "verb",
+   "cat": "action",
+   "pic": "🧤",
+   "say": "Catch.",
+   "audio": "catch",
+   "node": 6,
+   "foils": [
+    "throw"
+   ],
+   "avoid": [
+    "ball",
+    "play_football"
+   ]
+  },
+  {
+   "id": "man",
+   "en": "man",
+   "sv": "man",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👨",
+   "say": "Man.",
+   "audio": "man",
+   "node": 7,
+   "foils": [],
+   "avoid": [
+    "dad",
+    "brother",
+    "grandpa"
+   ]
+  },
+  {
+   "id": "woman",
+   "en": "woman",
+   "sv": "kvinna",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👩",
+   "say": "Woman.",
+   "audio": "woman",
+   "node": 7,
+   "foils": [
+    "man"
+   ],
+   "avoid": [
+    "mom",
+    "sister",
+    "grandma"
+   ]
+  },
+  {
+   "id": "full",
+   "en": "full",
+   "sv": "full",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🥛",
+   "say": "Full.",
+   "audio": "full",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "cup",
+    "water",
+    "milk",
+    "juice"
+   ]
+  },
+  {
+   "id": "empty",
+   "en": "empty",
+   "sv": "tom",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🫙",
+   "say": "Empty.",
+   "audio": "empty",
+   "node": 9,
+   "foils": [
+    "full"
+   ],
+   "avoid": [
+    "cup"
+   ]
+  },
+  {
+   "id": "clean",
+   "en": "clean",
+   "sv": "ren",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "✨",
+   "say": "Clean.",
+   "audio": "clean",
+   "node": 10,
+   "foils": [],
+   "avoid": [
+    "shirt",
+    "new",
+    "white",
+    "clean_my_room"
+   ]
+  },
+  {
+   "id": "dirty",
+   "en": "dirty",
+   "sv": "smutsig",
+   "pos": "adj",
+   "cat": "describe",
+   "pic": "🟤",
+   "say": "Dirty.",
+   "audio": "dirty",
+   "node": 10,
+   "foils": [
+    "clean"
+   ],
+   "avoid": [
+    "shirt",
+    "old",
+    "brown"
+   ]
+  },
+  {
+   "id": "phone",
+   "en": "phone",
+   "sv": "telefon",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "📱",
+   "say": "Phone.",
+   "audio": "phone",
+   "node": 11,
+   "foils": [],
+   "accept": [
+    "fone"
+   ]
+  },
+  {
+   "id": "find",
+   "en": "find",
+   "sv": "hitta",
+   "pos": "verb",
+   "cat": "action",
+   "pic": "🔍",
+   "say": "Find.",
+   "audio": "find",
+   "node": 11,
+   "foils": [],
+   "accept": [
+    "fined"
+   ],
+   "avoid": [
+    "key",
+    "look"
+   ]
+  }
+ ],
+ "sentences": [
+  {
+   "id": "g_dragon_robot",
+   "node": 1,
+   "en": "A dragon and a robot.",
+   "sv": "En drake och en robot.",
+   "say": "A dragon and a robot.",
+   "audio": "s/g_dragon_robot",
+   "tiles": [
+    "A",
+    "dragon",
+    "and",
+    "a",
+    "robot"
+   ]
+  },
+  {
+   "id": "g_robot_cat",
+   "node": 1,
+   "en": "A robot and a cat.",
+   "sv": "En robot och en katt.",
+   "say": "A robot and a cat.",
+   "audio": "s/g_robot_cat",
+   "tiles": [
+    "A",
+    "robot",
+    "and",
+    "a",
+    "cat"
+   ]
+  },
+  {
+   "id": "g_dragon_big",
+   "node": 1,
+   "en": "The dragon is big.",
+   "sv": "Draken är stor.",
+   "say": "The dragon is big.",
+   "audio": "s/g_dragon_big",
+   "tiles": [
+    "The",
+    "dragon",
+    "is",
+    "big"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "big",
+     "small",
+     "wet"
+    ]
+   }
+  },
+  {
+   "id": "g_robot_small",
+   "node": 1,
+   "en": "The robot is small.",
+   "sv": "Roboten är liten.",
+   "say": "The robot is small.",
+   "audio": "s/g_robot_small",
+   "tiles": [
+    "The",
+    "robot",
+    "is",
+    "small"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "robot",
+     "dragon",
+     "bear"
+    ]
+   }
+  },
+  {
+   "id": "g_see_dragon",
+   "node": 1,
+   "en": "I can see a dragon.",
+   "sv": "Jag kan se en drake.",
+   "say": "I can see a dragon.",
+   "audio": "s/g_see_dragon",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "a",
+    "dragon"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "dragon",
+     "robot",
+     "cat"
+    ]
+   }
+  },
+  {
+   "id": "g_train_fast",
+   "node": 2,
+   "en": "The train is fast.",
+   "sv": "Tåget är snabbt.",
+   "say": "The train is fast.",
+   "audio": "s/g_train_fast",
+   "tiles": [
+    "The",
+    "train",
+    "is",
+    "fast"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "fast",
+     "slow",
+     "red"
+    ]
+   }
+  },
+  {
+   "id": "g_bus_red",
+   "node": 2,
+   "en": "The bus is red.",
+   "sv": "Bussen är röd.",
+   "say": "The bus is red.",
+   "audio": "s/g_bus_red",
+   "tiles": [
+    "The",
+    "bus",
+    "is",
+    "red"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "red",
+     "blue",
+     "yellow"
+    ]
+   }
+  },
+  {
+   "id": "g_two_dogs_bus",
+   "node": 2,
+   "en": "Two dogs and a bus.",
+   "sv": "Två hundar och en buss.",
+   "say": "Two dogs and a bus.",
+   "audio": "s/g_two_dogs_bus",
+   "tiles": [
+    "Two",
+    "dogs",
+    "and",
+    "a",
+    "bus"
+   ]
+  },
+  {
+   "id": "g_see_trains",
+   "node": 2,
+   "en": "I see two trains.",
+   "sv": "Jag ser två tåg.",
+   "say": "I see two trains.",
+   "audio": "s/g_see_trains",
+   "tiles": [
+    "I",
+    "see",
+    "two",
+    "trains"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "two",
+     "three",
+     "five"
+    ]
+   }
+  },
+  {
+   "id": "g_robot_bus",
+   "node": 2,
+   "en": "The robot is in the bus.",
+   "sv": "Roboten är i bussen.",
+   "say": "The robot is in the bus.",
+   "audio": "s/g_robot_bus",
+   "tiles": [
+    "The",
+    "robot",
+    "is",
+    "in",
+    "the",
+    "bus"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "in",
+     "under",
+     "on"
+    ]
+   }
+  },
+  {
+   "id": "g_see_boy",
+   "node": 3,
+   "en": "I see a boy.",
+   "sv": "Jag ser en pojke.",
+   "say": "I see a boy.",
+   "audio": "s/g_see_boy",
+   "tiles": [
+    "I",
+    "see",
+    "a",
+    "boy"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "boy",
+     "girl",
+     "train"
+    ]
+   }
+  },
+  {
+   "id": "g_see_girl_dog",
+   "node": 3,
+   "en": "I see a girl and a dog.",
+   "sv": "Jag ser en flicka och en hund.",
+   "say": "I see a girl and a dog.",
+   "audio": "s/g_see_girl_dog",
+   "tiles": [
+    "I",
+    "see",
+    "a",
+    "girl",
+    "and",
+    "a",
+    "dog"
+   ]
+  },
+  {
+   "id": "g_have_ball",
+   "node": 3,
+   "en": "I have a red ball.",
+   "sv": "Jag har en röd boll.",
+   "say": "I have a red ball.",
+   "audio": "s/g_have_ball",
+   "tiles": [
+    "I",
+    "have",
+    "a",
+    "red",
+    "ball"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "ball",
+     "hat",
+     "book"
+    ]
+   }
+  },
+  {
+   "id": "g_boy_friend",
+   "node": 3,
+   "en": "The boy is my friend.",
+   "sv": "Pojken är min kompis.",
+   "say": "The boy is my friend.",
+   "audio": "s/g_boy_friend",
+   "tiles": [
+    "The",
+    "boy",
+    "is",
+    "my",
+    "friend"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "friend",
+     "mom",
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "g_girl_happy",
+   "node": 3,
+   "en": "The girl is happy.",
+   "sv": "Flickan är glad.",
+   "say": "The girl is happy.",
+   "audio": "s/g_girl_happy",
+   "tiles": [
+    "The",
+    "girl",
+    "is",
+    "happy"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "happy",
+     "sad",
+     "angry"
+    ]
+   }
+  },
+  {
+   "id": "g_like_candy",
+   "node": 4,
+   "en": "I like candy.",
+   "sv": "Jag gillar godis.",
+   "say": "I like candy.",
+   "audio": "s/g_like_candy",
+   "tiles": [
+    "I",
+    "like",
+    "candy"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "candy",
+     "snow",
+     "music"
+    ]
+   }
+  },
+  {
+   "id": "g_want_toy",
+   "node": 4,
+   "en": "I want a new toy.",
+   "sv": "Jag vill ha en ny leksak.",
+   "say": "I want a new toy.",
+   "audio": "s/g_want_toy",
+   "tiles": [
+    "I",
+    "want",
+    "a",
+    "new",
+    "toy"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "toy",
+     "candy",
+     "bus"
+    ]
+   }
+  },
+  {
+   "id": "g_like_robot",
+   "node": 4,
+   "en": "I like my robot.",
+   "sv": "Jag gillar min robot.",
+   "say": "I like my robot.",
+   "audio": "s/g_like_robot",
+   "tiles": [
+    "I",
+    "like",
+    "my",
+    "robot"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "robot",
+     "dragon",
+     "train"
+    ]
+   }
+  },
+  {
+   "id": "g_want_milk_cookie",
+   "node": 4,
+   "en": "I want milk and a cookie.",
+   "sv": "Jag vill ha mjölk och en kaka.",
+   "say": "I want milk and a cookie.",
+   "audio": "s/g_want_milk_cookie",
+   "tiles": [
+    "I",
+    "want",
+    "milk",
+    "and",
+    "a",
+    "cookie"
+   ]
+  },
+  {
+   "id": "g_toy_box",
+   "node": 4,
+   "en": "The toy is in the box.",
+   "sv": "Leksaken är i lådan.",
+   "say": "The toy is in the box.",
+   "audio": "s/g_toy_box",
+   "tiles": [
+    "The",
+    "toy",
+    "is",
+    "in",
+    "the",
+    "box"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "toy",
+     "candy",
+     "key"
+    ]
+   }
+  },
+  {
+   "id": "g_dog_jump",
+   "node": 6,
+   "en": "The dog can jump.",
+   "sv": "Hunden kan hoppa.",
+   "say": "The dog can jump.",
+   "audio": "s/g_dog_jump",
+   "tiles": [
+    "The",
+    "dog",
+    "can",
+    "jump"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "jump",
+     "sleep",
+     "swim"
+    ]
+   }
+  },
+  {
+   "id": "g_throw_ball",
+   "node": 6,
+   "en": "I can throw the ball.",
+   "sv": "Jag kan kasta bollen.",
+   "say": "I can throw the ball.",
+   "audio": "s/g_throw_ball",
+   "tiles": [
+    "I",
+    "can",
+    "throw",
+    "the",
+    "ball"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "throw",
+     "catch",
+     "eat"
+    ]
+   }
+  },
+  {
+   "id": "g_dog_catch",
+   "node": 6,
+   "en": "The dog can catch the ball.",
+   "sv": "Hunden kan fånga bollen.",
+   "say": "The dog can catch the ball.",
+   "audio": "s/g_dog_catch",
+   "tiles": [
+    "The",
+    "dog",
+    "can",
+    "catch",
+    "the",
+    "ball"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "catch",
+     "throw",
+     "eat"
+    ]
+   }
+  },
+  {
+   "id": "g_robot_dance",
+   "node": 6,
+   "en": "The robot can dance.",
+   "sv": "Roboten kan dansa.",
+   "say": "The robot can dance.",
+   "audio": "s/g_robot_dance",
+   "tiles": [
+    "The",
+    "robot",
+    "can",
+    "dance"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "dance",
+     "jump",
+     "sleep"
+    ]
+   }
+  },
+  {
+   "id": "g_girl_run",
+   "node": 6,
+   "en": "The girl can run fast.",
+   "sv": "Flickan kan springa fort.",
+   "say": "The girl can run fast.",
+   "audio": "s/g_girl_run",
+   "tiles": [
+    "The",
+    "girl",
+    "can",
+    "run",
+    "fast"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "run",
+     "sleep",
+     "sing"
+    ]
+   }
+  },
+  {
+   "id": "g_man_happy",
+   "node": 7,
+   "en": "The man is happy.",
+   "sv": "Mannen är glad.",
+   "say": "The man is happy.",
+   "audio": "s/g_man_happy",
+   "tiles": [
+    "The",
+    "man",
+    "is",
+    "happy"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "man",
+     "woman",
+     "girl"
+    ]
+   }
+  },
+  {
+   "id": "g_he_happy",
+   "node": 7,
+   "en": "He is happy.",
+   "sv": "Han är glad.",
+   "say": "He is happy.",
+   "audio": "s/g_he_happy",
+   "tiles": [
+    "He",
+    "is",
+    "happy"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "He",
+     "She",
+     "I"
+    ]
+   }
+  },
+  {
+   "id": "g_woman_strong",
+   "node": 7,
+   "en": "The woman is strong.",
+   "sv": "Kvinnan är stark.",
+   "say": "The woman is strong.",
+   "audio": "s/g_woman_strong",
+   "tiles": [
+    "The",
+    "woman",
+    "is",
+    "strong"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "strong",
+     "tired",
+     "sad"
+    ]
+   }
+  },
+  {
+   "id": "g_she_strong",
+   "node": 7,
+   "en": "She is strong.",
+   "sv": "Hon är stark.",
+   "say": "She is strong.",
+   "audio": "s/g_she_strong",
+   "tiles": [
+    "She",
+    "is",
+    "strong"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "She",
+     "He",
+     "They"
+    ]
+   }
+  },
+  {
+   "id": "g_she_run",
+   "node": 7,
+   "en": "She can run.",
+   "sv": "Hon kan springa.",
+   "say": "She can run.",
+   "audio": "s/g_she_run",
+   "tiles": [
+    "She",
+    "can",
+    "run"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "run",
+     "jump",
+     "sleep"
+    ]
+   }
+  },
+  {
+   "id": "g_he_tired",
+   "node": 7,
+   "en": "He is tired.",
+   "sv": "Han är trött.",
+   "say": "He is tired.",
+   "audio": "s/g_he_tired",
+   "tiles": [
+    "He",
+    "is",
+    "tired"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "tired",
+     "happy",
+     "angry"
+    ]
+   }
+  },
+  {
+   "id": "g_cup_empty",
+   "node": 9,
+   "en": "The cup is empty.",
+   "sv": "Koppen är tom.",
+   "say": "The cup is empty.",
+   "audio": "s/g_cup_empty",
+   "tiles": [
+    "The",
+    "cup",
+    "is",
+    "empty"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "empty",
+     "full",
+     "hot"
+    ]
+   }
+  },
+  {
+   "id": "g_box_full",
+   "node": 9,
+   "en": "The box is full.",
+   "sv": "Lådan är full.",
+   "say": "The box is full.",
+   "audio": "s/g_box_full",
+   "tiles": [
+    "The",
+    "box",
+    "is",
+    "full"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "full",
+     "empty",
+     "wet"
+    ]
+   }
+  },
+  {
+   "id": "g_bus_full",
+   "node": 9,
+   "en": "The bus is full.",
+   "sv": "Bussen är full.",
+   "say": "The bus is full.",
+   "audio": "s/g_bus_full",
+   "tiles": [
+    "The",
+    "bus",
+    "is",
+    "full"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "bus",
+     "cup",
+     "train"
+    ]
+   }
+  },
+  {
+   "id": "g_plate_empty",
+   "node": 9,
+   "en": "My plate is empty.",
+   "sv": "Min tallrik är tom.",
+   "say": "My plate is empty.",
+   "audio": "s/g_plate_empty",
+   "tiles": [
+    "My",
+    "plate",
+    "is",
+    "empty"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "empty",
+     "full",
+     "tired"
+    ]
+   }
+  },
+  {
+   "id": "g_want_full_cup",
+   "node": 9,
+   "en": "I want a full cup.",
+   "sv": "Jag vill ha en full kopp.",
+   "say": "I want a full cup.",
+   "audio": "s/g_want_full_cup",
+   "tiles": [
+    "I",
+    "want",
+    "a",
+    "full",
+    "cup"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "full",
+     "empty",
+     "old"
+    ]
+   }
+  },
+  {
+   "id": "g_cat_under",
+   "node": 10,
+   "en": "The cat is under the table.",
+   "sv": "Katten är under bordet.",
+   "say": "The cat is under the table.",
+   "audio": "s/g_cat_under",
+   "tiles": [
+    "The",
+    "cat",
+    "is",
+    "under",
+    "the",
+    "table"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "under",
+     "on",
+     "in"
+    ]
+   }
+  },
+  {
+   "id": "g_ball_on",
+   "node": 10,
+   "en": "The ball is on the table.",
+   "sv": "Bollen är på bordet.",
+   "say": "The ball is on the table.",
+   "audio": "s/g_ball_on",
+   "tiles": [
+    "The",
+    "ball",
+    "is",
+    "on",
+    "the",
+    "table"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "on",
+     "under",
+     "in"
+    ]
+   }
+  },
+  {
+   "id": "g_shoe_in",
+   "node": 10,
+   "en": "The shoe is in the box.",
+   "sv": "Skon är i lådan.",
+   "say": "The shoe is in the box.",
+   "audio": "s/g_shoe_in",
+   "tiles": [
+    "The",
+    "shoe",
+    "is",
+    "in",
+    "the",
+    "box"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "in",
+     "on",
+     "under"
+    ]
+   }
+  },
+  {
+   "id": "g_dog_dirty",
+   "node": 10,
+   "en": "The dog is dirty.",
+   "sv": "Hunden är smutsig.",
+   "say": "The dog is dirty.",
+   "audio": "s/g_dog_dirty",
+   "tiles": [
+    "The",
+    "dog",
+    "is",
+    "dirty"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "dirty",
+     "clean",
+     "empty"
+    ]
+   }
+  },
+  {
+   "id": "g_hat_clean",
+   "node": 10,
+   "en": "My hat is clean.",
+   "sv": "Min mössa är ren.",
+   "say": "My hat is clean.",
+   "audio": "s/g_hat_clean",
+   "tiles": [
+    "My",
+    "hat",
+    "is",
+    "clean"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "clean",
+     "dirty",
+     "tired"
+    ]
+   }
+  },
+  {
+   "id": "g_we_find",
+   "node": 11,
+   "en": "We can find the key.",
+   "sv": "Vi kan hitta nyckeln.",
+   "say": "We can find the key.",
+   "audio": "s/g_we_find",
+   "tiles": [
+    "We",
+    "can",
+    "find",
+    "the",
+    "key"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "find",
+     "eat",
+     "throw"
+    ]
+   }
+  },
+  {
+   "id": "g_they_phone",
+   "node": 11,
+   "en": "They have a phone.",
+   "sv": "De har en telefon.",
+   "say": "They have a phone.",
+   "audio": "s/g_they_phone",
+   "tiles": [
+    "They",
+    "have",
+    "a",
+    "phone"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "phone",
+     "train",
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "g_we_candy",
+   "node": 11,
+   "en": "We like candy.",
+   "sv": "Vi gillar godis.",
+   "say": "We like candy.",
+   "audio": "s/g_we_candy",
+   "tiles": [
+    "We",
+    "like",
+    "candy"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "We",
+     "He",
+     "She"
+    ]
+   }
+  },
+  {
+   "id": "g_they_jump",
+   "node": 11,
+   "en": "They can jump.",
+   "sv": "De kan hoppa.",
+   "say": "They can jump.",
+   "audio": "s/g_they_jump",
+   "tiles": [
+    "They",
+    "can",
+    "jump"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "They",
+     "We",
+     "He"
+    ]
+   }
+  },
+  {
+   "id": "g_find_phone",
+   "node": 11,
+   "en": "I can find my phone.",
+   "sv": "Jag kan hitta min telefon.",
+   "say": "I can find my phone.",
+   "audio": "s/g_find_phone",
+   "tiles": [
+    "I",
+    "can",
+    "find",
+    "my",
+    "phone"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "phone",
+     "bus",
+     "candy"
+    ]
+   }
+  },
+  {
+   "id": "g_we_dogs",
+   "node": 11,
+   "en": "We have two dogs.",
+   "sv": "Vi har två hundar.",
+   "say": "We have two dogs.",
+   "audio": "s/g_we_dogs",
+   "tiles": [
+    "We",
+    "have",
+    "two",
+    "dogs"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "two",
+     "three",
+     "five"
+    ]
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "n": 1,
+   "type": "level",
+   "name": "The Ash Field",
+   "introduce": [
+    "dragon",
+    "robot"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_dragon_robot",
+    "g_robot_cat",
+    "g_dragon_big",
+    "g_robot_small",
+    "g_see_dragon"
+   ],
+   "young": {
+    "introduce": [
+     "dragon",
+     "robot",
+     "baby",
+     "jacket"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 2,
+   "type": "level",
+   "name": "The Lava Bridge",
+   "introduce": [
+    "bus",
+    "train"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_train_fast",
+    "g_bus_red",
+    "g_two_dogs_bus",
+    "g_see_trains",
+    "g_robot_bus"
+   ],
+   "young": {
+    "introduce": [
+     "bus",
+     "train",
+     "bridge",
+     "brown"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 3,
+   "type": "level",
+   "name": "The Hot Spring",
+   "introduce": [
+    "boy",
+    "girl"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_see_boy",
+    "g_see_girl_dog",
+    "g_have_ball",
+    "g_boy_friend",
+    "g_girl_happy"
+   ],
+   "young": {
+    "introduce": [
+     "boy",
+     "girl",
+     "scarf",
+     "glove"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 4,
+   "type": "level",
+   "name": "The Quarry",
+   "introduce": [
+    "candy",
+    "toy"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_like_candy",
+    "g_want_toy",
+    "g_like_robot",
+    "g_want_milk_cookie",
+    "g_toy_box"
+   ],
+   "young": {
+    "introduce": [
+     "candy",
+     "toy",
+     "boots",
+     "mushroom"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 5,
+   "type": "chest",
+   "name": "Glowing Chest",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 6,
+   "type": "level",
+   "name": "The Forge",
+   "introduce": [
+    "throw",
+    "catch"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_dog_jump",
+    "g_throw_ball",
+    "g_dog_catch",
+    "g_robot_dance",
+    "g_girl_run"
+   ],
+   "young": {
+    "introduce": [
+     "throw",
+     "catch",
+     "loud",
+     "quiet"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 7,
+   "type": "level",
+   "name": "Crater Lake",
+   "introduce": [
+    "man",
+    "woman"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_man_happy",
+    "g_he_happy",
+    "g_woman_strong",
+    "g_she_strong",
+    "g_she_run",
+    "g_he_tired"
+   ],
+   "young": {
+    "introduce": [
+     "man",
+     "woman",
+     "funny",
+     "brave"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 8,
+   "type": "shop",
+   "name": "The Ember Lamps",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 9,
+   "type": "level",
+   "name": "The Smoke Tower",
+   "introduce": [
+    "full",
+    "empty"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_cup_empty",
+    "g_box_full",
+    "g_bus_full",
+    "g_plate_empty",
+    "g_want_full_cup"
+   ],
+   "young": {
+    "introduce": [
+     "full",
+     "empty",
+     "heavy",
+     "light"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 10,
+   "type": "level",
+   "name": "Dragon Path",
+   "introduce": [
+    "clean",
+    "dirty"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_cat_under",
+    "g_ball_on",
+    "g_shoe_in",
+    "g_dog_dirty",
+    "g_hat_clean"
+   ],
+   "young": {
+    "introduce": [
+     "clean",
+     "dirty",
+     "wet",
+     "dry"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 11,
+   "type": "level",
+   "name": "The Crater Rim",
+   "introduce": [
+    "phone",
+    "find"
+   ],
+   "phrases": [],
+   "sentences": [
+    "g_we_find",
+    "g_they_phone",
+    "g_we_candy",
+    "g_they_jump",
+    "g_find_phone",
+    "g_we_dogs"
+   ],
+   "young": {
+    "introduce": [
+     "phone",
+     "find",
+     "grandma",
+     "grandpa"
+    ],
+    "sentences": []
+   },
+   "talk": true
+  },
+  {
+   "n": 12,
+   "type": "boss",
+   "name": "The Iron Stomper",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  }
+ ],
+ "borrow": {
+  "items": [
+   {
+    "id": "baby",
+    "en": "baby",
+    "sv": "bebis",
+    "pos": "noun",
+    "cat": "family",
+    "pic": "👶",
+    "say": "Baby.",
+    "audio": "baby",
+    "avoid": [
+     "sleep"
+    ],
+    "node": 1,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "jacket",
+    "en": "jacket",
+    "sv": "jacka",
+    "pos": "noun",
+    "cat": "clothes",
+    "pic": "🧥",
+    "say": "Jacket.",
+    "audio": "jacket",
+    "avoid": [
+     "t_shirt"
+    ],
+    "node": 1,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "bridge",
+    "en": "bridge",
+    "sv": "bro",
+    "pos": "noun",
+    "cat": "thing",
+    "pic": "🌉",
+    "say": "Bridge.",
+    "audio": "bridge",
+    "node": 2,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "brown",
+    "en": "brown",
+    "sv": "brun",
+    "pos": "color",
+    "cat": "color",
+    "pic": "🟤",
+    "say": "Brown.",
+    "audio": "brown",
+    "accept": [
+     "braun"
+    ],
+    "node": 2,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "scarf",
+    "en": "scarf",
+    "sv": "halsduk",
+    "pos": "noun",
+    "cat": "clothes",
+    "pic": "🧣",
+    "say": "Scarf.",
+    "audio": "scarf",
+    "node": 3,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "glove",
+    "en": "glove",
+    "sv": "handske, vante",
+    "pos": "noun",
+    "cat": "clothes",
+    "pic": "🧤",
+    "say": "Glove.",
+    "audio": "glove",
+    "node": 3,
+    "foils": [
+     "scarf"
+    ],
+    "from": 4
+   },
+   {
+    "id": "boots",
+    "en": "boots",
+    "sv": "stövlar",
+    "pos": "noun",
+    "cat": "clothes",
+    "pic": "🥾",
+    "say": "Boots.",
+    "audio": "boots",
+    "avoid": [
+     "shoe",
+     "new_shoe",
+     "old_shoe"
+    ],
+    "node": 4,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "mushroom",
+    "en": "mushroom",
+    "sv": "svamp",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "🍄",
+    "say": "Mushroom.",
+    "audio": "mushroom",
+    "node": 4,
+    "foils": [],
+    "from": 3
+   },
+   {
+    "id": "loud",
+    "en": "loud",
+    "sv": "högljudd",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "📢",
+    "say": "Loud.",
+    "audio": "loud",
+    "avoid": [
+     "sing",
+     "music"
+    ],
+    "node": 6,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "quiet",
+    "en": "quiet",
+    "sv": "tyst",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🤫",
+    "say": "Quiet.",
+    "audio": "quiet",
+    "node": 6,
+    "foils": [
+     "loud"
+    ],
+    "from": 4
+   },
+   {
+    "id": "funny",
+    "en": "funny",
+    "sv": "rolig",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🤡",
+    "say": "Funny.",
+    "audio": "funny",
+    "avoid": [
+     "laugh"
+    ],
+    "node": 7,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "brave",
+    "en": "brave",
+    "sv": "modig",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🦸",
+    "say": "Brave.",
+    "audio": "brave",
+    "avoid": [
+     "sword",
+     "shield",
+     "battle"
+    ],
+    "node": 7,
+    "foils": [
+     "scared"
+    ],
+    "from": 4
+   },
+   {
+    "id": "heavy",
+    "en": "heavy",
+    "sv": "tung",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🏋️",
+    "say": "Heavy.",
+    "audio": "heavy",
+    "avoid": [
+     "strong"
+    ],
+    "node": 9,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "light",
+    "en": "light",
+    "sv": "lätt",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🪶",
+    "say": "Light.",
+    "audio": "light",
+    "accept": [
+     "lite"
+    ],
+    "avoid": [
+     "leaf",
+     "ball"
+    ],
+    "node": 9,
+    "foils": [
+     "heavy"
+    ],
+    "from": 4
+   },
+   {
+    "id": "wet",
+    "en": "wet",
+    "sv": "blöt",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "💦",
+    "say": "Wet.",
+    "audio": "wet",
+    "accept": [
+     "whet"
+    ],
+    "avoid": [
+     "rain",
+     "water",
+     "swim"
+    ],
+    "node": 10,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "dry",
+    "en": "dry",
+    "sv": "torr",
+    "pos": "adj",
+    "cat": "describe",
+    "pic": "🏜️",
+    "say": "Dry.",
+    "audio": "dry",
+    "avoid": [
+     "sun",
+     "hot"
+    ],
+    "node": 10,
+    "foils": [
+     "wet"
+    ],
+    "from": 4
+   },
+   {
+    "id": "grandma",
+    "en": "grandma",
+    "sv": "mormor, farmor",
+    "pos": "noun",
+    "cat": "family",
+    "pic": "👵",
+    "say": "Grandma.",
+    "audio": "grandma",
+    "avoid": [
+     "old"
+    ],
+    "node": 11,
+    "foils": [
+     "grandpa"
+    ],
+    "from": 4
+   },
+   {
+    "id": "grandpa",
+    "en": "grandpa",
+    "sv": "morfar, farfar",
+    "pos": "noun",
+    "cat": "family",
+    "pic": "👴",
+    "say": "Grandpa.",
+    "audio": "grandpa",
+    "avoid": [
+     "old"
+    ],
+    "node": 11,
+    "foils": [
+     "grandma"
+    ],
+    "from": 4
+   }
+  ],
+  "sentences": []
+ }
+}

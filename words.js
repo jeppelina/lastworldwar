@@ -42,7 +42,7 @@ export const BOSS_AS = {
   troll_order: 'listen_pick_picture', troll_order_text: 'listen_pick_word',
   sphinx_odd: 'listen_pick_picture', sphinx_pattern: 'listen_pick_picture', sphinx_pattern_text: 'read_pick_picture',
   sphinx_clue: 'listen_pick_picture', sphinx_clue_text: 'read_pick_picture',
-  giant_hear: 'listen_pick_picture', giant_read: 'read_pick_picture',
+  stomper: 'listen_pick_picture', giant_hear: 'listen_pick_picture', giant_read: 'read_pick_picture',
 };
 
 export const tierOf = (rec) => { if (!rec) return -1; let t = 0; for (let i = 1; i < TIERS.length; i++) if (rec.s >= NEED_SCORE[i] && rec.d >= NEED_DAYS[i]) t = i; return t; };

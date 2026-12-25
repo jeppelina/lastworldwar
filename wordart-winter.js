@@ -22,8 +22,8 @@ const still = (id, draw) => redo(id, 1, 0, draw);
 // Ruta med himmel: en rundad scenbild bakom det som ritas (dag, natt).
 function panel(g, col, lv = 3) { part(g, () => { g.rect(3, 1, 58, 62, col, lv); g.rect(1, 3, 62, 58, col, lv); }); }
 // En person: hjältefiguren med annat utseende och egen tröjfärg. extra(g) ritas i figurens egna koordinater (huvudets mitt 39.5, 23.5).
-function person(g, x, y, k, o = {}) {
-  const t = new G(64, 64), look = { skin: SKIN, hair: '#6b4426', style: 'short', ...(o.look || {}) }, X = o.flip ? 63 - x : x;
+export function person(g, x, y, k, o = {}) {
+  const t = new G(g.w, g.h), look = { skin: SKIN, hair: '#6b4426', style: 'short', ...(o.look || {}) }, X = o.flip ? g.w - 1 - x : x;
   t.push(X, y, o.ang || 0, k); t.push(-39.5, -61);
   drawHero(t, look, {}, { noPet: true, noFx: true, noShadow: true, noScarf: true, t: 0, legs: standLegs, ...(o.a || {}) });
   if (o.shirt) recolor(t, TUNIC, o.shirt);

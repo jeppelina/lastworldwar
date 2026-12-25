@@ -762,7 +762,7 @@
     el.querySelector('.stars').innerHTML = isStar(nd) ? [0, 1, 2].map((s) => icon(s < d ? 'star' : 'starOff')).join('') : 'No stars here';
     const notes = [];
     if (locked) notes.push(closed || 'Locked. Finish the levels before this one.');
-    else if (shut && !(gate.reqs && gate.reqs.length > 1)) notes.push(gate.text, 'Make more words ' + gate.tier + ' to wake the boss.');
+    else if (shut && !(gate.reqs && gate.reqs.length > 1)) notes.push(gate.text, ...(gate.quest ? [] : ['Make more words ' + gate.tier + ' to wake the boss.']));
     else if (shut) notes.push('The boss sleeps. To wake it:');
     else {
       if (inf && inf.f < 1) notes.push('Too easy now: small reward.');

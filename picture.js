@@ -7,6 +7,7 @@ import { PICTASKS, COLORS } from './pictasks.js';
 import { tierOf, isDue } from './words.js';
 import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
+import { renderWho, renderCards } from './who.js';
 
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -14,14 +15,14 @@ const CAN = ['red', 'green', 'blue', 'yellow'];      // reservfärger som alltid
 const split = (key) => key.split(':');
 
 // ----- urvalet -----
-export const picReady = (q, s) => s.uses.every((id) => q.byId[id] && !q.byId[id].noDrill && q.book[id]);
+export const picReady = (q, s) => (!s.from || !!q.book[s.from]) && s.uses.every((id) => q.byId[id] && !q.byId[id].noDrill && q.book[id]);
 // Väljer mening: helst med banans egna ord, svaga ord och ord som vill repeteras, och inte en som redan har kommit i striden.
 // recent: de senaste meningarna, även från tidigare strider sedan spelet startade. De får vila så länge det finns andra.
 const recent = [], REST = 14;
 export function picTask(q, only = null) {
   const used = q.picSeen || (q.picSeen = {}), own = new Set(q.own.map((i) => i.id));
   const list = PICTASKS.filter((s) => (!only || (only === 'place_it') === !!s.spot) && picReady(q, s)); if (!list.length) return null;
-  const rate = (s) => (used[s.id] || 0) * 20 + (recent.includes(s.id) ? 6 : 0) + Math.random() * 3 - s.uses.reduce((n, id) => n + (own.has(id) ? 3 : 0) + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
+  const rate = (s) => (used[s.id] || 0) * 20 + (recent.includes(s.id) ? 6 : 0) - (s.stop && q.node.talk && s.stop === q.node.n ? 5 : 0) + Math.random() * 3 - s.uses.reduce((n, id) => n + (own.has(id) ? 3 : 0) + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
   for (const { s } of list.map((s) => ({ s, v: rate(s) })).sort((a, b) => a.v - b.v)) {
     const t = { sentence: { ...s, audio: 's/' + s.id }, type: s.spot ? 'place_it' : 'make_picture' };
     if (!s.spot) { t.field = fieldFor(q, s); if (!t.field) continue; }
@@ -75,9 +76,11 @@ export function renderPicture(q, c) {
   const { task, quizEl, wordEl, P } = c, s = task.sentence; text(wordEl, s, task.silent);
   // Ett fel: samma regel som i meningsbygget. Returnerar true när svaret ska visas.
   const slip = () => { task.slips = (task.slips || 0) + 1; if (q.sfx) q.sfx('wrong'); if (q.onSlip) q.onSlip(task); if (task.slips === 1 || task.slips === 3) P(c.slow); return task.slips >= 2; };
-  (task.type === 'place_it' ? place : make)(q, c, slip);
+  q.introText = (l) => text(wordEl, l, false);
+  if (task.type === 'build_cards') return renderCards(q, c, slip);      // meningen skrivs i rutorna, inte i ordrutan
+  (task.type === 'who_is' ? renderWho : task.type === 'place_it' ? place : make)(q, c, slip);
   const again = quizEl.querySelector('.again'), play = again.onclick;
-  if (task.silent) { again.classList.add('tapme'); again.onclick = () => { again.classList.remove('tapme'); task.heard = true; play(); }; } else P(c.en);
+  if (task.silent) { again.classList.add('tapme'); again.onclick = () => { again.classList.remove('tapme'); task.heard = true; play(); }; } else if (task.type !== 'who_is') P(c.en);      // Vem är det? spelar själv, efter sin första visning
 }
 
 function make(q, { task, quizEl, frame, P, en, finish, locked }, slip) {

@@ -6,6 +6,7 @@ import { ROSTER_NEW } from './enemies-new.js';
 import { ROSTER_BOSSES } from './bosses.js';
 import { ROSTER_BLOBS } from './blobs.js';
 import { ROSTER_VARIANTS } from './facelift.js';
+import { ROSTER_SPACE, STOMPER } from './enemies-space.js';
 
 const C = {
   dark: R('#2b2740'), white: R('#ffffff'), bone: R('#ece4cf'), gold: R('#f2b632'), red: R('#d8433b'),
@@ -1601,5 +1602,8 @@ for (const b of ROSTER_BLOBS) { const old = ROSTER.find((e) => e.id === b.id); i
 // typ och antal. Fienden väljs som förut (rules.js buildRun: lika chans för varje fiende i världens typ). Ta bort raden så
 // finns de inte. VARIANT_OF: variantens id -> originalets id (för granskningssidan, prototypes/enemies-v4).
 export const VARIANT_OF = {};
+// Rymdmonstren i Sentence Volcano och världens boss (enemies-space.js, v39). Draken (punktum) finns kvar som bild men är inte boss längre.
+for (const e of ROSTER_SPACE) ROSTER.push(e);
+{ const i = ROSTER.findIndex((e) => e.id === 'punktum'); if (i >= 0) ROSTER.splice(i, 1, STOMPER); else ROSTER.push(STOMPER); }
 for (const v of ROSTER_VARIANTS) { const i = ROSTER.findIndex((e) => e.id === v.of); if (i >= 0 && !ROSTER.some((e) => e.id === v.id)) { ROSTER.splice(i + 1, 0, v); VARIANT_OF[v.id] = v.of; } }
 export const BY_ID = Object.fromEntries(ROSTER.map((e) => [e.id, e]));

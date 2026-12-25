@@ -106,18 +106,18 @@ window.GAME_DATA = {
       id: 'meningsvulkanen', name: 'Sentence Volcano', biome: 'volcano',
       stage: 'Sentences', theme: 'Put words together',
       nodes: [
-        ['level', 'The Ash Field', 'a red apple', 20],
-        ['level', 'The Lava Bridge', 'the big dog', 20],
-        ['level', 'The Hot Spring', 'I see a cat', 22],
-        ['level', 'The Quarry', 'I like milk', 22],
+        ['level', 'The Ash Field', 'a dragon and a robot', 20],
+        ['level', 'The Lava Bridge', 'two buses and a train', 20],
+        ['level', 'The Hot Spring', 'I see a boy', 22],
+        ['level', 'The Quarry', 'I like candy', 22],
         ['chest', 'Glowing Chest', 'A chest full of gold', 90],
-        ['level', 'The Forge', 'The dog can run', 24],
-        ['level', 'Crater Lake', 'She has a hat', 24],
+        ['level', 'The Forge', 'The dog can jump', 24],
+        ['level', 'Crater Lake', 'He is happy', 24],
         ['mini', 'The Ember Lamps', 'Light the Lanterns', 0, { game: 'lanterns', level: 2 }],
-        ['level', 'The Smoke Tower', 'The bird is blue', 26],
-        ['level', 'Dragon Path', 'Build your own sentences', 26],
-        ['level', 'The Crater Rim', 'Mixed sentences', 28],
-        ['boss', 'The Word Dragon', 'All sentences from the volcano', 200]
+        ['level', 'The Smoke Tower', 'The cup is empty', 26],
+        ['level', 'Dragon Path', 'The cat is under the table', 26],
+        ['level', 'The Crater Rim', 'We can find the key', 28],
+        ['boss', 'The Iron Stomper', 'All sentences from the volcano', 200]
       ],
       side: [{ id: 's2', after: 1, node: ['mini', 'Word Gym', 'Train your words', 0, { game: 'gym', level: 1 }] }, { id: 's1', after: 9, node: ['mini', 'The Lava Hall', 'Word Bingo', 0, { game: 'bingo', level: 1 }] }, { id: 's3', after: 0, node: ['shop', 'Lava Forge', 'Emerald, Ice and Fire gear', 0] }]
     },

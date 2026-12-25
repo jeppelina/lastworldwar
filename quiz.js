@@ -5,6 +5,7 @@ import { apart, record, meet, tasksFor, tierOf, isDue, NEW_AS, numOf, READ, earM
 import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
 import { picTask, renderPicture } from './picture.js';
+import { whoTask, cardTask, seeIt } from './who.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -17,7 +18,7 @@ const COL = { red: '#e2473d', green: '#2fae62', blue: '#3d7be2', yellow: '#f2c63
 // Plural till räknefraserna ("Five cats."). Samma lista som i prototypes/audio/gen_count.py. Bara substantiv med ett ord kommer hit.
 const ODD = { mouse: 'mice', fish: 'fish', sheep: 'sheep', foot: 'feet', tooth: 'teeth', man: 'men', woman: 'women', child: 'children', person: 'people', deer: 'deer', goose: 'geese', leaf: 'leaves', wolf: 'wolves', scarf: 'scarves', snowman: 'snowmen', knife: 'knives', tomato: 'tomatoes', potato: 'potatoes', cactus: 'cacti' };
 // Ord som inte går att räkna ("How many waters?"). De väljs aldrig som det som ska räknas.
-const MASS = new Set(['water', 'milk', 'juice', 'bread', 'cheese', 'rice', 'soup', 'tea', 'coffee', 'sand', 'snow', 'rain', 'ice', 'money', 'breakfast', 'lunch', 'dinner', 'grass', 'sun', 'moon', 'sky', 'fire', 'food', 'music', 'homework', 'hair', 'pasta', 'yoghurt', 'jam', 'butter', 'sugar', 'salt', 'meat', 'fish_food', 'wind', 'weather', 'air', 'gold', 'school', 'preschool', 'football', 'battle', 'gear', 'porridge', 'paper', 'forest', 'pants', 'enemy']);
+const MASS = new Set(['water', 'milk', 'juice', 'bread', 'cheese', 'rice', 'soup', 'tea', 'coffee', 'sand', 'snow', 'rain', 'ice', 'money', 'breakfast', 'lunch', 'dinner', 'grass', 'sun', 'moon', 'sky', 'fire', 'food', 'music', 'homework', 'hair', 'pasta', 'yoghurt', 'jam', 'butter', 'sugar', 'salt', 'meat', 'fish_food', 'wind', 'weather', 'air', 'gold', 'school', 'preschool', 'football', 'battle', 'gear', 'porridge', 'paper', 'forest', 'pants', 'enemy', 'candy']);
 const plural = (w) => ODD[w] || (/(s|sh|ch|x|z)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
 // Räkna med örat (2026-11-16): ord som inte räknas alls. Kroppsdelar ("Put five noses in the house") och huset självt.
 const COUNT_SKIP = new Set(['house', 'hand', 'foot', 'eye', 'ear', 'nose', 'mouth', 'tooth', 'leg', 'arm',
@@ -73,6 +74,8 @@ export class Quiz {
     // De nya övningarna (K.ex): i striderna. Ordgymmet (GymQuiz i gym.js) får samma övningar som förut om det inte ber om dem.
     this.extra = o.extra !== undefined ? !!o.extra : new.target === Quiz && !!(K.ex && K.ex.on);
     this.earTeach = o.earTeach !== undefined ? !!o.earTeach : new.target === Quiz;      // möt-kortet i öronläget: i striderna, inte i gymmet
+    this.cardSents = this.extra && this.node.talk ? o.content.nodes.filter((x) => x.n <= n && x.talk).flatMap((x) => x.sentences || []).map((id) => o.content.sentences.find((s) => s.id === id)).filter(Boolean) : [];      // bildkorten (build_cards), för den som inte läser
+    this.allSents = o.content.sentences || [];      // The Iron Stomper (boss/stomper.js) väljer bland alla
     this.hunts = this.extra ? this.sentences.filter((s) => this.huntable(s)) : [];     // meningar med scen (Scene Hunt), även för den som inte läser
     if (!this.reading) {          // utan läsning: ord utan bild tas nästan inte med (ungefär vart sjunde), och inga meningar
       const keep = (i) => !!i.pic || Math.random() < 0.15, hasPic = this.own.some((i) => i.pic);
@@ -97,6 +100,8 @@ export class Quiz {
     }
     // Gör bilden och Placera (v38): meningar där alla ord är mötta, för alla barn, på alla vanliga banor.
     const pf = F === 'make_picture' || F === 'place_it';
+    // Meningsbanorna (v39, node.talk, värld 5): Vem är det?, Gör bilden och, för den som inte läser, bildkorten kommer mycket oftare.
+    if (this.extra && this.node.type === 'level') { const t = this.talkTask(F); if (t) { this.lastPic = this.asked; return t; } }
     if (this.extra && this.node.type === 'level' && (pf || (!F && this.asked > 2 && this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < K.ex.pics.share))) { const t = picTask(this, pf ? F : null); if (t) { this.lastPic = this.asked; return t; } }
     if (this.extra && this.node.blocks && (F === 'ice_block' || (K.ex.on && this.asked > 2 && this.asked - (this.lastIce || 0) >= K.ex.ice.gap && Math.random() < K.ex.ice.share))) { const t = this.iceTask(); if (t) { this.lastIce = this.asked; return t; } }
     if (this.sentences.length && ((fs && this.reading) || (this.asked > 2 && Math.random() < 0.45))) {
@@ -123,6 +128,14 @@ export class Quiz {
     const any0 = this.reach.filter((i) => met(i) && i !== this.last), any1 = any0.filter((i) => this.room(i)), any = any1.length ? any1 : any0;
     if (!any.length && fresh.length) { this.lastNew = this.asked; this.newSeen++; this.intro.add(fresh[0].id); }      // inget annat att fråga på: nästa nya ord, och det räknas mot taket
     return this.task(any.length ? pick(any) : fresh[0] || this.own[0]);
+  }
+  // talk: andelar för who (Vem är det?), pics (Gör bilden, Placera) och cards (bildkorten). På andra banor kommer who_is ibland, när orden är mötta.
+  talkTask(F) {
+    const T = K.ex.talk; if (F) return F === 'who_is' ? whoTask(this) : F === 'build_cards' ? cardTask(this) : null;
+    if (this.asked <= 2) return null;
+    if (!this.node.talk) return this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < T.elsewhere ? whoTask(this) : null;
+    const r = Math.random(), c = this.reading ? 0 : T.cards;
+    return r < T.who ? whoTask(this) || picTask(this) : r < T.who + T.pics ? picTask(this) || whoTask(this) : r < T.who + T.pics + c ? cardTask(this) || picTask(this) : null;
   }
   // Första mötet: ett möt-kort (meet), eller med K.meet.on av en riskfri första fråga (free).
   // En ny övning (K.ex) som inte går att göra just nu (prep säger nej) byts mot en ur den vanliga listan.
@@ -260,7 +273,7 @@ export class Quiz {
   // En mening utan fel ger poäng till de mötta innehållsorden i den (v38). De bokförs som K.ex.creditAs, en äldre typ med
   // vikt 1, så att en äldre klient räknar samma ordbok ur samma rader. onWord(ord, up) ger xp när ett ord når en ny nivå.
   credit(s) {
-    for (const id of this.usesOf(s)) { if (!this.book[id]) continue; const up = record(this.book, id, true, K.ex.creditAs, this.day); this.log.push({ id, type: K.ex.creditAs, right: true, free: false, sentence: s.id }); if (this.onWord) this.onWord(this.byId[id], up); }
+    for (const id of [...this.usesOf(s), ...(s.also || [])]) { if (!this.book[id]) continue; const up = record(this.book, id, true, K.ex.creditAs, this.day); this.log.push({ id, type: K.ex.creditAs, right: true, free: false, sentence: s.id }); if (this.onWord) this.onWord(this.byId[id], up); }
   }
 
   // ----- ritning -----
@@ -274,6 +287,7 @@ export class Quiz {
     const finish = (right) => {
       if (locked) return; locked = true; task.ms = Math.max(0, Date.now() - t0 - (task.away || 0)); this.done(task, right);      // away = tid då striden väntade (boken öppen)
       if (!right && task.free) { quizEl.classList.add('bad'); if (this.sfx) this.sfx('wrong'); return setTimeout(() => { quizEl.classList.remove('bad'); this.teach(it, quizEl, wordEl, () => cb({ right: false, free: true })); }, 1600); }   // låt det röda kortet synas innan ordet lärs ut
+      if (right && (T === 'build_sentence' || T === 'spell_chant' || T === 'build_cards')) seeIt(this, s.id, quizEl);      // den färdiga meningen händer
       cb({ right, free: false });
     };
     const frame = (inner, audio = true) => { quizEl.innerHTML = `<div class="speak"${audio ? '' : ' style="visibility:hidden"'}><button class="again" aria-label="Play again">🔊</button><button class="slow" aria-label="Slowly">🐢</button></div>${inner}`;
@@ -445,7 +459,7 @@ export class Quiz {
       promptAudio = `audio/${shown.audio}.mp3`; word(`<span class="pic">${pic(it)}</span> ${esc(shown.en)}?`);
       return choice([{ html: '👍 Yes', ok: shown === it }, { html: '👎 No', ok: shown !== it }], true);
     }
-    if (T === 'make_picture' || T === 'place_it') return renderPicture(this, { task, quizEl, wordEl, frame, P, en, slow, finish, locked: () => locked });
+    if (['make_picture', 'place_it', 'who_is', 'build_cards'].includes(T)) return renderPicture(this, { task, quizEl, wordEl, frame, P, en, slow, finish, locked: () => locked });
     if (T === 'missing_letter') {
       const w = it.en, i2 = Math.floor(Math.random() * w.length), ch = w[i2];
       promptAudio = en; word((it.pic ? `<span class="pic sm">${pic(it)}</span> ` : `<small>SV</small> ${esc(it.sv)}: `) + `<span class="gap">${esc(w.slice(0, i2))}<u>_</u>${esc(w.slice(i2 + 1))}</span>`);

@@ -62,6 +62,7 @@ export const WEAPON_RULES = {
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
 export function wavesFor(nodeIdx, node) {
   if (node.type === 'boss') return K.bossWaves;
+  if (node.waves) return node.waves;      // ett uppdrag (K.quest)
   const frac = nodeIdx / 10;
   return K.waves.find(([lim]) => frac < lim)[1];
 }
@@ -87,7 +88,7 @@ export function enemyStats(rec, ease, t, def) {
 export function buildRun(worldIdx, nodeIdx, node, roster, rnd = Math.random, army = null, mini = null) {
   const info = node.rec != null ? node : nodeInfo(worldIdx, nodeIdx), rec = info.rec, ease = info.ease ?? 1;
   const inWorld = roster.filter((e) => e.world === worldIdx || e.world === -1);
-  const byTier = (t) => { const c = inWorld.filter((e) => e.tier === t); return c.length ? c : roster.filter((e) => e.tier === t); };
+  const byTier = (t) => { const c = inWorld.filter((e) => e.tier === t); return c.length ? c.flatMap((e) => Array(e.often || 1).fill(e)) : roster.filter((e) => e.tier === t); };      // often = fler lotter (enemies-space.js)
   const used = new Set(), tiers = wavesFor(nodeIdx, node);
   const defs = tiers.map((t) => {
     let def = pick(byTier(t), rnd); for (let i = 0; i < 6 && used.has(def.id); i++) def = pick(byTier(t), rnd); used.add(def.id);
