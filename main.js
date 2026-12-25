@@ -142,7 +142,7 @@ function playNow(url, g = vgen) {
       if (g !== vgen) return res();                              // tystat medan klippet hämtades
       const s = actx.createBufferSource(); s.buffer = buffers.get(url); s.connect(actx.destination);
       let done = false; const end = () => { if (done) return; done = true; if (vcur && vcur.s === s) vcur = null; res(); };
-      s.onended = end; vcur = { s, end }; s.start();
+      s.onended = end; vcur = { s, end }; s.start(); window.dispatchEvent(new CustomEvent('voice', { detail: { url, dur: s.buffer.duration } }));      // picture.js lyser upp orden i takt
       setTimeout(end, (s.buffer.duration + 0.4) * 1000);
     } catch (e) { res(); }
   });
@@ -406,7 +406,8 @@ function startBattle(k, i, node, w) {
     onAnswer: (t, right, up) => { if (!t.item) { sync.record(pid(P), 'answer', { word: 's:' + t.sentence.id, exercise: t.type, correct: right && !t.slips, stage: w.id + ':' + i, ms: t.ms, chosen: t.slips ? 'slips:' + t.slips : null }); return; }      // en mening: antal felsteg sparas
       // t.ex = bossuppgiftens eget namn, eller 'meet' för ett möt-kort (då är ms tiden kortet stod uppe). Ett svar som fick hjälp av boken står med 'book' i chosen.
       const chosen = t.helped ? ('book' + (right || !t.chosen ? '' : ':' + t.chosen)).slice(0, 64) : right ? null : t.chosen;
-      sync.record(pid(P), 'answer', { word: 'en:' + t.item.id, exercise: t.ex || t.type, correct: right, stage: w.id + ':' + i, ms: t.ms, chosen }); if (up && up.up) wordUp(t.item, up); } }) : null;
+      sync.record(pid(P), 'answer', { word: 'en:' + t.item.id, exercise: t.ex || t.type, correct: right, stage: w.id + ':' + i, ms: t.ms, chosen }); if (up && up.up) wordUp(t.item, up); },
+    who: pid(P), onWord: (it, up) => { if (up && up.up) wordUp(it, up); } }) : null;      // ord i en mening som byggdes utan fel
   // Bossar med egen mekanik (boss/index.js, K.boss.on i balance.js). kept = ordstenar som står kvar från förra försöket:
   // de sparas bara på den här enheten (P.bossKeep), inte i händelseloggen.
   const bossFor = quiz && node.type === 'boss' ? (bt, def) => makeBoss(bt, def, { kept: (P.bossKeep || {})[w.id] || 0, young: !!P.young, data: BOSSDATA, svShow: heardFew, tempo: TEMPO }) : null;
@@ -1012,6 +1013,7 @@ function startGym(k) {
   openGym({
     items, sentences, book, day, reading: P.reading !== false, play, sfx, save, questions: K.gym ? K.gym.questions : 15,
     onAnswer: (t, right, up) => { if (!t.item) return; sync.record(pid(P), 'answer', { word: 'en:' + t.item.id, exercise: t.type, correct: right, stage: 'gym', ms: t.ms, chosen: right ? null : t.chosen }); if (up && up.up) wordUp(t.item, up); },
+    onWord: (it, up) => { if (up && up.up) wordUp(it, up); },
     onDone: (log) => {
       for (let c = 0; c < log.length; c += 30) sync.record(pid(P), 'words', { day, a: logRows(log.slice(c, c + 30)) });
       const st = run || { words: 0, wordXp: 0 }; run = null;

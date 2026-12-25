@@ -4,6 +4,7 @@ import { COLS as ICE, blockURL } from './boss/giant.js';
 import { apart, record, meet, tasksFor, tierOf, isDue, NEW_AS, numOf, READ, earMode, bridgeOn } from './words.js';
 import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
+import { picTask, renderPicture } from './picture.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -94,6 +95,9 @@ export class Quiz {
       const ok = this.hunts.filter((s) => this.ready(s)), s = pick(ok.filter((x) => x !== this.lastSentence).length ? ok.filter((x) => x !== this.lastSentence) : ok);
       if (s) { this.lastSentence = s; return { sentence: s, type: 'scene_hunt' }; }
     }
+    // Gör bilden och Placera (v38): meningar där alla ord är mötta, för alla barn, på alla vanliga banor.
+    const pf = F === 'make_picture' || F === 'place_it';
+    if (this.extra && this.node.type === 'level' && (pf || (!F && this.asked > 2 && this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < K.ex.pics.share))) { const t = picTask(this, pf ? F : null); if (t) { this.lastPic = this.asked; return t; } }
     if (this.extra && this.node.blocks && (F === 'ice_block' || (K.ex.on && this.asked > 2 && this.asked - (this.lastIce || 0) >= K.ex.ice.gap && Math.random() < K.ex.ice.share))) { const t = this.iceTask(); if (t) { this.lastIce = this.asked; return t; } }
     if (this.sentences.length && ((fs && this.reading) || (this.asked > 2 && Math.random() < 0.45))) {
       let list = this.sentences.filter((x) => x !== this.lastSentence).length ? this.sentences.filter((x) => x !== this.lastSentence) : this.sentences;
@@ -246,8 +250,17 @@ export class Quiz {
       const lt = as || task.type;
       this.log.push(task.helped ? { id: task.item.id, type: lt, right, free: !!task.free, helped: true } : { id: task.item.id, type: lt, right, free: !!task.free });
       if (this.onAnswer) this.onAnswer(task, right, up);
-    } else if (task.sentence && this.onAnswer) this.onAnswer(task, right, null);     // meningar sparas också i svarsloggen (inte i ordboken)
+    } else if (task.sentence) {
+      if (this.onAnswer) this.onAnswer(task, right, null);      // meningar sparas också i svarsloggen
+      if (right && !task.slips && K.ex && K.ex.credit.includes(task.type)) this.credit(task.sentence);
+    }
     this.save();
+  }
+
+  // En mening utan fel ger poäng till de mötta innehållsorden i den (v38). De bokförs som K.ex.creditAs, en äldre typ med
+  // vikt 1, så att en äldre klient räknar samma ordbok ur samma rader. onWord(ord, up) ger xp när ett ord når en ny nivå.
+  credit(s) {
+    for (const id of this.usesOf(s)) { if (!this.book[id]) continue; const up = record(this.book, id, true, K.ex.creditAs, this.day); this.log.push({ id, type: K.ex.creditAs, right: true, free: false, sentence: s.id }); if (this.onWord) this.onWord(this.byId[id], up); }
   }
 
   // ----- ritning -----
@@ -432,6 +445,7 @@ export class Quiz {
       promptAudio = `audio/${shown.audio}.mp3`; word(`<span class="pic">${pic(it)}</span> ${esc(shown.en)}?`);
       return choice([{ html: '👍 Yes', ok: shown === it }, { html: '👎 No', ok: shown !== it }], true);
     }
+    if (T === 'make_picture' || T === 'place_it') return renderPicture(this, { task, quizEl, wordEl, frame, P, en, slow, finish, locked: () => locked });
     if (T === 'missing_letter') {
       const w = it.en, i2 = Math.floor(Math.random() * w.length), ch = w[i2];
       promptAudio = en; word((it.pic ? `<span class="pic sm">${pic(it)}</span> ` : `<small>SV</small> ${esc(it.sv)}: `) + `<span class="gap">${esc(w.slice(0, i2))}<u>_</u>${esc(w.slice(i2 + 1))}</span>`);

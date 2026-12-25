@@ -366,7 +366,8 @@ export class Battle {
     if (this.bf) this.bf.hud();                                  // ordstenar i stället för livmätare och nedräkning
   }
   // Ett ord blev starkare i boken: en rad som stiger över hjälten, i ordnivåns färg.
-  note(text, color) { const f = document.createElement('div'); f.className = 'fl grow'; f.textContent = text; f.style.left = '50%'; f.style.top = '34%'; if (color) f.style.color = color; this.$('.floaters').appendChild(f); setTimeout(() => f.remove(), 1500); }
+  // Två rader samtidigt (två ord i en mening blir starkare) läggs under varandra, inte ovanpå.
+  note(text, color) { const now = performance.now(), row = now - (this.noteAt || -9999) < 700 ? (this.noteRow || 0) + 1 : 0; this.noteAt = now; this.noteRow = row; const f = document.createElement('div'); f.className = 'fl grow'; f.textContent = text; f.style.left = '50%'; f.style.top = 34 + row * 13 + '%'; if (color) f.style.color = color; this.$('.floaters').appendChild(f); setTimeout(() => f.remove(), 1500); }
   float(text, x, y, cls = '') { const f = document.createElement('div'); f.className = 'fl ' + cls; f.textContent = text; f.style.left = (100 * x / this.W) + '%'; f.style.top = (100 * y / this.H) + '%'; this.$('.floaters').appendChild(f); setTimeout(() => f.remove(), 900); }
 
   // ----- frågan -----

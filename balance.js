@@ -203,7 +203,12 @@
 //   v37  2026-12-25  Slaget för fel ord i en mening tar minst 8 procent av hjältens fulla liv (K.ex.slipMin). Fiendens slag växer med
 //                    banan (7 till 17 procent av livet utan utrustning) men inte med hjälten, så med stark utrustning eller på en
 //                    gammal bana kändes det knappt. Vanliga fel svar är som förut.
-export const version = 37;
+//   v38  2026-12-25  Två nya övningar i striderna i alla världar (K.ex.pics, picture.js): gör bilden (make_picture: hör "Two dogs
+//                    and a cat." och lägg rätt saker i ringen) och placera (place_it: on, under, in). De kommer bara när alla ord i
+//                    meningen är mötta. Fel som i meningsbygget: första gratis, sedan slag. En mening utan fel (de två nya,
+//                    build_sentence och spell_chant) ger nu orden i den poäng (K.ex.credit), som ett rätt listen_pick_picture-svar.
+//                    Förut gav meningar inget i ordboken. Inte simulerat: orden blir starka lite fortare för den som bygger rätt.
+export const version = 38;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -256,6 +261,8 @@ export const K = {
     hunt: { share: 0.3, noread: 0.2, cards: { read: 4, noread: 3 } },
     chant: { share: 0.3, maxTiles: 5 },
     freeSlips: 1,                        // meningsbygget (v36): så många fel lagda ord per mening som inte ger något slag från fienden
+    pics: { share: 0.4, gap: 4, silent: 0.4 },      // gör bilden och placera (v38): chans per fråga, minst gap frågor emellan. silent = andel där läsaren läser själv (alla ord Steel)
+    credit: ['make_picture', 'place_it', 'build_sentence', 'spell_chant'], creditAs: 'listen_pick_picture',      // meningar utan fel ger orden poäng (v38)
     slipMin: 0.08,                       // de fel som ger slag tar minst så stor andel av hjältens fulla liv (v37)
     ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
   },

@@ -74,7 +74,7 @@ export function openGym(o) {
   if (o.tier >= 0) total = Math.min(total, Math.max(5, mine.length * 3));      // få ord på nivån: kortare pass, inte samma ord femton gånger
   // Alla mötta ord finns med som felalternativ (reach), men frågorna gäller bara den valda nivåns ord (introduce).
   const content = { items: o.items.map((it) => ({ ...it, node: 1 })), sentences: o.tier >= 0 ? [] : o.sentences || [], nodes: [{ n: 1, type: 'level', introduce: mine.map((it) => it.id), phrases: [], sentences: o.tier >= 0 ? [] : (o.sentences || []).map((s) => s.id) }] };
-  quiz = new GymQuiz({ content, nodeIdx: 0, book: o.book, day: o.day, reading: o.reading, play: o.play, save: o.save, sfx: o.sfx, newCap: 0, onAnswer: o.onAnswer });
+  quiz = new GymQuiz({ content, nodeIdx: 0, book: o.book, day: o.day, reading: o.reading, play: o.play, save: o.save, sfx: o.sfx, newCap: 0, onAnswer: o.onAnswer, onWord: o.onWord });
   quiz.seen = new Set();
   quiz.onSlip = () => {};                 // i gymmet finns ingen fiende: ett fel ord i en mening kostar inget, barnet fortsätter
   $('.gym-tip').innerHTML = (o.tier >= 0 ? `${TIERS[o.tier].name} → ${TIERS[o.tier + 1].name}: ` : '') + 'Train your words to make them stronger. <small>(Träna dina ord så blir de starkare.)</small>';
