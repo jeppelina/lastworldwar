@@ -433,7 +433,8 @@ function startBattle(k, i, node, w) {
   const begin = (power) => {
     battle = new Battle($('battle-root'), { profile: P, worldIdx: k, nodeIdx: i, node, words: wordsFor(k, i), quiz, bossFor, rewardMult: R.rewardFactor(P.level, node.rec), play, sfx, voiceIdle, army: ST.armyFor(P.story, ARMY, ARMY_TEST), onEnd: (r) => maybeStory(r, k, i, node, w, () => endBattle(r, k, i, node, w)),
       onBook: pageOn ? peek : null, bookCount: pageOn ? () => quiz.newNow().length : null, power: !!power, powerMult: K.powerStart ? K.powerStart.mult : 1 });
-    if (quiz) quiz.onSlip = () => { if (battle) battle.slip(); };      // fel ord i en mening: fienden slår, uppgiften fortsätter
+    // Fel ord i en mening: uppgiften fortsätter. De första (K.ex.freeSlips) är gratis, sedan slår fienden varje gång.
+    if (quiz) quiz.onSlip = (t) => { if (!battle) return; if (t && t.slips <= (K.ex.freeSlips || 0)) battle.note('Oops! Try again', '#ffe14d'); else battle.slip(); };
     if (power) battle.note('⚡ Power start!', '#ffe14d');
     if ((P.runs || 0) < 3) { play('audio/en-listen.mp3'); toast('Listen, and choose the picture.' + sv('listen', 'Lyssna och välj bilden.')); }
   };

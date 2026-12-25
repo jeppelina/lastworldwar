@@ -197,7 +197,10 @@
 //                    På de två sista banorna kommer blocken som vanlig övning (ice_block), så att muren inte är ny hos bossen.
 //                    young.bossMax: bossen kräver aldrig mer än 14 Steel-ord i yngre läget (värld 1 till 3 kräver 13, 12 och 10, här
 //                    hade 35 % blivit 18), så att de extra orden inte blir extra väntan.
-export const version = 35;
+//   v36  2026-12-25  Mildare meningsbygge (K.ex.freeSlips): det första fel lagda ordet i en mening kostar inget slag, bara ljudet, en rad
+//                    text och en ny uppläsning. Från det andra slår fienden varje gång, som förut. De två läsande barnen byggde 64 och
+//                    40 procent av meningarna helt utan fel, och varje fel ord gav ett slag, så att en mening kunde kosta flera slag.
+export const version = 36;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -249,6 +252,7 @@ export const K = {
     fix: { share: 0, from: 1, wrong: 0.6 },   // Fix Page avstängd i v29 (för lik ja/nej-frågan, och gissning för den som inte läser)
     hunt: { share: 0.3, noread: 0.2, cards: { read: 4, noread: 3 } },
     chant: { share: 0.3, maxTiles: 5 },
+    freeSlips: 1,                        // meningsbygget (v36): så många fel lagda ord per mening som inte ger något slag från fienden
     ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
   },
   requeueGap: 2,       // ett missat ord kommer tillbaka tidigast efter så här många frågor (världar utan innehållsfil)
