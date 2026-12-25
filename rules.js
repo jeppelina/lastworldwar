@@ -166,9 +166,10 @@ export function afterHeroAttack(run, free = false) {
 // Fienden börjar slå: nedräkningen börjar om (gäller både fel svar och när nedräkningen gått ut).
 export function resetCountdown(run) { run.enemy.cd = run.enemy.f.every; }
 // Fiendens slag landar. Returnerar skadan. Hjälten är besegrad om hero.hp <= 0 efteråt.
-export function enemyStrike(run, rnd = Math.random) {
+// min: minsta andel av hjältens fulla liv som slaget tar (fel ord i en mening, K.ex.slipMin). 0 = bara fiendens vanliga slag.
+export function enemyStrike(run, rnd = Math.random, min = 0) {
   const f = run.enemy.f, n = alive(run).length;
-  const dmg = Math.max(1, Math.round(f.atk * (1 + K.swarmAtk * (n - 1)) * (K.spreadLo + rnd() * K.spreadWidth)));
+  const dmg = Math.max(1, Math.round(f.atk * (1 + K.swarmAtk * (n - 1)) * (K.spreadLo + rnd() * K.spreadWidth)), Math.round(min * run.hero.maxHp));
   run.hero.hp -= dmg;
   return dmg;
 }

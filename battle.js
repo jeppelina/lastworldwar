@@ -542,15 +542,15 @@ export class Battle {
     else this.fx.push({ kind: 'whiff', t0: now, dur: 0.24, x: this.heroX + 10, y: gy - 30 + (gd.v ? 8 : 0) });
     for (let i = 0; i < 4; i++) this.fx.push({ kind: 'p', t0: now, dur: 0.3, x: this.heroX - 6 + i * 4, y: gy - 1, vx: -25 - i * 8, vy: -15 - i * 4, rp: DUST, lv: 4 });
   }
-  enemyHit() {
-    const dmg = this.bf ? this.bf.strike() : R.enemyStrike(this.run);
+  enemyHit(slip = false) {
+    const dmg = this.bf ? this.bf.strike() : R.enemyStrike(this.run, Math.random, slip ? R.K.ex.slipMin : 0);
     this.hero.flashUntil = this.now() + 0.14; this.hero.hurtAt = this.now(); this.shake = Math.max(this.shake, this.bf ? 6 : 4);
     this.float(dmg > 0 ? `-${dmg}` : 'Phew!', this.heroX, this.groundY - 56, 'hurt'); this.burst(this.heroX, this.groundY - 26, 8, RED, 60); this.hud();
   }
   // Ett snedsteg mitt i en uppgift (fel ord när en mening byggs): fienden slår, men uppgiften står kvar och nedräkningen rörs inte.
   slip() {
     if (this.over || this.phase !== 'ask' || this.bf) return;
-    if (this.anim) { this.enemyHit(); return this.afterSlip(); }               // redan mitt i ett slag: skadan direkt
+    if (this.anim) { this.enemyHit(true); return this.afterSlip(); }               // redan mitt i ett slag: skadan direkt
     this.anim = { who: 'enemy', t0: this.now(), dur: 0.7, fired: new Set(), kind: 0, slip: true, guard: this.guardFor() };
   }
   afterSlip() { if (R.defeated(this.run)) { this.phase = 'anim'; this.hero.deadAt = this.now(); this.later(() => this.finish(false), 900); } else this.hud(); }
@@ -650,7 +650,7 @@ export class Battle {
         if (p >= 1) { this.anim = null; this.afterHero(a); }
       } else if (a.who === 'cheer') { if (p >= 1) this.anim = null; }
       else {
-        if (p >= 0.5 && !a.fired.has(0)) { a.fired.add(0); this.enemyHit(); if (a.guard) this.clang(a.guard); }
+        if (p >= 0.5 && !a.fired.has(0)) { a.fired.add(0); this.enemyHit(!!a.slip); if (a.guard) this.clang(a.guard); }
         if (p >= 1) { const slip = a.slip; this.anim = null; if (slip) this.afterSlip(); else this.afterEnemy(); }
       }
     }

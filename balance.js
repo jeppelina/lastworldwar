@@ -200,7 +200,10 @@
 //   v36  2026-12-25  Mildare meningsbygge (K.ex.freeSlips): det första fel lagda ordet i en mening kostar inget slag, bara ljudet, en rad
 //                    text och en ny uppläsning. Från det andra slår fienden varje gång, som förut. De två läsande barnen byggde 64 och
 //                    40 procent av meningarna helt utan fel, och varje fel ord gav ett slag, så att en mening kunde kosta flera slag.
-export const version = 36;
+//   v37  2026-12-25  Slaget för fel ord i en mening tar minst 8 procent av hjältens fulla liv (K.ex.slipMin). Fiendens slag växer med
+//                    banan (7 till 17 procent av livet utan utrustning) men inte med hjälten, så med stark utrustning eller på en
+//                    gammal bana kändes det knappt. Vanliga fel svar är som förut.
+export const version = 37;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -253,6 +256,7 @@ export const K = {
     hunt: { share: 0.3, noread: 0.2, cards: { read: 4, noread: 3 } },
     chant: { share: 0.3, maxTiles: 5 },
     freeSlips: 1,                        // meningsbygget (v36): så många fel lagda ord per mening som inte ger något slag från fienden
+    slipMin: 0.08,                       // de fel som ger slag tar minst så stor andel av hjältens fulla liv (v37)
     ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
   },
   requeueGap: 2,       // ett missat ord kommer tillbaka tidigast efter så här många frågor (världar utan innehållsfil)
