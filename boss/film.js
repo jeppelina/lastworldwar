@@ -3,7 +3,8 @@
 // Sista bilden är stridens första bild: samma slagfält, samma platser, så filmen övergår rakt i striden.
 //   playFilm(el, { play, boom, look, gear, short, onDone }) -> städfunktion
 //   boom(kind, opt) spelar ljuden i sound.js och returnerar en funktion som tystar dem.
-//   Tryck = nästa bild, Skip = direkt till striden. short = den korta versionen (nästa gång barnet möter bossen).
+//   Hela filmen går inte att hoppa över, varken med tryck eller knapp (Jespers beslut: barnen råkar trycka förbi den, och då
+//   får de aldrig se den). short = den korta versionen nästa gång barnet möter bossen; där finns Skip, och tryck = nästa bild.
 //   shot och t fryser en enda bild (för granskning i prototypes/boss-film/film.html).
 import { makeRoot } from '../intro.js';
 import { ramp } from '../pixel.js';
@@ -137,7 +138,7 @@ export function playFilm(el, { play, boom, look, gear = {}, short = false, onDon
     while (s.fx && fired < s.fx.length && t >= s.fx[fired][0]) { bang(s.fx[fired][1], s.fx[fired][2]); fired++; }
     if (s.line && !told && t >= max(s.at, s.from + 0.3)) { told = true; say(s.line); } if (s.hush && t > s.hush) cap.classList.add('off'); if (s.title && t >= s.title) title.classList.add('on'); if (frozen === undefined && t >= s.dur) next();
   }
-  root.onclick = next; skip.onclick = (e) => { e.stopPropagation(); finish(); };
+  if (short) { root.onclick = next; skip.onclick = (e) => { e.stopPropagation(); finish(); }; } else skip.remove();
   show(shot !== undefined ? max(0, order.findIndex((s) => s.n === shot)) : 0); if (boom && frozen === undefined) { try { drone = boom('drone', { dur: order.reduce((v, s) => v + s.dur - s.from, 0) + 2 }); } catch (e) {} }
   const timer = setInterval(frame, 33); frame(); if (A) A.warm = 1;
   return cleanup;

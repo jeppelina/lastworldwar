@@ -172,7 +172,7 @@ function sfx(kind) {
 // Ljuden till The Iron Stomper (boss/sound.js). Returnerar en funktion som tystar ljudet.
 function boom(kind, o) { try { unlock(); return bossSound(actx, kind, o); } catch (e) { return () => {}; } }
 // Bossens film: hela första gången (sparas som en berättelsestund, så att den följer med mellan enheter), sedan den korta.
-function bossFilm(def, onDone) { const id = 'film-' + def.id, short = !!P.story.seen[id]; if (!short) storySeen({ id }); return { play, boom, look: P.look, gear: gearOf(P), short, onDone: () => { hush(); onDone(); } }; }
+function bossFilm(def, onDone) { const id = 'film-' + def.id, short = !!P.story.seen[id], who = P; return { play, boom, look: P.look, gear: gearOf(P), short, onDone: () => { hush(); if (!short && P === who) storySeen({ id }); onDone(); } }; }      // sedd först när den är slut: stängs spelet mitt i kommer hela filmen igen
 
 // ---------- Ikoner ----------
 // Ritas när de behövs och sparas (förut alla vid start). Ett okänt id (från en nyare klient) får en tom ruta.
