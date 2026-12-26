@@ -174,18 +174,19 @@ redo('stand', 12, 2.0, (g, p) => {
   const ay = f < 6 ? 34 - (f % 3) * 2 : 34 + q * 12; arrow(g, 57, ay, -1);
 });
 
-// --- titta: handen som skärm över ögonen, spanar åt höger och sedan åt vänster ---
-redo('look', 6, 2.4, (g, p) => {
-  const f = floor(p * 6), left = f >= 3, k = 1.3, x = left ? 36 : 27, y = 84;
-  // Närmaste armen upp: armbågen sticker fram, handen ligger platt över ögonbrynen som en skärm.
-  // Hjältens närmaste arm göms vid axeln och ritas om här: armbågen fram framför hakan, handen platt över ögonbrynen.
-  const a = { legs: standLegs, handF: [35, 37], bendF: [0, 0] };
-  const eyes = (q) => {
-    part(q, () => { q.thick(34, 37, 55, 31, 4.2, C.skin, 3); q.ell(55, 30.5, 2.6, 2.6, C.skin, 1.2); q.thick(55, 30, 50.5, 20, 3.6, C.skin, 3); });   // överarm, armbåge, underarm
-    part(q, () => { q.thick(46, 18.5, 57, 17.5, 3.4, C.skin, 4); q.ell(48, 18.8, 3, 2.6, C.skin, 1.2); });   // handen som skärm, fingrarna framåt
-    part(q, () => { q.line(50, 18, 56, 17.5, C.skin, 1); }, true);                                          // fingrarnas skåra
-  };
-  if (left) figureFlip(g, x, y, k, a, 'o', { extra: eyes }); else figure(g, x, y, k, a, 'o', { extra: eyes });
+// --- titta: hjälten kikar i en kikare på en fjäril som fladdrar framför. En ljuskägla går från kikaren till fjärilen, så att det
+// syns att det är blicken som är ordet (Jesper 2026-12-26: "man ser inte alls vad den personen gör") ---
+redo('look', 12, 2.4, (g, p) => {
+  const ph = p * TAU, by = 20 + round(sin(ph) * 7), bx = 53 + round(cos(ph) * 1.5), k = 1.02, x = 18, y = 72, [ex, ey] = at(x, y, k, 55, 25);
+  part(g, () => g.poly([[ex + 2, ey - 1], [63, by - 12], [63, by + 12], [ex + 2, ey + 2]], R('#ffd34d'), 4), true);      // blickens ljuskägla
+  const flap = floor(p * 12) % 2 ? 0.55 : 1;                                                             // fjärilen: två vingpar och kropp
+  part(g, () => { for (const s of [-1, 1]) { g.ell(bx + s * 4.2 * flap, by - 2.5, 4 * flap, 4.2, C.pink, true); g.ell(bx + s * 3.4 * flap, by + 3.4, 3 * flap, 3, C.blue, true); } });
+  part(g, () => g.thick(bx, by - 4, bx, by + 5, 1.1, C.dark, 2));
+  figure(g, x, y, k, { legs: standLegs, handB: [50, 27], bendB: [2, 3], handF: [48, 28], bendF: [1, 4] }, 'smile', { extra: (q) => {      // kikaren framför ögonen, med lins i änden
+    part(q, () => { q.poly([[43, 21], [55, 19.5], [55, 29], [43, 27.5]], R('#3a4160'), 3); q.rect(47, 20.5, 2, 7.5, C.gold, 4); });
+    part(q, () => { q.ell(56, 24.3, 2.2, 5, R('#8fe0ff'), true); });
+    part(q, () => { q.ell(48, 29, 3, 2.6, C.skin, 1.2); });
+  } });
 });
 
 // --- klappa: två stora händer möts, en smäll när de slår ihop ---

@@ -107,6 +107,9 @@
    "audio": "wave",
    "node": 2,
    "foils": [
+    "clap"
+   ],
+   "avoid": [
     "hand"
    ]
   },
@@ -165,7 +168,12 @@
    "audio": "look",
    "node": 2,
    "foils": [
-    "eye"
+    "clap",
+    "wave"
+   ],
+   "avoid": [
+    "eye",
+    "see"
    ]
   },
   {
