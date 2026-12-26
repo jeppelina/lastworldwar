@@ -217,7 +217,8 @@
 //                    scener oftare, och bossarna visar bilder i stället för skrivna ord. Förälderns önskemål. Sedan 10 december
 //                    krävde 66 och 51 procent av deras stridsfrågor läsning, mot 5 för den som inte läser. Det ena barnet hade 90
 //                    procent rätt på att lyssna men 23 på meningsbygget. Belöningar och fiender är oförändrade.
-export const version = 40;
+//   v41  2026-12-26  Ännu färre läsuppgifter: K.readShare 0,35 -> 0,12. Ungefär 10 till 15 procent av stridsfrågorna kräver läsning.
+export const version = 41;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -374,7 +375,7 @@ export const K = {
   // striden), backRight: så många rätta lyssnarsvar tar tillbaka läsfrågorna.
   read: { on: true, similarFrom: 3, bridge: 2, backAfter: 2, backRight: 2 },
   words: { skip: ['a', 'the', 'and', 'is', 'can', 'it', 'this', 'not'], max: 11 },
-  readShare: 0.35,     // läsande barn (v40): så stor andel av läsfrågorna som är kvar. 1 = som före v40, 0 = som den som inte läser
+  readShare: 0.12,     // läsande barn (v41): så stor andel av läsfrågorna som är kvar. 1 = som före v40, 0 = som den som inte läser
   wordShare: 1,        // andel av varje banas ord som används (introduce och phrases, de första i listan). 1 = alla.
   // Minispel (noderna av typen 'mini' i map/data.js och sidostoppen). Guldet räknas som fiendeguld på nodens rek, så att det
   // växer med världarna: first = så många fienders guld första gången noden spelas klart (vinst eller inte), daily = första
