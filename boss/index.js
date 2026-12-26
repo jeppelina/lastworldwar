@@ -6,6 +6,7 @@ import { TROLL } from './troll.js';
 import { SPHINX } from './sphinx.js';
 import { GIANT } from './giant.js';
 import { STOMP } from './stomper.js';
+import { WITCH } from './witch.js';
 
 export const BOSSES = {
   glomsk: { spec: TROLL, data: null },
@@ -19,3 +20,8 @@ export function makeBoss(bt, def, o = {}) {
   const b = BOSSES[def.id]; if (!b) return null;
   return new BossFight(bt, b.spec, { ...o, data: b.data ? (o.data || {})[b.data] || null : null });
 }
+
+// Bossar utan egen mekanik men med egen grafik och film: striden är en vanlig frågestrid, bara lagret, filmen, slagens längd
+// och segerns längd kommer härifrån (se show i battle.js).
+const SHOWS = { blubb: WITCH };
+export const showFor = (def) => SHOWS[def.id] || null;

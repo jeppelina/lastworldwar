@@ -16,7 +16,7 @@ import { openGym } from './gym.js';
 import { openWordPage } from './wordpage.js';
 import { MINI, miniFor } from './minigames/index.js';
 import { usable, esc } from './minigames/shared.js';
-import { makeBoss, bossFiles } from './boss/index.js';
+import { makeBoss, bossFiles, showFor } from './boss/index.js';
 import * as QS from './quests.js';
 import * as SK from './skills.js';
 import * as SFX from './skillfx.js';
@@ -474,7 +474,7 @@ function startBattle(k, i, node, w) {
     } });
   };
   const begin = (power) => {
-    battle = new Battle($('battle-root'), { profile: P, worldIdx: k, nodeIdx: i, node, words: wordsFor(k, i), quiz, bossFor, rewardMult: R.rewardFactor(P.level, node.rec), play, sfx, boom, bossFilm, voiceIdle, army: ST.armyFor(P.story, ARMY, ARMY_TEST), onEnd: (r) => (node.quest ? endBattle(r, k, i, node, w) : maybeStory(r, k, i, node, w, () => endBattle(r, k, i, node, w))),
+    battle = new Battle($('battle-root'), { profile: P, worldIdx: k, nodeIdx: i, node, words: wordsFor(k, i), quiz, bossFor, showFor, rewardMult: R.rewardFactor(P.level, node.rec), play, sfx, boom, bossFilm, voiceIdle, army: ST.armyFor(P.story, ARMY, ARMY_TEST), onEnd: (r) => (node.quest ? endBattle(r, k, i, node, w) : maybeStory(r, k, i, node, w, () => endBattle(r, k, i, node, w))),
       onBook: pageOn ? peek : null, bookCount: pageOn ? () => quiz.newNow().length : null, power: !!power, powerMult: K.powerStart ? K.powerStart.mult : 1 });
     // Fel ord i en mening: uppgiften fortsätter. De första (K.ex.freeSlips) är gratis, sedan slår fienden varje gång.
     if (quiz) quiz.onSlip = (t) => { if (!battle) return; if (t && t.slips <= (K.ex.freeSlips || 0)) battle.note('Oops! Try again', '#ffe14d'); else battle.slip(); };

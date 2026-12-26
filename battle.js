@@ -337,7 +337,8 @@ export class Battle {
     b.paint(bg.getContext('2d'));
     this.bf = f.tier === 'boss' && this.bossFor && this.quiz && R.stoneBoss(d) ? this.bossFor(this, d) : null;      // boss med egen mekanik
     // En boss med eget lager i dubbel upplösning (spec.hd) och film när den kommer (spec.film): bara The Iron Stomper än så länge.
-    this.hd = null; const spec = this.bf && this.bf.spec;
+    this.hd = null; this.show = !this.bf && f.tier === 'boss' && this.showFor ? this.showFor(d) : null;      // show: egen grafik till en vanlig frågestrid
+    const spec = this.bf ? this.bf.spec : this.show;
     if (spec && spec.hd) { try { this.hd = spec.hd(this); clearInterval(this.timer); this.timer = setInterval(() => this.frame(), 33); } catch (e) { console.error('hd', e); this.hd = null; bg.width = W; bg.height = H; fg.width = W * this.S; fg.height = H * this.S; b.paint(bg.getContext('2d')); } }
     if (this.hd && this.S > 2) { this.S = 2; this.g = new Sharp(W, H, 2); }      // bossens lager är i dubbel upplösning
     this.mb = f.mini && MB.has(d.id) ? MB.MB[d.id] : null; this.$('.foe').classList.toggle('mini', !!this.mb);
@@ -514,13 +515,13 @@ export class Battle {
       const go = () => { if (this.over) return; if (next === 'next') this.nextFight(); else this.finish(true); };
       // Slagen miniboss: nederlagsfilmen först (går att hoppa över), sedan som vanligt.
       if (this.mb && this.miniDown) { const m = this.miniDown; this.banner('Mini-boss defeated!', true); this.$('.banner').classList.add('mini'); if (this.sfx) this.sfx('win'); return this.startCine('defeat', m, () => { this.miniDown = null; this.later(go, 250); }); }
-      this.later(go, 900);
+      this.later(go, this.show && this.hd ? this.show.winMs : 900);      // egen segerscen
       return;
     }
     if (next === 'enemy') this.enemyAttack(); else { this.hud(); this.phase = 'wait'; this.askSoon(free ? 1100 : 2500); }
   }
   // kind: vilken av bossens två attacker som spelas (bara bossar med egen mekanik skickar med den).
-  enemyAttack(kind) { R.resetCountdown(this.run); this.anim = { who: 'enemy', t0: this.now(), dur: this.hd && this.bf.spec.dur ? this.bf.spec.dur[kind || 0] : this.bf ? 1.05 : 0.85, fired: new Set(), kind: kind || 0, guard: this.guardFor() }; }
+  enemyAttack(kind) { const look = this.bf ? this.bf.spec : this.show; if (this.show && kind === undefined) { kind = (this.showN || 0) % 2; this.showN = (this.showN || 0) + 1; } R.resetCountdown(this.run); this.anim = { who: 'enemy', t0: this.now(), dur: this.hd && look && look.dur ? look.dur[kind || 0] : this.bf ? 1.05 : 0.85, fired: new Set(), kind: kind || 0, guard: this.guardFor() }; }
   // Vilken parad hjälten tar den här gången. Växlar i tur och ordning (ingen slump, så inget slumptal i spelet rörs):
   // med sköld: sköldmur, skölden högt och långt fram (oftare mot flygande fiender) eller sköld och vapen i kors; utan sköld: hög eller låg parad med
   // vapnet, och var tredje gång viker hjälten undan och tar emot slaget; utan närstridsvapen: viker undan eller duckar.

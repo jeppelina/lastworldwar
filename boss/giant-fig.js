@@ -18,10 +18,10 @@ const MATS = [['ice', '#669cd8', 0.5, 14, 0.12], ['ice2', '#4a78bc', 0.4, 12, 0.
 export function newGiantLit(w, h) { const L = new Lit(w, h); for (const m of MATS) L.mat(...m); return L; }
 
 // Tofsar av päls. a = vart spetsen pekar, len = längd, w = halva bredden
-function tuft(L, x, y, a, len, w, m) { L.push(x, y, a - PI / 2); L.plate([[-w, -w * 0.5], [w, -w * 0.5], [w * 0.8, len * 0.45], [w * 0.1, len], [-w * 0.7, len * 0.5]], m, { bow: 0.7, bevel: 1.2 }); L.pop(); }
+export function tuft(L, x, y, a, len, w, m) { L.push(x, y, a - PI / 2); L.plate([[-w, -w * 0.5], [w, -w * 0.5], [w * 0.8, len * 0.45], [w * 0.1, len], [-w * 0.7, len * 0.5]], m, { bow: 0.7, bevel: 1.2 }); L.pop(); }
 // En kristall: två fasetter och en ljus egg
 function crystal(L, x, y, a, len, w, br = 0) { if (len < 5) return; L.push(x, y, a); L.part(); const T = br ? [[-w * 0.5, -len * 0.62], [0, -len * 0.5], [w * 0.4, -len * 0.7]] : [[0, -len]]; L.plate([[-w, 0], [-w * 0.86, -len * 0.55], ...T, [w * 0.9, -len * 0.48], [w, 0]], 'crys2', { bevel: 1.4, tilt: [0.35, -0.1] }); L.plate([[-w, 0], [-w * 0.86, -len * 0.55], T[0], [-w * 0.08, -len * 0.4], [0, 0]], 'crys', { bevel: 1, tilt: [-0.42, -0.35] }); L.plate([[w * 0.45, 0], [w * 0.4, -len * 0.42], [w * 0.9, -len * 0.48], [w, 0]], 'crys3', { bevel: 0.6, tilt: [0.6, 0] }); L.cut(-w * 0.5, -len * 0.16, -w * 0.3, -len * 0.4, 0.8); L.pop(); }
-function joint(sx, sy, hx, hy, l1, l2, side) { let dx = hx - sx, dy = hy - sy, d = hypot(dx, dy) || 1; const M = l1 + l2 - 1; if (d > M) { hx = sx + dx * M / d; hy = sy + dy * M / d; dx = hx - sx; dy = hy - sy; d = M; } const A = acos(cl((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), b = atan2(dy, dx) - A * side; return [sx + cos(b) * l1, sy + sin(b) * l1, hx, hy]; }
+export function joint(sx, sy, hx, hy, l1, l2, side) { let dx = hx - sx, dy = hy - sy, d = hypot(dx, dy) || 1; const M = l1 + l2 - 1; if (d > M) { hx = sx + dx * M / d; hy = sy + dy * M / d; dx = hx - sx; dy = hy - sy; d = M; } const A = acos(cl((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), b = atan2(dy, dx) - A * side; return [sx + cos(b) * l1, sy + sin(b) * l1, hx, hy]; }
 // Vanten: stickad, med mudd, tumme och en vit stjärna
 function mitten(L, x, y, a, s) {
   L.push(x, y, a - PI / 2); L.part(); L.ball(-19 * s, 9, 8.5, 13, 'red'); L.part(); L.ball(0, 15, 23, 24, 'red'); L.ball(-1, 21, 20, 21, 'red');
