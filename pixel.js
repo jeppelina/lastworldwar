@@ -2,7 +2,7 @@
 // Färger anges som ramper (6 steg: kontur, 2 skuggor, bas, 2 ljus) som räknas fram ur en enda basfärg
 // med nyansskift (skuggor mot blålila, ljus mot gult). Ett nytt material är alltså en hexkod.
 
-const RAMPS = [];
+export const RAMPS = [];
 const RKEY = new Map();
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -52,6 +52,7 @@ export class G {
     this.R = new Int16Array(n).fill(-1); this.L = new Int8Array(n);   // färdig bild
     this.r = new Int16Array(n).fill(-1); this.l = new Int8Array(n);   // delen som ritas just nu
     this.t = { x: 0, y: 0, a: 0, c: 1, s: 0, k: 1 };
+    this.S = 1;                               // den skarpa ytan (sharp.js) delar varje bildpunkt i S x S
     this.stack = [];
     this.anchor = {};
     this.img = null;
@@ -59,6 +60,9 @@ export class G {
     this.bx0 = w; this.by0 = h; this.bx1 = -1; this.by1 = -1;   // delens omslutande ruta
   }
   clear() { this.R.fill(-1); this.r.fill(-1); this.t = { x: 0, y: 0, a: 0, c: 1, s: 0, k: 1 }; this.stack = []; this.anchor = {}; }
+  like() { return new G(this.w, this.h); }
+  at(x, y) { return y * this.w + x; }
+  put(x, y, rp, lv, free = false) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; if (free && this.R[i] >= 0) return; this.R[i] = rp; this.L[i] = lv; }      // direkt på bilden, utan begin och end
   push(x, y, ang = 0, k = 1) {
     this.stack.push(this.t);
     const [nx, ny] = this.pt(x, y), a = this.t.a + ang;
@@ -116,6 +120,9 @@ export class G {
     for (;;) { this.set(ax, ay, rp, lv); if (ax === bx && ay === by) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; ax += sx; } if (e2 <= dx) { e += dx; ay += sy; } }
   }
   // Avslutar en del: kantljus uppe/vänster, kantskugga nere/höger, mörk kontur runt, lägg på bilden.
+  // Penseldrag med varierande bredd genom punkterna [x, y, bredd]: hårstrån, veck och ådror.
+  brush(P, rp, lv = 3) { const n = 14, A = [], B = [], at = (u) => { const f = u * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), v = f - i, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)]; return [0, 1, 2].map((c) => 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * v + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * v * v + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * v * v * v)); };
+    for (let i = 0; i <= n; i++) { const c = at(i / n), a = at(Math.max(0, i / n - 0.03)), b = at(Math.min(1, i / n + 0.03)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = Math.max(0, c[2]) / 2, nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; A.push([c[0] + nx, c[1] + ny]); B.push([c[0] - nx, c[1] - ny]); } this.poly([...A, ...B.reverse()], rp, lv); }
   end({ outline = true, edge = true } = {}) {
     const { w, h, r, l, R, L } = this;
     if (this.bx1 < 0) return;                                  // inget ritat

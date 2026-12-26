@@ -2,7 +2,8 @@
 // Här visar stegen som hör till striden (spår och träff på nivå 3, superattack och segerpose på nivå 5) upp sig själva.
 // Kopia av prototypes/skilltree/stage.js. Det som skiljer: attackerna importeras i stället för att kopieras, och
 // scenen klarar spelets alla vapen (klotet som laddas över huvudet, pilar).
-import { G, ramp } from './pixel.js';
+import { ramp } from './pixel.js';
+import { Sharp } from './sharp.js';
 import { drawHero } from './hero.js';
 import { ATTACKS } from './battle.js';
 import * as FX from './skillfx.js';
@@ -13,8 +14,8 @@ const lerp = (a, b, p) => a + (b - a) * Math.max(0, Math.min(1, p));
 
 export class Stage {
   constructor(canvas) {
-    canvas.width = SW; canvas.height = SH;
-    this.ctx = canvas.getContext('2d'); this.g = new G(SW, SH);
+    canvas.width = SW * 3; canvas.height = SH * 3;
+    this.ctx = canvas.getContext('2d'); this.g = new Sharp(SW, SH, 3);
     this.look = null; this.gear = {}; this.lk = null; this.st = FX.newFxState();
     this.fx = []; this.anim = null; this.shake = 0; this.hurtAt = -9; this.flashUntil = 0; this.plain = false; this.cost = 0; this.onBanner = () => {};
   }

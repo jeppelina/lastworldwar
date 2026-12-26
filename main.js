@@ -1,5 +1,6 @@
 // Spelets skal: vem spelar, karta, strid, resultat, utrustning och dagens butik.
 import { G, ramp } from './pixel.js';
+import { Sharp } from './sharp.js';
 import { W, H, drawHero, drawIcon, HAIR_STYLES, drawPet } from './hero.js';
 import { ITEMS, BY_ID, SLOTS, RARITY, MATS, worldShop, shopRange, isLucky, heroStats, xpToLevel, levelKeepGrant, BUILDS, setCounts, kindSpan } from './catalog.js';
 import { Battle, loadArt } from './battle.js';
@@ -176,10 +177,10 @@ function bossFilm(def, onDone) { const id = 'film-' + def.id, short = !!P.story.
 
 // ---------- Ikoner ----------
 // Ritas när de behövs och sparas (förut alla vid start). Ett okänt id (från en nyare klient) får en tom ruta.
-const ICON = {}, ICON_C = document.createElement('canvas'), ICON_G = new G(32, 32); ICON_C.width = ICON_C.height = 32;
+const ICON = {}, ICON_C = document.createElement('canvas'), ICON_G = new Sharp(32, 32, 3); ICON_C.width = ICON_C.height = 96;
 function icon(id) {
   if (ICON[id]) return ICON[id];
-  const it = BY_ID[id], ctx = ICON_C.getContext('2d'); ICON_G.clear(); ctx.clearRect(0, 0, 32, 32);
+  const it = BY_ID[id], ctx = ICON_C.getContext('2d'); ICON_G.clear(); ctx.clearRect(0, 0, 96, 96);
   if (it) { try { drawIcon(ICON_G, it); } catch (e) { console.error('ikon', id, e); } ICON_G.paint(ctx); }
   return (ICON[id] = ICON_C.toDataURL());
 }
@@ -190,7 +191,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 
 // ---------- Hjälteporträtt som animeras på de skärmar som visar gubben ----------
 const STONE = ramp('#7c84a6'), stages = [];
-function stage(canvas, scale, getGear, getLook, getSkills) { canvas.width = W; canvas.height = H; stages.push({ ctx: canvas.getContext('2d'), g: new G(W, H), getGear, getLook, getSkills, canvas, fx: SFX.newFxState() }); }
+function stage(canvas, scale, getGear, getLook, getSkills) { canvas.width = W * 3; canvas.height = H * 3; stages.push({ ctx: canvas.getContext('2d'), g: new Sharp(W, H, 3), getGear, getLook, getSkills, canvas, fx: SFX.newFxState() }); }
 setInterval(() => {
   const t = performance.now() / 1000;
   for (const s of stages) { if (!s.canvas.offsetParent) continue; const look = s.getLook(); if (!look) continue; s.g.clear(); if (!s.noPed) { s.g.begin(); s.g.ell(38.5, 65.5, 23, 5.6, STONE, true); s.g.end(); } SFX.drawHeroWithSkills(s.g, look, s.getGear(), { t, blink: t % 3.7 < 0.14 }, s.getSkills ? lookOf(s.getSkills()) : null, s.fx); s.g.paint(s.ctx); }
@@ -413,17 +414,18 @@ function goPractice(k, i) { enterMap(false); if (MAP) { afterMapChange(); if (i 
 function renderBar() {
   $('me-name').textContent = P.name; $('me-level').textContent = P.level; $('me-xp').style.width = (100 * P.xp / xpToLevel(P.level)) + '%';
   $('gear-dot').hidden = sparksFree() <= 0; putTitle($('me-title'), P.skills);      // en oanvänd spark syns som en gnista på Gear-knappen
-  const g = new G(W, H); SFX.drawHeroWithSkills(g, P.look, { helmet: P.eq.helmet && BY_ID[P.eq.helmet] }, { t: 0.9, noShadow: true, busy: true }, lookOf(P.skills), null);
-  const full = document.createElement('canvas'); full.width = W; full.height = H; g.paint(full.getContext('2d'));
-  const ctx = $('b-gear-c').getContext('2d'); ctx.clearRect(0, 0, 24, 24); ctx.drawImage(full, 27, 12, 24, 24, 0, 0, 24, 24);
+  const g = new Sharp(W, H, 3); SFX.drawHeroWithSkills(g, P.look, { helmet: P.eq.helmet && BY_ID[P.eq.helmet] }, { t: 0.9, noShadow: true, busy: true }, lookOf(P.skills), null);
+  const full = document.createElement('canvas'); full.width = W * 3; full.height = H * 3; g.paint(full.getContext('2d'));
+  const cv = (id, w, h) => { const c = $(id); if (c.width !== w * 3) { c.width = w * 3; c.height = h * 3; } return c.getContext('2d'); };
+  const ctx = cv('b-gear-c', 24, 24); ctx.clearRect(0, 0, 72, 72); ctx.drawImage(full, 81, 36, 72, 72, 0, 0, 72, 72);
   // Players: familjens tre hjältar bredvid varandra. (Butiken har ingen knapp här sedan 2026-11-16: den är en plats i varje värld.)
-  const pg = new G(40, 24); S.profiles.filter((q) => !q.demo).forEach((p, i) => { pg.push(i * 12 - 15, 2, 0, 0.55); SFX.drawHeroWithSkills(pg, p.look, gearOf(p), { t: 0.9, noShadow: true, noPet: true, noFx: true, busy: true }, lookOf(p.skills), null); pg.pop(); });
-  pg.paint($('b-who-c').getContext('2d'));
-  const bg = new G(24, 24), COVER = ramp('#7a4cc0'), PAGE = ramp('#f4ead0'), GOLD = ramp('#f2b632');
+  const pg = new Sharp(40, 24, 3); S.profiles.filter((q) => !q.demo).forEach((p, i) => { pg.push(i * 12 - 15, 2, 0, 0.55); SFX.drawHeroWithSkills(pg, p.look, gearOf(p), { t: 0.9, noShadow: true, noPet: true, noFx: true, busy: true }, lookOf(p.skills), null); pg.pop(); });
+  pg.paint(cv('b-who-c', 40, 24));
+  const bg = new Sharp(24, 24, 3), COVER = ramp('#7a4cc0'), PAGE = ramp('#f4ead0'), GOLD = ramp('#f2b632');
   bg.begin(); bg.poly([[3, 6], [12, 8], [21, 6], [21, 19], [12, 21], [3, 19]], COVER, 3); bg.end();
   bg.begin(); bg.poly([[5, 5], [12, 7], [12, 19], [5, 17]], PAGE, 4); bg.poly([[12, 7], [19, 5], [19, 17], [12, 19]], PAGE, 3); bg.end();
   bg.begin(); for (const y of [9, 12, 15]) { bg.rect(7, y, 3, 1, COVER, 2); bg.rect(14, y - 1, 3, 1, COVER, 2); } bg.dot(17, 8, GOLD, 5); bg.end({ outline: false, edge: false });
-  bg.paint($('b-book-c').getContext('2d'));
+  bg.paint(cv('b-book-c', 24, 24));
 }
 $('b-book').onclick = () => openBook(); $('b-gear').onclick = () => openGear(); $('b-who').onclick = () => { P = null; renderWho(); show('who'); };
 document.querySelectorAll('.back').forEach((b) => (b.onclick = () => enterMap(false)));

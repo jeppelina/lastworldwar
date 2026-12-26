@@ -1,6 +1,7 @@
 // Ikonerna till trädets steg ritas med samma kod som effekterna, på barnets egen hjälte. Då visar ikonen precis det man
 // får, och den följer med när hjälten ritas om. Varje ikon är 32x32 pixlar, som föremålens ikoner i spelet.
-import { G, ramp } from './pixel.js';
+import { ramp } from './pixel.js';
+import { Sharp } from './sharp.js';
 import { looks } from './skills.js';
 import * as FX from './skillfx.js';
 
@@ -25,23 +26,23 @@ const SCENE = {
   'druid.5': (g) => FX.drawStag(g, 10, 31, 0.1, 0.62),
 };
 function toUrl(g, sx = 0, sy = 0) {
-  const full = document.createElement('canvas'); full.width = g.w; full.height = g.h; g.paint(full.getContext('2d'));
-  const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(full, sx, sy, 32, 32, 0, 0, 32, 32);
+  const full = document.createElement('canvas'); full.width = g.w * g.S; full.height = g.h * g.S; g.paint(full.getContext('2d'));
+  const c = document.createElement('canvas'); const S = g.S, n = 32 * S; c.width = c.height = n; c.getContext('2d').drawImage(full, sx * S, sy * S, n, n, 0, 0, n, n);
   return c.toDataURL();
 }
 export function nodeIcon(node, look) {
-  if (SCENE[node.id]) { const g = new G(32, 32); SCENE[node.id](g); return toUrl(g); }
-  const g = new G(80, 72), lk = looks({ got: [node.id], worn: { [node.step]: node.id } }), st = FX.newFxState(), t = 0.9, [sx, sy] = CROP[node.id] || [24, 16];
+  if (SCENE[node.id]) { const g = new Sharp(32, 32, 3); SCENE[node.id](g); return toUrl(g); }
+  const g = new Sharp(80, 72, 3), lk = looks({ got: [node.id], worn: { [node.step]: node.id } }), st = FX.newFxState(), t = 0.9, [sx, sy] = CROP[node.id] || [24, 16];
   FX.drawHeroWithSkills(g, look, {}, { t, noShadow: true }, lk, st);
   if (node.id === 'shadow.2') { st.hist = [{ x: -16, y: 0, t: t - 0.15 }, { x: -8, y: 0, t: t - 0.07 }]; g.clear(); FX.drawHeroWithSkills(g, look, {}, { t, noShadow: true, busy: true }, lk, st); }   // två efterbilder
   return toUrl(g, sx, sy);
 }
 // Vägarnas märken (16x16): låga, stjärna, månskära, horn.
 export function crestIcon(pathId) {
-  const g = new G(16, 16), R = ramp;
+  const g = new Sharp(16, 16, 3), R = ramp;
   if (pathId === 'might') { g.begin(); g.poly([[8, 1], [11, 6], [13, 4], [14, 10], [11, 15], [5, 15], [2, 10], [4, 5], [6, 8]], R('#ff7a1f'), 3); g.end(); g.begin(); g.poly([[8, 7], [10.5, 11], [8.5, 14.5], [6, 11]], R('#ffd84a'), 5); g.end({ outline: false, edge: false }); }
   if (pathId === 'magic') FX.iconParts.bigStar(g, 8, 8, 7);
   if (pathId === 'shadow') { g.begin(); g.ell(8, 8, 6.6, 6.6, R('#4fe0c0'), true, (dx, dy) => (dx - 0.42) ** 2 + (dy + 0.12) ** 2 > 0.62); g.end(); }
   if (pathId === 'druid') { const B = R('#e8dcc0'); g.begin(); g.thick(8, 14, 8, 9, 2.2, B, 3); g.thick(8, 9, 4, 5, 2, B, 3); g.thick(4, 5, 2, 6, 1.6, B, 4); g.thick(4, 5, 4, 1, 1.6, B, 4); g.thick(8, 9, 12, 5, 2, B, 3); g.thick(12, 5, 14, 6, 1.6, B, 4); g.thick(12, 5, 12, 1, 1.6, B, 4); g.end(); g.begin(); for (const [x, y] of [[4, 0], [12, 0], [1, 6], [14, 6]]) g.dot(x, y, R('#b4f060'), 5); g.end({ outline: false, edge: false }); }
-  const c = document.createElement('canvas'); c.width = c.height = 16; g.paint(c.getContext('2d')); return c.toDataURL();
+  const c = document.createElement('canvas'); c.width = c.height = 48; g.paint(c.getContext('2d')); return c.toDataURL();
 }

@@ -16,7 +16,8 @@
 //   ev          [{ at, sfx }] ljud som spelas en gång när filmen passerar at (ljuden finns i main.js: good, win, soft, tap)
 // c = { x, gy, W, H, h, w, t } (fiendens plats, marken, scenens storlek, fiendens höjd och bredd, klockan).
 // p går från 0 till 1 genom filmen.
-import { ramp as R, G } from './pixel.js';
+import { ramp as R } from './pixel.js';
+import { Sharp } from './sharp.js';
 
 const C = {
   dark: R('#2b2740'), white: R('#ffffff'), bone: R('#ece4cf'), gold: R('#f2b632'), red: R('#d8433b'),
@@ -405,8 +406,8 @@ export function overlay(scene, onSkip) {
       if (q < 0) return;
       if (!card) {
         card = document.createElement('div'); card.className = 'mbcard ' + mb.style;
-        card.innerHTML = `<canvas width="${PW}" height="${PH}"></canvas><div class="txt"><b>${esc(name)}</b><small>${esc(mb.epithet)}</small></div>`;
-        el.insertBefore(card, el.querySelector('.skip')); cg = new G(PW, PH); cctx = card.querySelector('canvas').getContext('2d');
+        card.innerHTML = `<canvas width="${PW * 3}" height="${PH * 3}"></canvas><div class="txt"><b>${esc(name)}</b><small>${esc(mb.epithet)}</small></div>`;
+        el.insertBefore(card, el.querySelector('.skip')); cg = new Sharp(PW, PH, 3); cctx = card.querySelector('canvas').getContext('2d');
       }
       cg.clear(); try { PLATE[mb.style](cg, q, t); } catch (e) {} cg.paint(cctx);
       const cw = Math.min(el.clientWidth * 0.66, 440, el.clientHeight * 1.25);      // skylten får aldrig täcka mer än en dryg tredjedel av scenens höjd
@@ -422,9 +423,9 @@ export function overlay(scene, onSkip) {
 // Ritar fn(g2) men behåller bara pixlarna ovanför raden clipY (fienden stiger upp ur eller sjunker ner i marken).
 let tmp = null;
 export function clipped(g, clipY, fn) {
-  if (!tmp || tmp.w !== g.w || tmp.h !== g.h) tmp = new G(g.w, g.h);
+  if (!tmp || tmp.w !== g.w || tmp.h !== g.h || tmp.S !== g.S) tmp = g.like();
   tmp.clear(); tmp.flash = g.flash; fn(tmp);
-  const lim = Math.max(0, Math.min(g.h, clipY)) * g.w;
+  const lim = Math.max(0, Math.min(g.h, clipY)) * g.w * g.S * g.S;
   for (let i = 0; i < lim; i++) if (tmp.R[i] >= 0) { g.R[i] = tmp.R[i]; g.L[i] = tmp.L[i]; }
 }
 // Skyltens ritning för granskningssidan (prototypes/enemies-v4).

@@ -21,6 +21,7 @@ export class MechLayer {
   }
   // Hjältens lager i dubbel upplösning: kanterna rundas av (Scale2x), så att hjälten inte ser grövre ut än maskinen.
   paintFg(g, ctx) {
+    if (g.S === 2) return g.paint(ctx);                             // redan ritad i dubbel upplösning (sharp.js)
     const { w, h, R, L } = g, n = w * h; if (!this.key || this.key.length !== n) { this.key = new Int32Array(n); this.img = ctx.createImageData(w * 2, h * 2); this.one = canvas(1, 1).getContext('2d'); }
     if (!this.lowC) { this.lowC = canvas(w, h); this.low = this.lowC.getContext('2d', { willReadFrequently: true }); } g.paint(this.low); const src = new Uint32Array(g.img.data.buffer), out = new Uint32Array(this.img.data.buffer), key = this.key; out.fill(0);
     for (let i = 0; i < n; i++) key[i] = R[i] < 0 ? -1 : R[i] * 8 + L[i];

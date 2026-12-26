@@ -14,10 +14,12 @@ const C = {
   red: R('#d8433b'), wood: R('#9a6b3f'), steel: R('#aab6c4'), fire: R('#ff7a1f'), fire2: R('#ffd84a'),
   pants: R('#4a4e6a'), rag: R('#5b8c8a'), rag2: R('#5d5a6e'), rag3: R('#c9b07a'), rope: R('#d8c08a'), blush: R('#ee8f8f'),
   shadow: R('#1d1b2e'), ice: R('#bff0ff'), purple: R('#9a6bff'), iron: R('#6b7384'), blue: R('#3f74e0'),
-  night: R('#3b3f9c'), wine: R('#8a2f45'), silver: R('#e4ecf4'), soot: R('#5b4a5e'), lilac: R('#a79fd0'), magenta: R('#c2409a'),
+  night: R('#3b3f9c'), wine: R('#8a2f45'), silver: R('#e4ecf4'), soot: R('#5b4a5e'), lilac: R('#a79fd0'), magenta: R('#c2409a'), copper: R('#c07a3c'), dleaf: R('#1f7f5c'), dwood: R('#5a3a2a'),
 };
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-const rd = Math.round;
+let Q = 1;                 // rörelserna rundas till hela bildpunkter, på den skarpa ytan (sharp.js) till tredjedelar
+const rd = (v) => Math.round(v * Q) / Q;
+export const smooth = (g) => { Q = (g.S || 1) > 1 ? 3 : 1; };
 
 // Materialens särdrag. trim = beslag, gem = ädelsten och emblem, cloth = tyg (halsduk, plym, vimpel).
 const MAT = {
@@ -68,19 +70,19 @@ const HB = [];             // aurans pixlar, återanvänds
 // vandrar med tiden. Ritas bara där bilden är tom, så allt som ritas senare (kropp, huvud) hamnar ovanpå.
 function auraEnd(g, rp, n, o) {
   if (!n || OPT.aura === false || g.bx1 < 0) return g.end(o);
-  const { w, h, r } = g, x0 = Math.max(0, g.bx0 - 2), x1 = Math.min(w - 1, g.bx1 + 2), y0 = Math.max(0, g.by0 - 2), y1 = Math.min(h - 1, g.by1 + 2);
-  const f = (x, y) => x >= 0 && y >= 0 && x < w && y < h && r[y * w + x] >= 0, ph = Math.floor(T * 9);
+  const { w, h, r, S } = g, x0 = Math.max(0, Math.floor(g.bx0 / S) - 2), x1 = Math.min(w - 1, Math.floor(g.bx1 / S) + 2), y0 = Math.max(0, Math.floor(g.by0 / S) - 2), y1 = Math.min(h - 1, Math.floor(g.by1 / S) + 2);
+  const f = (x, y) => x >= 0 && y >= 0 && x < w && y < h && r[g.at(x, y)] >= 0, ph = Math.floor(T * 9);
   HB.length = 0;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    if (r[y * w + x] >= 0 || f(x - 1, y) || f(x + 1, y) || f(x, y - 1) || f(x, y + 1)) continue;           // delen själv och konturen
+    if (f(x, y) || f(x - 1, y) || f(x + 1, y) || f(x, y - 1) || f(x, y + 1)) continue;           // delen själv och konturen
     if (!(f(x - 2, y) || f(x + 2, y) || f(x, y - 2) || f(x, y + 2) || f(x - 1, y - 1) || f(x + 1, y - 1) || f(x - 1, y + 1) || f(x + 1, y + 1))) continue;
     const q = (x * 2 + y * 3 + ph) % 14, s = (x + y + ph) % 4;
     const lv = n === 1 ? (q === 0 ? 4 : 0) : n === 2 ? (q % 7 === 0 ? 5 : 0) : n === 3 ? (q % 5 === 0 ? 5 : q % 5 === 2 ? 3 : 0)
       : n === 4 ? (s === 0 ? 5 : s === 2 ? 3 : 0) : n === 5 ? (s === 3 ? 0 : s === 0 ? 5 : 3) : n === 6 ? (s === 0 ? 5 : s === 2 ? 4 : 3) : (s % 2 ? 5 : 4);
-    if (lv) HB.push(y * w + x, lv);
+    if (lv) HB.push(x, y, lv);
   }
   g.end(o);
-  for (let j = 0; j < HB.length; j += 2) if (g.R[HB[j]] < 0) { g.R[HB[j]] = rp; g.L[HB[j]] = HB[j + 1]; }
+  for (let j = 0; j < HB.length; j += 3) g.glint ? g.glint(HB[j], HB[j + 1], rp, HB[j + 2]) : g.put(HB[j], HB[j + 1], rp, HB[j + 2], true);
 }
 
 let T = 0;                 // aktuell tid, sätts av drawHero, drawPet och drawIcon så att delar kan röra sig
@@ -92,7 +94,7 @@ const setBody = () => { SH = OPT.tall ? 33 : 36; HIP = OPT.tall ? 47 : 49; };
 
 // Litet materialmärke (ungefär 5 pixlar) som sätts på hjälmar, sköldar, rustning och vapenhuvuden.
 function flair(g, s, m, x, y) {
-  if (s.rough) { g.rect(x - 2, y - 1, 4, 3, C.bone, 3); g.dot(x - 1, y - 1, C.dark, 1); g.dot(x + 1, y + 1, C.dark, 1); }        // lapp med stygn
+  if (s.rough) { g.rect(x - 2, y - 1, 4, 3, C.bone, 3); for (const [a, c] of [[-2, 0], [2, 0.6], [-0.4, -1], [0.4, 2]]) g.thick(x + a - (a % 2 ? 0 : 0.8), y + c - (a % 2 ? 0.7 : 0), x + a + (a % 2 ? 0 : 0.8), y + c + (a % 2 ? 0.7 : 0), 0.5, C.dark, 2); }        // lapp med stygn i kanten
   else if (s.shine) { g.rect(x - 1, y - 2, 1, 4, m, 5); g.dot(x - 1, y - 2, C.white, 5); g.dot(x + 1, y, m, 5); }                 // blänk
   else if (s.ornate) { g.ell(x + 0.5, y + 0.5, 1.7, 1.7, C.red); g.dot(x - 2, y, s.trim, 5); g.dot(x + 2, y, s.trim, 5); g.dot(x, y - 2, s.trim, 5); g.dot(x, y + 2, s.trim, 5); }
   else if (s.gems) { g.poly([[x + 0.5, y - 2.5], [x + 3, y + 0.5], [x + 0.5, y + 3.5], [x - 2, y + 0.5]], m, 5); g.dot(x, y, C.white, 5); }
@@ -347,22 +349,30 @@ let FXOK = true;           // false: ingen aura (kartmarkören, stillbilder med 
 
 // ---------- Rygg: mantel, vingar, jetpack ----------
 export const HOVER = { wings: 1, dragonwings: 1, jetpack: 1 };
+// En liten fyruddig stjärna.
+const twinkle = (g, x, y, r, rp, lv = 5) => { const q = r * 0.28; g.poly([[x, y - r], [x + q, y - q], [x + r, y], [x + q, y + q], [x, y + r], [x - q, y + q], [x - r, y], [x - q, y - q]], rp, lv); };
 const BACK = {
-  cape(g, it, m, b, t, s) {
+  cape(g, it, m, b, t, s, o = {}) {                       // o.rag: trasig nederkant, o.deco(q, ...): mönster i själva tyget (samma kontur)
     const fl = gr(GRAND.flutter, it), ti = tierG(it);
     const y = SH + 1 + b, wv = (i) => rd(Math.sin(t * 1.7 - i * 0.9) * (0.5 + i * 0.55) * fl);      // vågen går nedåt genom tyget
-    const a = [30 + wv(1), 60], c = [22 + wv(2), 61], d = [16 + wv(3), 56 + wv(2)];
     const k = gr(GRAND.cape, it), g0 = g; g = capeMap(g0, 44, y, 0.55 + 0.45 * k, k);                     // kortare och lite smalare mantel för enklare material
+    const hemP = o.rag ? [[39, 57], [37, 61.5], [35 + wv(1), 57.5], [31.5 + wv(1), 63], [30 + wv(1), 58], [26 + wv(2), 64.5], [24.6 + wv(2), 58.6], [20.4 + wv(2), 63], [20 + wv(2), 57], [14.5 + wv(3), 58.5 + wv(2)]]
+      : [[38.5, 58], [35 + wv(1) * 0.5, 60], [31 + wv(1), 59.8], [27 + wv(1), 61.4], [22 + wv(2), 61], [19 + wv(2), 58.8], [16 + wv(3), 56 + wv(2)]];      // mjuka bågar nedtill
     g0.begin();
-    if (ti >= 4) g.poly([[29, y + 3], [25 + wv(1), 42 + b], [20 + wv(2), 49], d, [18 + wv(3), 57 + wv(2)], [15 + wv(3), 54 + wv(2)], [19 + wv(2), 47], [24 + wv(1), 40 + b]], s.cloth, 2);   // fodret syns i kanten
-    g.poly([[33, y], [44, y], [43, HIP + 6], [38, 58], a, c, d, [20 + wv(2), 49], [25 + wv(1), 42 + b], [29, y + 3]], m, 3);
-    g.poly([[29, y + 3], [25 + wv(1), 42 + b], [20 + wv(2), 49], d, [19 + wv(3), 55], [23 + wv(2), 49], [28 + wv(1), 43 + b], [31, y + 4]], m, 5);   // ljus kant
-    g.poly([[36, y + 6], [38, y + 6], [35 + wv(1), 55], [33 + wv(1), 55]], m, 2);                                                             // veck
-    const hem = s.rough ? m : s.ember ? C.fire2 : s.jag ? C.white : s.trim;
-    g.thick(38, 58, a[0], a[1], 1.5, hem, s.rough ? 1 : 4); g.thick(a[0], a[1], c[0], c[1], 1.5, hem, s.rough ? 1 : 4); g.thick(c[0], c[1], d[0], d[1], 1.5, hem, s.rough ? 1 : 4);
-    if (s.radiant || s.facet) for (let i = 0; i < 4; i++) if ((Math.floor(t * 2) + i) % 3) g.dot(24 + i * 4 + wv(2), 54 - i * 3, C.white, 5);          // stjärnor i tyget
-    if (s.smoke) { g.dot(27 + wv(2), 52, C.purple, 5); g.dot(33, 47, C.purple, 4); }
-    if (ti === 0) for (let q = 0; q < 3; q++) g.rect(21 + q * 3 + wv(2), 53 - q * 2, 2, 1, C.bone, 4);   // trä: tre målade streck
+    if (ti >= 4 && !o.rag) g.poly([[29, y + 3], [25 + wv(1), 42 + b], [20 + wv(2), 49], [16 + wv(3), 56 + wv(2)], [18 + wv(3), 57 + wv(2)], [15 + wv(3), 54 + wv(2)], [19 + wv(2), 47], [24 + wv(1), 40 + b]], s.cloth, 2);   // fodret syns i kanten
+    g.poly([[33, y], [44, y], [43.4, HIP - 1], [42, HIP + 6], ...hemP, [19.6 + wv(2), 49.4], [22.4 + wv(1), 45], [25 + wv(1), 41 + b], [29, y + 3]], m, 3);
+    g.brush([[41, y + 2, 0.8], [39.6, 46, 2.2], [36.4 + wv(1) * 0.5, 57.4, 2.6]], m, 2);                                                       // veck: mörka dalar och ljusa ryggar
+    g.brush([[36, y + 2, 0.7], [32, 45, 1.9], [27.4 + wv(1), 58.4, 2.4]], m, 2);
+    g.brush([[38.6, y + 2, 0.5], [36, 46, 1.4], [32.4 + wv(1), 57.8, 2]], m, 4);
+    g.brush([[33.4, y + 2, 0.6], [27.6 + wv(1) * 0.5, 45, 1.8], [21.8 + wv(2), 57, 2.4]], m, 4);
+    g.brush([[30.4, y + 2.6, 0.5], [25.4 + wv(1), 42.4 + b, 1.1], [20.4 + wv(2), 49.6, 1.2], [17.6 + wv(3), 55 + wv(2), 0.7]], m, 5);             // ljus kant
+    if (!o.rag) { const hem = s.rough ? m : s.ember ? C.fire2 : s.jag ? C.white : s.trim; for (let i = 0; i + 1 < hemP.length; i++) g.thick(hemP[i][0], hemP[i][1], hemP[i + 1][0], hemP[i + 1][1], 1.5, hem, s.rough ? 1 : i < 3 ? 3 : 4); }
+    if (o.deco) o.deco(g, it, m, s, y, wv, t, ti);
+    else {
+      if (s.radiant || s.facet) for (let i = 0; i < 4; i++) if ((Math.floor(t * 2) + i) % 3) twinkle(g, 24.5 + i * 4 + wv(2), 54.5 - i * 3, 1.5, C.white);          // stjärnor i tyget
+      if (s.smoke) { g.dot(27 + wv(2), 52, C.purple, 5); g.dot(33, 47, C.purple, 4); }
+      if (ti === 0) for (let q = 0; q < 3; q++) g.rect(21 + q * 3 + wv(2), 53 - q * 2, 2, 1, C.bone, 4);   // trä: tre målade streck
+    }
     g.rect(32, y - 1, 12, 2.5, s.rough ? C.rope : s.trim, 3); g.dot(43, y, s.gem, 5);
     if (ti >= 6) g0.ell(43.5, y + 0.5, 2.2, 2.2, s.gem);                                               // stort spänne
     auraEnd(g0, m, hintOf(it));
@@ -390,25 +400,29 @@ const BACK = {
     if (tierG(it) >= 6) { g.poly([[-13, -24], [-12, -29], [-15.5, -24.5]], C.bone, 4); g.poly([[-20, -7], [-23, -10], [-21, -5]], C.bone, 4); }   // fler klor (v3)
     g.pop(); auraEnd(g, m, hintOf(it));
   },
-  jetpack(g, it, m, b, t, s) {
-    const y = SH + 2 + b, fl = Math.floor(t * 12) % 3, F = gr(GRAND.flame, it), ti = tierG(it), jk = gr(GRAND.jet, it);
-    pushAt(g, 23.5, y + 7, jk);
+  jetpack(g, it, m, b, t, s) {                           // två tunnor med kopparmunstycken, ett rör mellan dem och en ventil
+    const y = 32 + SH - 33 + b, F = gr(GRAND.flame, it), ti = tierG(it), jk = gr(GRAND.jet, it), band = s.rough ? C.iron : s.trim, X = [[27.6, -1], [22, 0]];
+    pushAt(g, 24.5, y + 8, jk);
     g.begin();          // lågor i tre lager, utan kontur. Längden växer med materialet (v3), från Crystal med vit kärna.
-    for (const x of [20.5, 26.5]) {
-      g.poly([[x - 2.2, y + 16], [x + 2.2, y + 16], [x + 1.4, y + 16 + (6 + fl) * F], [x, y + 16 + (10 + fl * 2) * F], [x - 1.4, y + 16 + (6 + fl) * F]], C.fire, 3);
-      g.poly([[x - 1.4, y + 16], [x + 1.4, y + 16], [x, y + 16 + (6 + fl) * F]], C.fire2, 4); g.rect(x - 0.5, y + 16, 1, ti >= 8 ? 2 + 3 * F : 2, C.white, 5);
+    for (const [x] of X) {
+      const f = (6 + Math.sin(t * 17 + x) * 1.4) * F, w = Math.sin(t * 13 + x) * 0.5;
+      g.poly([[x - 2.3, y + 21], [x + 2.3, y + 21], [x + 1.6 + w, y + 21 + f * 0.7], [x + w, y + 21 + f * 1.7], [x - 1.6 + w, y + 21 + f * 0.7]], C.fire, 3);
+      g.poly([[x - 1.4, y + 21], [x + 1.4, y + 21], [x + w * 0.6, y + 21 + f]], C.fire2, 4); if (ti >= 3) g.poly([[x - 0.7, y + 21], [x + 0.7, y + 21], [x, y + 21 + f * (ti >= 8 ? 0.8 : 0.45)]], C.white, 5);
     }
-    for (let i = 0; i < 5; i++) { const ph = (t * 11 + i * 2.3) % 7; g.dot((i % 2 ? 20 : 26) + rd((rnd(i + Math.floor(t * 9)) - 0.5) * 3), y + 16 + (9 + ph) * F, ph < 3 ? C.fire2 : C.fire, ph < 4 ? 5 : 3); }
+    for (let i = 0; i < 5; i++) { const ph = (t * 11 + i * 2.3) % 7; g.dot(X[i % 2][0] - 0.5 + (rnd(i + Math.floor(t * 9)) - 0.5) * 3, y + 23 + (9 + ph) * F, ph < 3 ? C.fire2 : C.fire, ph < 4 ? 5 : 3); }
     g.end({ outline: false, edge: false });
-    g.begin();
-    g.rect(18, y + 1, 5, 13, m, 4); g.rect(24, y + 1, 5, 13, m, 3); g.ell(20.5, y + 1, 2.5, 2, m); g.ell(26.5, y + 1, 2.5, 2, m);            // två tankar
-    g.rect(19, y + 3, 1, 9, m, 5); g.rect(18, y + 6, 11, 1.5, s.trim, 3); g.rect(18, y + 10.5, 11, 1.5, s.trim, 3); g.rect(29, y + 3, 4, 2, C.leather, 2);
-    g.rect(22, y + 2, 3, 3, C.dark, 1); g.dot(23, y + 3, Math.floor(t * 3) % 2 ? C.fire2 : C.red, 5);                                         // blinkande lampa
-    g.poly([[18.5, y + 14], [22.5, y + 14], [23.2, y + 16.5], [17.8, y + 16.5]], C.steel, 2); g.poly([[24.5, y + 14], [28.5, y + 14], [29.2, y + 16.5], [23.8, y + 16.5]], C.steel, 2);
-    g.line(18, y, 17, y - 3, C.steel, 3); g.dot(17, y - 4, s.gem, 5);                                                                         // antenn
-    if (ti === 0) { g.rect(18, y + 8, 5, 1, C.red, 4); g.rect(24, y + 8, 5, 1, C.red, 3); }                                                    // trä: målade ränder
-    if (ti >= 5) { g.poly([[18, y + 9], [14.5, y + 12], [14.5, y + 14], [18, y + 13]], m, 3); g.poly([[29, y + 9], [32.5, y + 12], [32.5, y + 14], [29, y + 13]], m, 2); }   // fenor
-    g.pop(); auraEnd(g, m, hintOf(it));
+    if (ti >= 5) { g.begin(); g.poly([[19.4, y + 9], [15, y + 14], [14.4, y + 18.6], [19.4, y + 16]], band, 4); g.poly([[30, y + 9], [34, y + 14], [34.6, y + 18.6], [30, y + 16]], band, 2); g.end(); }   // fenor
+    for (const [x, l] of X) {
+      g.begin(); g.poly([[x - 1.6, y + 17.6], [x + 1.6, y + 17.6], [x + 2.7, y + 21.6], [x - 2.7, y + 21.6]], C.copper, 3 + l); g.poly([[x - 1.6, y + 17.6], [x - 0.4, y + 17.6], [x - 0.9, y + 21.6], [x - 2.7, y + 21.6]], C.copper, 5 + l);
+      g.poly([[x - 2.6, y + 1.6], [x, y - 0.2], [x + 2.6, y + 1.6], [x + 3.2, y + 9], [x + 2.6, y + 18.4], [x - 2.6, y + 18.4], [x - 3.2, y + 9]], m, 3 + l);
+      g.poly([[x - 2.6, y + 1.6], [x - 1, y + 0.6], [x - 1.2, y + 18.4], [x - 2.6, y + 18.4], [x - 3.2, y + 9]], m, 4 + l);
+      if (s.rough) { g.rect(x - 1.1, y + 1.5, 0.4, 16.6, m, 1); g.rect(x + 1, y + 1.5, 0.4, 16.6, m, 1); } else g.rect(x - 2, y + 6.4, 0.7, 6, C.white, 5);
+      for (const q of [3.6, 13.6]) { g.rect(x - 3.1, y + q, 6.2, 1.7, band, 3 + l); g.rect(x - 3.1, y + q, 6.2, 0.5, band, 5 + l); }
+      if (ti >= 3) g.ell(x, y + 9.6, 1.3, 1.3, s.gem);
+      l ? g.end() : auraEnd(g, m, hintOf(it));
+    }
+    g.begin(); g.thick(22.6, y - 0.8, 29, y - 0.8, 1.4, C.copper, 4); g.ell(22, y - 0.6, 1.5, 1.5, C.copper); g.dot(21.5, y - 3.4, Math.floor(t * 3) % 2 ? C.fire2 : C.red, 5);      // rör, ventil och blinkande lampa
+    g.end(); g.pop();
   },
 };
 const hintOf = (it) => { const i = tierG(it); return i < 0 || !FXOK ? 0 : HINT[i]; };
@@ -419,12 +433,13 @@ const capeMap = (g, cx, cy, kx, ky) => {
     poly: (pts, rp, lv) => g.poly(pts.map(P), rp, lv),
     rect: (x, y, w, h, rp, lv) => g.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(P), rp, lv),
     thick: (x0, y0, x1, y1, w, rp, lv) => { const [a, b] = P([x0, y0]), [c, d] = P([x1, y1]); g.thick(a, b, c, d, w, rp, lv); },
-    dot: (x, y, rp, lv) => { const [a, b] = P([x, y]); g.dot(Math.round(a), Math.round(b), rp, lv); },
+    dot: (x, y, rp, lv) => { const [a, b] = P([x, y]); g.dot(rd(a), rd(b), rp, lv); },
+    brush: (pts, rp, lv) => g.brush(pts.map((p) => [...P(p), p[2] * (kx + ky) / 2]), rp, lv),
   };
 };
 const CAPES = { cape: 1, leafcloak: 1, tattered: 1, mantle: 1, furcloak: 1 };
-const ICON_BACK_K = { halo: 0.82, banner: 1.15 };      // ryggsaker som behöver en egen skala i ikonen (v23)      // mantlar: ikonen skalas som manteln
-const backCenter = (type) => ({ cape: [30, SH + 13], leafcloak: [30, SH + 13], tattered: [30, SH + 14], mantle: [30, SH + 13], furcloak: [30, SH + 13], banner: [25, SH - 5], halo: [36, SH - 11], wings: [21, SH - 3], dragonwings: [20, SH - 4], jetpack: [23.5, SH + 12] }[type] || [30, SH + 13]);
+const ICON_BACK_K = { jetpack: 1, leafcloak: 0.9, halo: 0.82, banner: 0.84 };      // ryggsaker som behöver en egen skala i ikonen (v23)      // mantlar: ikonen skalas som manteln
+const backCenter = (type) => ({ cape: [30, SH + 13], leafcloak: [28.5, SH + 13.5], tattered: [30, SH + 14], mantle: [30, SH + 13], furcloak: [30, SH + 13], banner: [25, SH - 7], halo: [36, SH - 11], wings: [21, SH - 3], dragonwings: [20, SH - 4], jetpack: [24.5, SH + 11.5] }[type] || [30, SH + 13]);
 
 // ---------- Följeslagare ----------
 const eye = (g, x, y, shut) => { if (shut) g.rect(x, y + 1, 2, 1, C.dark, 0); else { g.rect(x, y, 2, 2, C.dark, 0); g.dot(x, y, C.white, 5); } };
@@ -502,7 +517,10 @@ const HELM = {
     flair(g, s, m, 45, Y - 8);
   } },
   helm: { draw(g, it, m, Y, s) {          // öppen hjälm med nässkydd och kam
-    pushAt(g, 40, Y - 9, gr(GRAND.crest, it)); g.poly([[31, Y - 9], [34, Y - 15], [42, Y - 16], [48, Y - 12], [43, Y - 10.5], [35, Y - 10]], s.cloth, 3); g.pop();   // kammen växer med materialet
+    pushAt(g, 40, Y - 9, gr(GRAND.crest, it)); g.poly([[47.6, Y - 8.6], [47, Y - 13], [43.4, Y - 16.4], [37.6, Y - 17.4], [31.4, Y - 15.6], [26.6, Y - 11], [24.4, Y - 5], [24.8, Y - 0.6], [27.4, Y - 3.6], [30, Y - 7]], s.cloth, 3);
+    g.poly([[47, Y - 13], [43.4, Y - 16.4], [37.6, Y - 17.4], [31.4, Y - 15.6], [26.6, Y - 11], [24.9, Y - 6.4], [29, Y - 10.6], [33.4, Y - 13.4], [38.6, Y - 14.6], [43.4, Y - 13.8]], s.cloth, 5);
+    for (const [x0, y0, x1, y1] of [[44, -10.4, 45, -15], [40.4, -11, 40, -16.8], [36.4, -10.8, 34.6, -16.4], [32.8, -9.4, 29.4, -13.6], [30.4, -7.4, 26.2, -9.4]]) g.thick(x0, Y + y0, x1, Y + y1, 0.6, s.cloth, 2);
+    g.pop();   // kammen växer med materialet
     dome(g, Y, m, helmS); g.rect(45, Y - 2, 2, 7, m, 5); g.rect(29, Y - 3.5, 22, 1.5, s.trim, 3); g.rect(31, Y + 3, 1, 4, m, 1); g.dot(33, Y + 5, m, 5);
     flair(g, s, m, 36, Y - 6);
   } },
@@ -951,7 +969,8 @@ export const CHARM = {
   horn(g, [x, y], t, it) { g.poly([[x - 1, y], [x + 2, y + 1], [x + 1.5, y + 4], [x - 1, y + 7.5], [x - 0.5, y + 3]], C.bone, 4); g.rect(x - 1, y + 1, 3, 1, R(it.hex), 3); },
   keys(g, [x, y], t, it) { g.ell(x, y + 2, 1.8, 1.8, C.gold, false, (dx, dy, d2) => d2 > 0.35, 4); g.rect(x - 1.5, y + 3.5, 1, 4, C.gold, 4); g.rect(x - 1.5, y + 6.5, 2, 1, C.gold, 4); g.rect(x + 0.8, y + 3.5, 1, 3, C.iron, 4); },
   lantern(g, [x, y], t, it) { const on = Math.floor(t * 3) % 3 ? 5 : 4; g.line(x, y, x, y + 1.5, C.iron, 3); g.rect(x - 2, y + 1.5, 4, 5.5, C.iron, 2); g.rect(x - 1.2, y + 2.5, 2.4, 3.5, C.fire2, on); g.dot(x, y + 3.5, C.white, 5); },
-  owl(g, [x, y], t, it) { const bl = t % 3.3 < 0.15, m = R(it.hex); g.ell(x, y + 3, 2.8, 3.2, m); g.dot(x - 1.5, y + 0.5, m, 4); g.dot(x + 1.5, y + 0.5, m, 4); if (!bl) { g.dot(x - 1, y + 2, C.white, 5); g.dot(x + 1, y + 2, C.white, 5); } g.dot(x, y + 3.2, C.fire2, 4); },
+  owl(g, [x, y], t, it) { const bl = t % 3.3 < 0.15, m = R(it.hex); g.poly([[x - 2.8, y + 1.2], [x - 2.6, y - 1], [x - 0.8, y + 0.4], [x + 0.8, y + 0.4], [x + 2.6, y - 1], [x + 2.8, y + 1.2]], m, 4); g.ell(x, y + 3, 2.8, 3.2, m); g.ell(x, y + 4.4, 1.5, 1.6, C.white, false, null, 4); g.poly([[x - 2.8, y + 2.6], [x - 1.7, y + 3.4], [x - 1.8, y + 5.4], [x - 2.6, y + 4.6]], m, 2); g.poly([[x + 2.8, y + 2.6], [x + 1.7, y + 3.4], [x + 1.8, y + 5.4], [x + 2.6, y + 4.6]], m, 1);
+    for (const e of [-1.15, 1.15]) { g.ell(x + e, y + 2, 1.1, 1.1, bl ? m : C.white, false, null, bl ? 2 : 5); if (!bl) g.ell(x + e * 0.8, y + 2.1, 0.55, 0.6, C.dark, false, null, 0); } g.poly([[x - 0.5, y + 2.6], [x + 0.5, y + 2.6], [x, y + 3.8]], C.fire2, 4); },
 };
 const CHARM_AT = [34.5, 47];
 function drawCharm(g, it, t, at = CHARM_AT) { const sw = rd(Math.sin(t * 2.1) * 0.6); g.begin(); g.push(at[0] + sw, at[1], sw * 0.08); CHARM[it.type](g, [0, 0], t, it); g.pop(); g.end(); }
@@ -995,13 +1014,25 @@ function drawQuiver(g, it, b, t) {
 
 // ---------- Nya ryggsaker ----------
 const capeOver = (extra, col) => (g, it, m, b, t, s) => { if (col) m = col(it); BACK.cape(g, it, m, b, t, s); const y = SH + 1 + b, k = gr(GRAND.cape, it), wv = (i) => rd(Math.sin(t * 1.7 - i * 0.9) * (0.5 + i * 0.55) * gr(GRAND.flutter, it)); g.begin(); extra(capeMap(g, 44, y, 0.55 + 0.45 * k, k), it, m, s, y, wv, t, b); g.end(); };
+// Ett löv: spetsen nedåt, mörk högersida, mittnerv och sidonerver.
+const LEAF = [[0, -1.5], [2, 0.2], [3.5, 2.8], [3.9, 5.6], [3, 8.4], [1.5, 10.6], [0.9, 13.4], [-0.6, 11.2], [-2.6, 9], [-3.8, 6], [-3.6, 3], [-2.1, 0.4]];
+function leaf(g, x, y, a, k, m, lv) {
+  g.begin(); g.push(x, y, a, k); g.poly(LEAF, m, lv); g.poly([[0, -1.5], ...LEAF.slice(1, 7), [0.3, 6]], m, lv - 1); g.brush([[0, -0.5, 0.5], [-0.2, 5.5, 0.55], [0.6, 11.6, 0.2]], m, lv - 2);
+  for (const [q, d] of [[2.2, 1], [4.8, 1.1], [7.2, 0.8]]) { g.brush([[0, q + 1.5, 0.35], [2.4 * d, q, 0.2]], m, lv - 2); g.brush([[0, q + 1.5, 0.35], [-2.4 * d, q, 0.2]], m, lv + 1); }
+  g.pop(); g.end();
+}
 Object.assign(BACK, {
-  leafcloak: capeOver((q, it, m, s, y, wv, t) => {       // jägarens mantel med löv, fler löv för varje material
-    const ti = tierG(it), L = [[28, y + 6, 1], [25, y + 12, 1], [22, 49, 2], [18, 54, 3], [24, 58, 2], [31, 59, 1], [20, 45, 2], [27, 52, 2], [33, 55, 1]];
-    const n = Math.min(L.length, 4 + Math.max(0, ti) * 0.6);
-    for (let j = 0; j < n; j++) { const [x, yy, i] = L[j], X = x + wv(i); q.poly([[X - 2, yy], [X, yy - 2.5], [X + 2, yy], [X, yy + 2.5]], ti >= 3 && j % 3 === 0 ? s.trim : C.leaf, 4); q.dot(X, yy, C.leaf, 2); }
-    if (ti >= 7 && Math.floor(t * 2) % 2) q.dot(23 + wv(2), 50, C.white, 5);
-  }),
+  leafcloak(g, it, m, b, t, s) {                         // jägarens mantel: stora löv i tre lager. Från Golden är ett löv av guld, från Emerald två.
+    const ti = tierG(it), y = SH + b, k = 0.84 + 0.2 * (gr(GRAND.cape, it) - 0.66) / 0.36, sw = (i) => Math.sin(t * 2 - i * 0.6) * 0.045 * (0.8 + gr(GRAND.flutter, it)), d = C.dleaf;
+    pushAt(g, 40, y, k);
+    g.begin(); g.poly([[29, y], [42, y], [40, 52], [30, 55], [22, 53], [25, 42]], d, 1); auraEnd(g, m, hintOf(it), { outline: false, edge: false });
+    [[19.6, 46.5, 0.5], [36.5, 47.5, -0.12], [25, 48, 0.28], [31, 48.5, 0.08]].forEach(([x, yy, a], i) => leaf(g, x, yy + b * 0.4, a + sw(i), 1.05, ti >= 6 && i === 0 ? s.trim : d, 3));
+    [[22, 40.5, 0.5], [34, 42, 0.02], [27.8, 42, 0.24]].forEach(([x, yy, a], i) => leaf(g, x, yy + b * 0.6, a + sw(i + 2), 1.05, ti >= 3 && i === 2 ? C.gold : m, 3));
+    [[25.2, 34.5, 0.52], [31, 35.4, 0.18]].forEach(([x, yy, a], i) => leaf(g, x, yy + b, a + sw(i + 4), 1, m, 4));
+    g.begin(); g.poly([[29, y - 1], [40, y - 1], [38, y + 3], [27.6, y + 3.4]], s.rough ? C.rope : s.trim, 3); g.end();
+    if (ti >= 7) { g.begin(); for (let i = 0; i < 3; i++) if ((Math.floor(t * 2) + i) % 3) twinkle(g, 21 + i * 5, 54 - i * 5, 1.5, C.white); g.end({ outline: false, edge: false }); }
+    g.pop();
+  },
 });
 
 // ---------- Nya vapen (greppet i origo, spetsen uppåt) ----------
@@ -1182,19 +1213,22 @@ export const HELD = {
 
 // ---------- Nya ryggsaker: trasig kappa och stjärnmantel ----------
 Object.assign(BACK, {
-  tattered: capeOver((q, it, m, s, y, wv, t) => {        // mörk kappa med trasig nederkant, fler flikar för varje material (Rogue)
-    m = dk(it); const ti = tierG(it), L = [[36, 58, 1], [30, 60, 1], [24, 61, 2], [18, 57, 3], [33, 59.5, 1], [27, 61, 2], [21, 59.5, 3]];
-    for (let j = 0; j < Math.min(L.length, 4 + Math.max(0, ti) * 0.4); j++) { const [x, yy, i] = L[j], X = x + wv(i); q.poly([[X - 2.5, yy - 1], [X + 2.5, yy - 1], [X + 0.5, yy + 3.5]], m, 2); }
-    if (ti === 0) { q.dot(28 + wv(2), 50, C.dark, 1); q.dot(31 + wv(1), 46, C.dark, 1); }                        // trä: hål i tyget
-    if (ti >= 3) q.thick(29, y + 3, 25 + wv(1), 42, 1.2, s.trim, 4);
-    if (ti >= 7) for (let i = 0; i < 3; i++) { const u = (t * 0.6 + i / 3) % 1; q.dot(22 + i * 5 + wv(2), 60 - u * 8, C.purple, u < 0.5 ? 3 : 2); }   // rök ur flikarna
-  }, (it) => dk(it)),
-  mantle: capeOver((q, it, m, s, y, wv, t) => {          // stjärnmantel med kantband och stjärnor, fler för varje material (Mage)
-    const ti = tierG(it), sc = ti === 0 ? C.red : ti < 3 ? C.bone : C.white;
-    q.thick(29, y + 3, 25 + wv(1), 42, 1.4, ti === 0 ? C.rope : s.trim, 4); q.thick(25 + wv(1), 42, 16 + wv(3), 56, 1.4, ti === 0 ? C.rope : s.trim, 4);
-    const n = 3 + Math.max(0, ti) * 0.6;
-    for (let i = 0; i < n; i++) { const x = 24 + (i * 7) % 15 + wv(2), yy = 52 - (i * 5) % 14; if (ti < 5 || (Math.floor(t * 2) + i) % 4) { q.dot(x, yy, sc, 5); if (ti >= 4 && i % 2 === 0) { q.dot(x - 1, yy, sc, 4); q.dot(x + 1, yy, sc, 4); q.dot(x, yy - 1, sc, 4); q.dot(x, yy + 1, sc, 4); } } }
-  }),
+  tattered(g, it, m, b, t, s) {                          // mörk kappa med trasig nederkant, hål och en kant i materialet (Rogue)
+    BACK.cape(g, it, dk(it), b, t, s, { rag: true, deco(q, i2, mm, s2, y, wv, tt, ti) {
+      for (const [x, yy] of [[25 + wv(2), 51], [32 + wv(1), 54]].slice(0, ti < 3 ? 2 : 1)) { q.poly([[x - 1, yy - 1.4], [x + 0.8, yy - 1], [x + 1, yy + 1.2], [x - 0.6, yy + 0.8]], C.dark, 0); q.thick(x + 0.8, yy - 1, x + 2, yy - 1.8, 0.4, mm, 1); }   // revor
+      if (ti >= 1) q.brush([[29.6, y + 3, 1.2], [25 + wv(1), 42 + b, 1.4], [19.8 + wv(2), 49.4, 1.3], [15.4 + wv(3), 57 + wv(2), 0.7]], ti >= 3 ? s2.trim : m, 4);
+      if (ti >= 4) for (const [x0, x1] of [[31.5, 31.2], [26, 26.2], [20.4, 20.8]]) q.brush([[x0 + wv(2), 61.6, 0.3], [x1 + wv(2), 57, 0.9]], m, 4);                                                                       // materialet glöder i flikarna
+      if (ti >= 7) for (let i = 0; i < 3; i++) { const u = (tt * 0.6 + i / 3) % 1; q.dot(22 + i * 5 + wv(2), 60 - u * 8, C.purple, u < 0.5 ? 4 : 3); }   // rök ur flikarna
+    } });
+  },
+  mantle(g, it, m, b, t, s) {                            // stjärnmantel med kantband, måne och stjärnor, fler för varje material (Mage)
+    BACK.cape(g, it, m, b, t, s, { deco(q, i2, mm, s2, y, wv, tt, ti) {
+      const sc = ti === 0 ? C.red : ti < 3 ? C.bone : C.white, tr = ti === 0 ? C.rope : s2.trim, N = [[31, 55, 1.6], [23.4, 55, 1.9], [35.6, 48, 1.5], [27.2, 53.4, 1.1], [33.6, 42, 1.3], [22.4, 50.4, 1.1], [36.4, 54.4, 1.3], [29.4, 41.4, 1.2], [26, 57, 1.1]];
+      q.brush([[29.6, y + 3, 1.3], [25 + wv(1), 42 + b, 1.5], [19.8 + wv(2), 49.4, 1.5], [16 + wv(3), 56 + wv(2), 1.2]], tr, 4);
+      const x = 28.6 + wv(1), yy = 47.6; q.poly([[x + 1.2, yy - 3.4], [x - 1.6, yy - 2.6], [x - 3, yy], [x - 1.8, yy + 2.6], [x + 0.8, yy + 3.4], [x + 2.6, yy + 2.4], [x + 0.4, yy + 1.4], [x - 0.6, yy - 0.4], [x - 0.1, yy - 2.2]], sc, 5);      // månskära
+      for (let i = 0; i < Math.min(N.length, 3 + Math.max(0, ti) * 0.7); i++) if (ti < 5 || (Math.floor(tt * 2) + i) % 4) twinkle(q, N[i][0] + wv(2), N[i][1], N[i][2], sc);
+    } });
+  },
 });
 
 // ---------- Kaststjärnor (greppet i origo) ----------
@@ -1402,20 +1436,25 @@ HELD.fan = { draw(g, it, m, s, t, ti) {                  // stridssolfjäder, ö
   g.pop();
 } };
 Object.assign(BACK, {
-  furcloak: capeOver((q, it, m, s, y, wv, t) => {        // mantel med pälskrage, längre päls för varje material (Viking)
-    const ti = tierG(it);
-    q.poly([[25, y + 1], [34, y - 1], [34, y + 5], [27, y + 7]], C.fur, 4); for (const [x, yy] of [[26, y + 7], [29, y + 7.5], [32, y + 6]]) q.dot(x, yy, C.fur, 3);
-    if (ti >= 3) q.thick(38, 58, 30 + wv(1), 60, 1.6, C.fur, 4);
-    if (ti >= 4) q.dot(33, y + 2, s.gem, 5);
+  furcloak: capeOver((q, it, m, s, y, wv, t) => {        // mantel med tjock pälskrage, pälskant nedtill från Golden (Viking)
+    const ti = tierG(it), n = 0.8 + 0.4 * Math.max(0, ti) / 9;
+    q.poly([[45, y - 2], [36, y - 3], [30, y - 1.4], [25.6, y + 3], [22.6, y + 7.4 * n], [25, y + 7], [24.4, y + 10 * n], [27.4, y + 8], [27.6, y + 11 * n], [30.4, y + 8], [31.6, y + 11 * n], [33.6, y + 7.4], [35.6, y + 10 * n], [37.4, y + 6.6], [40, y + 8.6 * n], [41.6, y + 5], [45, y + 5]], C.fur, 4);
+    for (const [x, yy, d] of [[28, y + 2.6, -1.6], [31.4, y + 3, -0.8], [35, y + 2, -0.2], [39, y + 1.4, 0.4], [26, y + 5, -1]]) q.brush([[x, yy - 2, 0.3], [x + d * 0.4, yy, 0.9], [x + d, yy + 2.6, 0.2]], C.fur, 2);
+    if (ti >= 3) { const P = [[38, 57.4], [35, 59.4], [31 + wv(1), 59.2], [27 + wv(1), 60.6], [22 + wv(2), 60.2], [19 + wv(2), 58], [16 + wv(3), 55.4 + wv(2)]], E = []; for (let i = P.length - 1; i > 0; i--) { E.push([P[i][0], P[i][1] + 2], [(P[i][0] + P[i - 1][0]) / 2 - 0.6, (P[i][1] + P[i - 1][1]) / 2 + 3.4 * n]); } q.poly([...P.map(([x, yy]) => [x, yy - 1]), ...E, [38, 59.6]], C.fur, 4); }
+    if (ti >= 4) { q.poly([[31, y + 0.4], [33.4, y + 2.8], [31, y + 5.2], [28.6, y + 2.8]], s.trim, 4); q.poly([[31, y + 1.4], [32.4, y + 2.8], [31, y + 4.2], [29.6, y + 2.8]], s.gem, 4); }
   }),
-  banner(g, it, m, b, t, s) {                            // en liten fana på ryggen, vimpeln längre för varje material (Samurai)
-    const y = SH + b, f = rd(Math.sin(t * 3) * 1.3), k = gr(GRAND.crest, it), ti = tierG(it);
-    g.begin(); g.push(30, y + 10, 0, 0.75 + 0.25 * k);
-    g.thick(0, 2, 0, -33, 1.4, s.pole || C.wood, 3); g.dot(0, -34, ti === 0 ? C.red : s.trim, 5);
-    g.poly([[0, -32], [-11 + f, -31 + f * 0.5], [-12 + f, -17 + f], [0, -18]], m, 3); g.poly([[0, -32], [-11 + f, -31 + f * 0.5], [-11 + f, -29], [0, -30]], m, 5);
-    g.ell(-5.5 + f * 0.5, -24.5, 2.6, 2.6, ti === 0 ? C.red : s.gem);
-    if (ti >= 3) g.line(-12 + f, -17 + f, 0, -18, s.trim, 4);
-    if (ti >= 6) { const q = Math.floor(t * 3) % 2; g.dot(-8 + f, -21 - q, C.white, 5); }
+  banner(g, it, m, b, t, s) {                            // en hög fana på ryggen: tvärslå, tyg med svallande veck och kluven nederkant (Samurai)
+    const y = SH + b, k = gr(GRAND.crest, it), ti = tierG(it), tr = s.rough ? C.rope : s.trim, w = (i) => Math.sin(t * 2.6 - i * 0.9) * (0.25 + i * 0.35), H = 15 + 5 * k;
+    g.begin(); g.push(30, y + 10, -0.05, 0.75 + 0.25 * k);
+    g.thick(0, 2, 0, -34, 1.5, s.pole || C.wood, 3); g.thick(1.4, -32.8, -12, -32.8, 1.3, s.pole || C.wood, 4); g.poly([[-1.4, -34], [0, -37.6], [1.4, -34]], ti === 0 ? C.red : s.trim, 5);
+    g.end(); g.begin();
+    const y0 = -32, L = [[-11.4, y0], [-11.4 + w(1), y0 + H * 0.4], [-11.6 + w(2), y0 + H * 0.75], [-11.8 + w(3), y0 + H + 3]], Rr = [[-0.9 + w(3) * 0.5, y0 + H + 2], [-0.9, y0 + H * 0.6], [-0.9, y0]];
+    g.poly([...L, [-6.4 + w(3), y0 + H - 1], ...Rr], m, 3);
+    g.brush([[-9.6, y0 + 0.5, 1.2], [-9.4 + w(1), y0 + H * 0.45, 1.8], [-9.8 + w(3), y0 + H, 1]], m, 5); g.brush([[-2.6, y0 + 0.5, 1], [-3.2 + w(1), y0 + H * 0.5, 1.8], [-2.4 + w(2), y0 + H - 0.5, 1.2]], m, 2);
+    g.rect(-11.4, y0, 10.5, 1.6, tr, 4);
+    if (ti >= 2) { g.thick(L[3][0], L[3][1] - 0.5, -6.4 + w(3), y0 + H - 1.5, 1.2, tr, 4); g.thick(-6.4 + w(3), y0 + H - 1.5, Rr[0][0], Rr[0][1] - 0.5, 1.2, tr, 3); }
+    const cx = -6 + w(1), cy = y0 + 2 + H * 0.42; g.ell(cx, cy, 3.4, 3.4, ti === 0 ? C.red : C.bone, false, null, 4); if (ti > 0) { g.ell(cx, cy, 2.2, 2.2, ti >= 3 ? s.gem : C.red, false, null, 3); g.ell(cx - 0.6, cy - 0.7, 0.6, 0.6, C.white, false, null, 5); }
+    if (ti >= 6) twinkle(g, -9 + w(2), y0 + H - 2 - Math.floor(t * 3) % 2, 1.5, C.white);
     g.pop(); auraEnd(g, m, hintOf(it));
   },
 });
@@ -1455,14 +1494,20 @@ Object.assign(WEAPON, {
     if (s.shine || s.radiant || s.facet) g.dot(-0.5, -42, C.white, 5);
     flair(g, s, m, 5.5, -30);
   },
-  crossbow(g, m, s) {                                    // armborst: stocken längs vapnets axel, bågen tvärs över framtill
-    const st = s.pole || C.wood;
-    g.poly([[-2, 7], [2, 7], [1.6, -16], [-1.6, -16]], st, 3); g.rect(-2.4, 3, 4.8, 4.5, st, 2); g.rect(-0.6, -15, 1.2, 11, C.dark, 1);
-    g.thick(-11, -9, -5, -13.5, 2.2, m, 4); g.thick(-5, -13.5, 0, -14.5, 2.2, m, 4); g.thick(0, -14.5, 5, -13.5, 2.2, m, 3); g.thick(5, -13.5, 11, -9, 2.2, m, 3);
-    g.line(-11, -9, 0, -5, C.white, 4); g.line(11, -9, 0, -5, C.white, 4);
-    g.rect(-0.7, -19, 1.4, 14, C.wood, 4); g.poly([[-1.6, -19], [0, -22.5], [1.6, -19]], WT >= 2 ? m : C.steel, 5); g.poly([[-1.8, -5], [0, -7.5], [1.8, -5]], WT >= 2 ? m : C.red, 4);   // bulten
-    g.rect(-2.4, -14.5, 4.8, 2, s.rough ? C.rope : s.trim, 4); g.rect(-0.5, 1, 1, 2.5, C.dark, 1); flair(g, s, m, 0, -9);
-    if (s.rough) g.rect(-2, -1, 4, 1, C.red, 3);
+  crossbow(g, m, s) {                                    // vingarmborst: bågen är två utfällda vingar med tre fjädrar var, pilen har en lysande spets
+    const wood = s.pole || C.dwood, d = s.rough ? C.wood : s.trim, sh = s.rough || WT === 1 ? C.steel : s.gem, f = 0.75 + 0.25 * Math.sin(T * 5), hi = WT >= 2 ? C.white : m;
+    g.push(0, 0, 0, 0.92);
+    g.poly([[-2, 7], [2, 7], [1.9, -13], [-1.9, -13]], wood, 3); g.poly([[-2, 7], [-0.8, 7], [-0.8, -13], [-1.9, -13]], wood, 4); g.poly([[-2.2, 5], [2.2, 5], [3, 10], [2.2, 12], [-3.2, 12]], wood, 3); g.rect(-2.4, 4, 4.8, 1.3, s.rough ? C.rope : d, 4); g.rect(-2.4, -3.4, 4.8, 1.3, s.rough ? C.rope : d, 4);
+    g.thick(-12.6, -7.2, 0, 1, 0.6, C.white, 5); g.thick(12.6, -7.2, 0, 1, 0.6, C.white, 4);
+    for (const e of [-1, 1]) {
+      const q = (P) => P.map(([x, y]) => [x * e, y]), l = e < 0 ? 4 : 3;
+      g.poly(q([[1.4, -9], [5, -9.6], [8.6, -7.2], [9.6, -4], [6, -6], [1.4, -7]]), d, l); g.poly(q([[1.4, -11], [6, -12.2], [10.4, -9.6], [11.6, -5.6], [7.6, -8.6], [1.4, -9]]), m, l - 1);
+      g.poly(q([[1.4, -14.6], [4, -16.4], [8.4, -15.8], [12, -12], [13.6, -6.6], [10.4, -10.6], [6.4, -12.4], [1.4, -11.4]]), m, l + 1); g.poly(q([[3.6, -15.2], [8, -14.8], [11.2, -11.6], [7.6, -13.6], [3.6, -14]]), hi, 5);
+      if (WT >= 5) g.poly(q([[10.6, -14.2], [15.4, -13], [16, -8.4], [12.6, -10.6]]), m, l);                                                                         // en extra vingspets från Ice
+    }
+    g.poly([[-2.8, -9], [-2.4, -15.4], [0, -17.4], [2.4, -15.4], [2.8, -9], [0, -7]], d, 3); g.poly([[-2.8, -9], [-2.4, -15.4], [0, -17.4], [0, -7]], d, 4); g.ell(0, -12, 1.7, 1.9, s.rough ? C.red : s.gem); g.ell(-0.5, -12.8, 0.5, 0.5, C.white, false, null, 5);
+    g.rect(-0.5, -23, 1, 6.4, C.rope, 4); g.poly([[-2.2, -21.6], [0, -28], [2.2, -21.6], [0, -23]], sh, 4); g.poly([[-0.9 * f, -22.8], [0, -26.4], [0.9 * f, -22.8]], C.white, 5);
+    g.pop();
   },
   bomb(g, m, s) {                                        // rund bomb med band i materialet och en gnistrande stubin
     const k = Math.floor(T * 10) % 2;
@@ -1479,7 +1524,7 @@ Object.assign(WEAPON, {
     if (s.shine || s.radiant || s.jag) g.dot(-1, -35, C.white, 5); if (s.ember) g.poly([[-1, -30], [1, -30], [0, -36]], C.fire2, 5);
   },
 });
-Object.assign(LEN, { katana: 36, greataxe: 41, halberd: 46, crossbow: 22, bomb: 16, javelin: 39 });
+Object.assign(LEN, { katana: 36, greataxe: 41, halberd: 46, crossbow: 27, bomb: 16, javelin: 39 });
 Object.assign(HOLD, { katana: 0.62, greataxe: 0.25, halberd: 0.08, crossbow: 1.52, bomb: 0, javelin: 0.18 });
 Object.assign(POLE, { greataxe: 1, halberd: 1, javelin: 1 });
 Object.assign(KCAP, { greataxe: 0.4, halberd: 0.5 });      // breda vapen växer mindre över storlek 1 så att Star ryms i rutan
@@ -1647,7 +1692,7 @@ export function setLook(gear) {
 // build: -1 smal, 0 vanlig, 1 kraftig, 2 jätte (se a.build i drawHero).
 export function heroPose(gear = {}, t = 0, a = {}) {
   setBody();
-  const b = Math.sin(t * 2.6) > 0.3 ? 1 : 0, hover = gear.back && HOVER[gear.back.type] ? 4 + rd(Math.sin(t * 2.2) * 1.5) : 0;
+  const b = Q > 1 ? 0.5 + 0.5 * Math.sin(t * 2.6) : Math.sin(t * 2.6) > 0.3 ? 1 : 0, hover = gear.back && HOVER[gear.back.type] ? 4 + rd(Math.sin(t * 2.2) * 1.5) : 0;
   const cw = carryOf(gear, a), bd = a.build || 0, Y = SH - 10 + b - hover, hd = cw ? [cw.hand[0] - 50.5, cw.hand[1] - 45.5] : a.hand || [0, 0], visor = !!(gear.helmet && gear.helmet.type === 'great');
   const hs = heldShield(gear), gd = a.guard || [0, 0];
   let fx = (hs ? 29.5 : 30.5) + gd[0], fy = (hs ? HIP - 3 : HIP - 1.5) + b - hover + gd[1];   // a.guard: parera (striden), närmaste handen och skölden flyttas [dx, dy]
@@ -1679,10 +1724,10 @@ export function heroPose(gear = {}, t = 0, a = {}) {
 // bendB/bendF = armbågens utskjut [x, y], legs = { b: [knäX, knäY, fotledX, fotledY, fotvinkel], f: [...] } för bakre/främre benet.
 // noScarf: hjältens egen halsduk ritas inte (för färdighetsträdets längre halsduk, som annars hamnar ovanpå den).
 export function drawHero(g, look, gear, a = {}) {
-  const t = a.t || 0, P = heroPose(gear, t, a), { b, hover, build: bd } = P, cw = carryOf(gear, a), two = twoHanded(gear); T = t;
-  const small = g.t.k < 0.75;                                                       // kartmarkören: hoppa över det som ändå inte syns
+  smooth(g); const t = a.t || 0, P = heroPose(gear, t, a), { b, hover, build: bd } = P, cw = carryOf(gear, a), two = twoHanded(gear); T = t;
+  const small = g.t.k * g.S < 0.75;                                                       // kartmarkören: hoppa över det som ändå inte syns
   FXOK = !small && !a.noFx;                                                          // auran (v3) bara där effekterna syns
-  const sw = [(Math.sin(t * 2.6 - 1.1) > 0.3 ? 1 : 0) - b, rd(Math.sin(t * 1.3) * 1)];   // hår, plym och hattopp släpar efter andningen
+  const sw = [(Q > 1 ? 0.5 + 0.5 * Math.sin(t * 2.6 - 1.1) : Math.sin(t * 2.6 - 1.1) > 0.3 ? 1 : 0) - b, rd(Math.sin(t * 1.3) * 1)];   // hår, plym och hattopp släpar efter andningen
   const skin = R(look.skin), ar = gear.armor ? bodyCol(gear.armor) : skin, type = gear.armor ? gear.armor.type : 'rags';
   const as = gear.armor ? mat(gear.armor) : PLAIN, hr = 2.6 + (bd > 1 ? 0.4 : 0);
   const fist = fistOf(gear.hands) || (type === 'plate' ? ar : skin), held = heldShield(gear), sl = small ? null : setLook(gear);   // v4: handdelens näve, skölden i handen, setets utseende
@@ -1743,6 +1788,7 @@ const GREY = R('#7c82a0');                // provdockans ben och arm i ikonerna 
 const ICON_K = { dagger: 1.3, club: 0.95, sword: 0.94, axe: 0.82, spear: 0.84, hammer: 0.78, staff: 0.86, great: 0.82, knives: 1.35, katana: 0.8, greataxe: 0.68, javelin: 0.72 };
 // Ikonerna visar storleken efter material mildare än gubben (roten ur skalan), så att också Star ryms i rutan och trä syns.
 export function drawIcon(g, it, t = 0) {
+  smooth(g);
   setBody(); T = t; FXOK = true;
   if (!it || !iconOk(it)) return;                                                     // okänd sort (nyare klient): tom ikon
   const s = mat(it), m = R(it.hex), ti = tierG(it), soft = (tbl) => 1 / Math.sqrt(gr(tbl, it));     // soft: ta bort halva skalan som ritfunktionen lägger på
@@ -1752,7 +1798,7 @@ export function drawIcon(g, it, t = 0) {
     if (it.type === 'orb') { g.push(7.5, 34, 0, 1); drawWeapon(g, it, 1.75 * Math.min(1, q)); g.pop(); }
     else if (it.type === 'stars') { g.push(12.5, 25, 0, 1); drawWeapon(g, it, 1.85 * Math.min(1, q)); g.pop(); }
     else if (it.type === 'bomb') { g.push(11, 31, 0, 1); drawWeapon(g, it, 1.75 * Math.min(1, q)); g.pop(); }
-    else if (it.type === 'crossbow') { g.push(17, 17, 0.785, 1); g.push(0, 6); drawWeapon(g, it, 1.02 * Math.min(1, q)); g.pop(); g.pop(); }
+    else if (it.type === 'crossbow') { g.push(17, 17, 0.785, 1); g.push(0, 6); drawWeapon(g, it, 0.93 * Math.min(1, q)); g.pop(); g.pop(); }
     else if (it.type === 'giantblade' || it.type === 'gianthammer') { const k = (it.type === 'giantblade' ? 0.6 : 0.62) * Math.min(1.03, q), an = 0.78; g.push(15.5 - Math.sin(an) * 18 * k, 16.5 + Math.cos(an) * 18 * k, an, 1); drawWeapon(g, it, k); g.pop(); }
     else if (it.type === 'halberd') { const k = 0.62 * Math.min(1.03, q), an = 0.78; g.push(15.5 - Math.sin(an) * 15 * k, 16.5 + Math.cos(an) * 15 * k, an, 1); drawWeapon(g, it, k); g.pop(); }
     else if (it.type === 'bow') { g.push(14.5, 16, 0, 1); drawWeapon(g, it, 0.88 * Math.min(1, q)); g.pop(); }

@@ -7,7 +7,7 @@
 // Kopia av prototypes/skilltree/skillfx.js. En sak skiljer: huvan ritas också i förminskad skala (kartmarkören och
 // knappen Players), då utan skuggan över pannan som behöver hjältens pixlar. Annars stod hjälten där med platt hår utan huva.
 import { ramp } from './pixel.js';
-import { drawHero, drawPet, heroPose, heldShield } from './hero.js';
+import { drawHero, drawPet, heroPose, heldShield, smooth } from './hero.js';
 
 const C = Object.fromEntries(Object.entries({
   ember: '#ff7a1f', gold: '#ffd84a', red: '#d8433b', rock: '#8a7c70', white: '#ffffff', shadow: '#1d1b2e', belt: '#f2b632', char: '#6a3038',
@@ -32,30 +32,26 @@ const BX = -28, BY = -30, BW = 140, BH = 104;
 const snapR = new Int16Array(BW * BH), snapL = new Int8Array(BW * BH), mask = new Uint8Array(BW * BH);
 function snap(g, x0, y0) {
   for (let y = 0; y < BH; y++) { const cy = y0 + y; if (cy < 0 || cy >= g.h) continue;
-    for (let x = 0; x < BW; x++) { const cx = x0 + x; if (cx < 0 || cx >= g.w) continue; const i = cy * g.w + cx; snapR[y * BW + x] = g.R[i]; snapL[y * BW + x] = g.L[i]; } }
+    for (let x = 0; x < BW; x++) { const cx = x0 + x; if (cx < 0 || cx >= g.w) continue; const i = g.at(cx, cy); snapR[y * BW + x] = g.R[i]; snapL[y * BW + x] = g.L[i]; } }
 }
 function diff(g, x0, y0) {
   mask.fill(0);
   for (let y = 0; y < BH; y++) { const cy = y0 + y; if (cy < 0 || cy >= g.h) continue;
-    for (let x = 0; x < BW; x++) { const cx = x0 + x; if (cx < 0 || cx >= g.w) continue; const i = cy * g.w + cx, j = y * BW + x;
+    for (let x = 0; x < BW; x++) { const cx = x0 + x; if (cx < 0 || cx >= g.w) continue; const i = g.at(cx, cy), j = y * BW + x;
       if (g.R[i] >= 0 && (g.R[i] !== snapR[j] || g.L[i] !== snapL[j])) mask[j] = 1; } }
 }
 const M = (x, y) => x >= 0 && y >= 0 && x < BW && y < BH && mask[y * BW + x] === 1;
 // Hör pixeln (hjältens koordinater) till hjälten, och är den inte kontur? Används för sådant som ska ligga PÅ kroppen.
-const onBody = (g, O, x, y) => { const X = O[0] + x, Y = O[1] + y; return M(x - BX, y - BY) && X >= 0 && Y >= 0 && X < g.w && Y < g.h && g.L[Y * g.w + X] !== 0; };
+const onBody = (g, O, x, y) => { const X = O[0] + x, Y = O[1] + y; return M(x - BX, y - BY) && X >= 0 && Y >= 0 && X < g.w && Y < g.h && g.L[g.at(X, Y)] !== 0; };
 // En skuggbild av hjälten: hjälten ritas en gång till på en annan plats och färgas om till en enda färg, med skuggningen kvar.
 // far = längst bort, då blir bara varannan pixel kvar. X, Y = bildkoordinater för hjältens ruta. Ritas före den riktiga hjälten.
+let CL = null;               // skuggbildens egen yta, återanvänds
 function clone(g, look, gear, a, build, P, X, Y, far) {
-  const sv = g.t, anchor = g.anchor, x0 = X + BX, y0 = Y + BY;
-  g.t = { x: 0, y: 0, a: 0, c: 1, s: 0, k: 1 }; g.anchor = {};
-  snap(g, x0, y0);
-  g.push(X, Y); drawHero(g, look, gear, { ...a, noShadow: true, noPet: true, noFx: true, blink: false, build }); g.pop();
-  for (let y = 0; y < BH; y++) { const cy = y0 + y; if (cy < 0 || cy >= g.h) continue;
-    for (let x = 0; x < BW; x++) { const cx = x0 + x; if (cx < 0 || cx >= g.w) continue; const i = cy * g.w + cx, j = y * BW + x;
-      if (g.R[i] < 0 || (g.R[i] === snapR[j] && g.L[i] === snapL[j])) continue;
-      if (far && ((x + y) & 1)) { g.R[i] = snapR[j]; g.L[i] = snapL[j]; } else { g.R[i] = far ? C.smoke : C.ink; g.L[i] = Math.min(4, g.L[i]); } } }
-  for (const [ex, ey] of P.eyes) for (let d = 0; d < 2; d++) { const cx = X + ex + d, cy = Y + ey + (P.eyeH > 1 ? 1 : 0); if (!far && cx >= 0 && cy >= 0 && cx < g.w && cy < g.h) { g.R[cy * g.w + cx] = C.teal; g.L[cy * g.w + cx] = 5; } }
-  g.t = sv; g.anchor = anchor;
+  if (!CL || CL.w !== g.w || CL.h !== g.h || CL.S !== g.S) CL = g.like();
+  CL.clear(); CL.push(X, Y); drawHero(CL, look, gear, { ...a, noShadow: true, noPet: true, noFx: true, blink: false, build }); CL.pop();
+  const n = CL.R.length, S = g.S, w = g.w * S, rp = far ? C.smoke : C.ink;
+  for (let i = 0; i < n; i++) if (CL.R[i] >= 0 && !(far && ((Math.floor((i % w) / S) + Math.floor(i / w / S)) & 1))) { g.R[i] = rp; g.L[i] = Math.min(4, CL.L[i]); }
+  if (!far) for (const [ex, ey] of P.eyes) for (let d = 0; d < 2; d++) g.put(Math.round(X + ex + d), Math.round(Y + ey + (P.eyeH > 1 ? 1 : 0)), C.teal, 5);
 }
 
 // ---------- Kanter som följer siluetten (slutdräkterna) ----------
@@ -328,7 +324,7 @@ function rising(g, t, n, c1, c2, speed, x0, x1) {
 // a som i drawHero, plus: off = [dx, dy] hur långt hjälten just nu är från sin plats (anfallssprång), så att sällskapet
 // stannar kvar; busy = true under attacker, då vilar småvanorna.
 export function drawHeroWithSkills(g, look, gear, a = {}, lk = null, st = null) {
-  if (!lk || !lk.any) { drawHero(g, look, gear, a); return; }
+  smooth(g); if (!lk || !lk.any) { drawHero(g, look, gear, a); return; }
   const t = a.t || 0, ha = { ...a, build: lk.build, noScarf: lk.hood || lk.titan || lk.guardian ? true : a.noScarf }, P = heroPose(gear, t, ha), off = a.off || [0, 0], plain = g.t.a === 0 && g.t.k === 1;
   if (lk.hood && !gear.helmet) look = { ...look, style: 'buzz' };                     // håret ligger platt under huvan
   let ox = 0, oy = 0;
