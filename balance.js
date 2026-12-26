@@ -226,7 +226,9 @@
 //                    Bossar som redan är slagna påverkas inte. Milstolpar (K.gate.node): bana 4 och 7 i varje värld från värld 2 kräver en stjärna på varje bana före.
 //                    Stjärnorna betyder nu samma sak överallt: 1 = hälften av orden Iron, 2 = hälften Steel, 3 = nio av tio Steel.
 //                    Målet visas tydligt i goal.js (mätare på kartan, sida med banorna).
-export const version = 43;
+//   v44  2026-12-26  Yngre läget har samma krav som de andra (förälderns besked): inget tak för antalet ord vid bossen (bossMax 0 = inget tak)
+//                    och 10 Gold-ord från värld 1 vid boss 2 i stället för 6. Kvar är färre ord per bana (thin) och färre ordstenar (bossStones).
+export const version = 44;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -361,7 +363,7 @@ export const K = {
   // Uppdragen (v39, quests.js): i världen med index world krävs de tre uppdragen för bossen, i stället för ordmätaren. waves = striderna
   // i ett uppdrag. Fienderna kommer från den gamla världen men är lika starka som banan i Sentence Volcano som uppdraget hör till.
   quest: { on: true, world: 4, waves: [1, 2, 2] },
-  gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10, young: 6 }], 4: [{ world: 3, tier: 2, n: 0, young: 32 }] } }, node: { on: true, share: 0.5, tier: 1, at: [4, 7], from: 1 } },
+  gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10 }], 4: [{ world: 3, tier: 2, n: 0, young: 32 }] } }, node: { on: true, share: 0.5, tier: 1, at: [4, 7], from: 1 } },
   gym: { questions: 18, daily: 5, focus: 6, focusAsk: 3, other: 6 },   // focus (v32): så många ord som kan stiga tränas upp till focusAsk gånger per pass; var other:e fråga är ett annat ord eller en mening   // ordgymmet: frågor per pass, och dagsbonus (fiendeguld på hjältens nivå) för första passet varje dag
   knownStart: 0,       // försprånget är borttaget (v13). Var 2,5 poäng för rätt svar vid första mötet. Gamla svar i loggen har sitt försprång sparat och spelas upp som förut.
   firstOptions: 4,     // antal kort vid en riskfri första fråga. Används bara när K.meet.on är false (annars möts nya ord som kort).
@@ -436,7 +438,7 @@ export const K = {
   happen: { ambient: { first: 20, pause: [45, 90], dur: [7, 11] }, chestDays: 3, chestLevels: 3, statueDays: 1, bloomEvery: 10, bloomMax: 8 },
   // Ung-läge (bocken "Yngre barn" per barn på föräldraskärmen). bossStones: antal ordstenar i en bossfight.
   listen: { on: true, gold: 0.2, perDay: 3 },   // Listen to the story efter striden (listen-story.js): guld per rätt lucka på första försöket, i andelar av en fiendes guld (v31)
-  young: { thin: 0.5, bossShare: 0.5, bossMax: 25, learnMult: 1.25, bossStones: 6 },   // learnMult 3 till 1.25 i v29
+  young: { thin: 0.5, bossShare: 0.5, bossMax: 0, learnMult: 1.25, bossStones: 6 },   // learnMult 3 till 1.25 i v29
   // Skillträdet (game/skills.js): sparks låser upp steg som ändrar hur hjälten ser ut. Antalet sparks sparas aldrig, det
   // räknas fram ur nivån, klarade världsbossar och boken, minus de steg som är upplåsta. Talen får bara ändras åt det
   // generösa hållet: blir en spark dyrare kan ett barn ha fler upplåsta steg än sparks, och då faller de senast
