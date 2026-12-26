@@ -212,7 +212,12 @@
 //                    det? (who_is: he, she, I, we, they) och bildkort i meningen (build_cards, den som inte läser). Boss med egen
 //                    mekanik: The Iron Stomper (K.boss.stomper) i stället för The Word Dragon, samma liv och skada. Nio nya fiender
 //                    (enemies-space.js) med samma tal per typ som de gamla. Uppdrag till värld 1 till 3 krävs för bossen (K.quest).
-export const version = 39;
+//   v40  2026-12-26  Färre läsuppgifter för de läsande barnen (K.readShare): en dryg tredjedel av läsfrågorna är kvar, resten blir
+//                    de frågor som den som inte läser får (hör och peka på bilden, hör två ord). Meningsbygget kommer mer sällan,
+//                    scener oftare, och bossarna visar bilder i stället för skrivna ord. Förälderns önskemål. Sedan 10 december
+//                    krävde 66 och 51 procent av deras stridsfrågor läsning, mot 5 för den som inte läser. Det ena barnet hade 90
+//                    procent rätt på att lyssna men 23 på meningsbygget. Belöningar och fiender är oförändrade.
+export const version = 40;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -247,7 +252,7 @@ export const K = {
   // Antal val per fråga efter ordets nivå (v18). byTier[nivå] (0 Wood, 1 Iron, 2 Steel, sista talet gäller uppåt) för bildkort
   // och skrivna kort. written: högsta antalet skrivna val för den som inte läser. hard: svåra ord (K.pick.hardWrong).
   // Gäller inte ja eller nej (alltid två), saknad bokstav (fyra) och meningens lucka (valen står i innehållet).
-  choices: { byTier: [2, 3, 4], written: 2, hard: 2 },
+  choices: { byTier: [2, 3, 4], written: 2, less: 3, hard: 2 },      // less (v40): högst så många skrivna val när K.readShare är under 1
   // De nya övningarna (v18, quiz.js och tasksFor i words.js). share = andel av frågorna på ett ord som passar övningen.
   //   count    räkna med örat (v24): talen min till max. group = andel "välj gruppen", house = andel "lägg dem i huset" från
   //            nivån houseFrom. Läsare ser frasen skriven från readFrom. Gården har n + extra[0] till n + extra[1] saker, högst most.
@@ -369,6 +374,7 @@ export const K = {
   // striden), backRight: så många rätta lyssnarsvar tar tillbaka läsfrågorna.
   read: { on: true, similarFrom: 3, bridge: 2, backAfter: 2, backRight: 2 },
   words: { skip: ['a', 'the', 'and', 'is', 'can', 'it', 'this', 'not'], max: 11 },
+  readShare: 0.35,     // läsande barn (v40): så stor andel av läsfrågorna som är kvar. 1 = som före v40, 0 = som den som inte läser
   wordShare: 1,        // andel av varje banas ord som används (introduce och phrases, de första i listan). 1 = alla.
   // Minispel (noderna av typen 'mini' i map/data.js och sidostoppen). Guldet räknas som fiendeguld på nodens rek, så att det
   // växer med världarna: first = så många fienders guld första gången noden spelas klart (vinst eller inte), daily = första

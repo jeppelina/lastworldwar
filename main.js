@@ -442,7 +442,7 @@ function startBattle(k, i, node, w) {
   if (node.quest) Object.assign(node, R.nodeInfo(K.quest.world, node.quest.after - 1), { waves: K.quest.waves });      // ett uppdrag: lika svårt som banan det hör till
   run = { level: P.level, stats: heroStats(P), words: 0, wordXp: 0, sparks: P.sparks ? P.sparks.earned : 0 };
   const C = node.quest ? questContent(k, i, node.questWords) : contentFor(k);                                   // världar med innehållsfil har byggd pedagogik, övriga kör enkla frågor tills vidare
-  const quiz = C ? new Quiz({ sfx, newCap: P.young ? K.newPerRunYoung : K.newPerRun, content: C, prior: Object.keys(CONTENT).filter((j) => +j < k).flatMap((j) => contentFor(+j).items).concat(questItems(k)), nodeIdx: i, book: P.words, day: dayNum(), reading: P.reading !== false, play, save,
+  const quiz = C ? new Quiz({ sfx, newCap: P.young ? K.newPerRunYoung : K.newPerRun, content: C, prior: Object.keys(CONTENT).filter((j) => +j < k).flatMap((j) => contentFor(+j).items).concat(questItems(k)), nodeIdx: i, book: P.words, day: dayNum(), reading: P.reading !== false, readShare: K.readShare, play, save,
     onAnswer: (t, right, up) => { if (!t.item) { sync.record(pid(P), 'answer', { word: 's:' + t.sentence.id, exercise: t.type, correct: right && !t.slips, stage: w.id + ':' + i, ms: t.ms, chosen: t.slips ? 'slips:' + t.slips : null }); return; }      // en mening: antal felsteg sparas
       // t.ex = bossuppgiftens eget namn, eller 'meet' för ett möt-kort (då är ms tiden kortet stod uppe). Ett svar som fick hjälp av boken står med 'book' i chosen.
       const chosen = t.helped ? ('book' + (right || !t.chosen ? '' : ':' + t.chosen)).slice(0, 64) : right ? null : t.chosen;
@@ -1056,7 +1056,7 @@ function startGym(k) {
   const lv0 = P.level, before = heroStats(P), day = dayNum();
   run = { level: P.level, stats: before, words: 0, wordXp: 0 };
   openGym({
-    items, sentences, book, day, reading: P.reading !== false, play, sfx, save, questions: K.gym ? K.gym.questions : 15,
+    items, sentences, book, day, reading: P.reading !== false, readShare: K.readShare, play, sfx, save, questions: K.gym ? K.gym.questions : 15,
     onAnswer: (t, right, up) => { if (!t.item) return; sync.record(pid(P), 'answer', { word: 'en:' + t.item.id, exercise: t.type, correct: right, stage: 'gym', ms: t.ms, chosen: right ? null : t.chosen }); if (up && up.up) wordUp(t.item, up); },
     onWord: (it, up) => { if (up && up.up) wordUp(it, up); },
     onDone: (log) => {

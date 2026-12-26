@@ -69,6 +69,7 @@ export class Quiz {
     this.earlier = this.reach.filter((i) => !this.own.includes(i));
     this.sentences = (this.node.sentences || []).map((id) => o.content.sentences.find((s) => s.id === id)).filter(Boolean);
     if (this.reading === undefined) this.reading = true;
+    this.less = this.reading && (o.readShare ?? 1) < 1;      // färre läsfrågor (K.readShare, v40): reads() drar om just den här frågan får vara en läsfråga
     this.meetOn = o.meet !== undefined ? !!o.meet : !!(K.meet && K.meet.on); this.meetGap = (K.meet && K.meet.gap) || 2;
     if (this.firstOptions === undefined) this.firstOptions = K.firstOptions || 2;
     // De nya övningarna (K.ex): i striderna. Ordgymmet (GymQuiz i gym.js) får samma övningar som förut om det inte ber om dem.
@@ -89,12 +90,13 @@ export class Quiz {
   // ----- vilket ord och vilken övning -----
   // Får ordet frågas igen? Högst pick.perBattle gånger i den här striden och pick.perDay gånger i dag.
   room(i) { const r = this.book[i.id], pb = this.pk.perBattle || 99, pd = this.pk.perDay || 999; return (this.cnt[i.id] || 0) < pb && !(r && r.qday === this.day && r.qn >= pd); }
+  reads() { return this.reading && (!this.less || Math.random() < this.readShare); }
   next() {
     this.asked++;
     while (this.requeue.length && !this.requeue[0].reteach && !this.room(this.requeue[0].item)) this.requeue.shift();      // ord som har frågats nog i dag kommer inte tillbaka
     if (this.requeue.length && this.asked - this.requeue[0].at >= (this.requeue[0].gap || 2)) { const q = this.requeue.shift(); if (q.reteach) { this.last = q.item; return { item: q.item, type: 'meet', meet: true, reteach: true }; } return this.task(q.item); }
     const F = forced(), fs = SENT_TYPES.includes(F);
-    if (!this.reading && this.hunts.length && (F === 'scene_hunt' || (this.asked > 2 && Math.random() < K.ex.hunt.noread))) {      // den som inte läser: meningar som scener
+    if ((!this.reading || this.less) && this.hunts.length && (F === 'scene_hunt' || (this.asked > 2 && Math.random() < K.ex.hunt.noread))) {      // den som inte läser: meningar som scener
       const ok = this.hunts.filter((s) => this.ready(s)), s = pick(ok.filter((x) => x !== this.lastSentence).length ? ok.filter((x) => x !== this.lastSentence) : ok);
       if (s) { this.lastSentence = s; return { sentence: s, type: 'scene_hunt' }; }
     }
@@ -104,7 +106,7 @@ export class Quiz {
     if (this.extra && this.node.type === 'level') { const t = this.talkTask(F); if (t) { this.lastPic = this.asked; return t; } }
     if (this.extra && this.node.type === 'level' && (pf || (!F && this.asked > 2 && this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < K.ex.pics.share))) { const t = picTask(this, pf ? F : null); if (t) { this.lastPic = this.asked; return t; } }
     if (this.extra && this.node.blocks && (F === 'ice_block' || (K.ex.on && this.asked > 2 && this.asked - (this.lastIce || 0) >= K.ex.ice.gap && Math.random() < K.ex.ice.share))) { const t = this.iceTask(); if (t) { this.lastIce = this.asked; return t; } }
-    if (this.sentences.length && ((fs && this.reading) || (this.asked > 2 && Math.random() < 0.45))) {
+    if (this.sentences.length && ((fs && this.reading) || (this.asked > 2 && Math.random() < 0.45 * (this.less ? this.readShare : 1)))) {
       let list = this.sentences.filter((x) => x !== this.lastSentence).length ? this.sentences.filter((x) => x !== this.lastSentence) : this.sentences;
       if (F === 'scene_hunt' && list.some((x) => this.canHunt(x))) list = list.filter((x) => this.canHunt(x));
       if (F === 'spell_chant' && list.some((x) => this.canChant(x))) list = list.filter((x) => this.canChant(x));
@@ -134,18 +136,18 @@ export class Quiz {
     const T = K.ex.talk; if (F) return F === 'who_is' ? whoTask(this) : F === 'build_cards' ? cardTask(this) : null;
     if (this.asked <= 2) return null;
     if (!this.node.talk) return this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < T.elsewhere ? whoTask(this) : null;
-    const r = Math.random(), c = this.reading ? 0 : T.cards;
+    const r = Math.random(), c = this.reads() ? 0 : T.cards;
     return r < T.who ? whoTask(this) || picTask(this) : r < T.who + T.pics ? picTask(this) || whoTask(this) : r < T.who + T.pics + c ? cardTask(this) || picTask(this) : null;
   }
   // Första mötet: ett möt-kort (meet), eller med K.meet.on av en riskfri första fråga (free).
   // En ny övning (K.ex) som inte går att göra just nu (prep säger nej) byts mot en ur den vanliga listan.
   task(item) {
     const rec = this.book[item.id]; this.last = item; this.cnt[item.id] = (this.cnt[item.id] || 0) + 1;
-    const list = tasksFor(item, rec, this.reading, this.extra), F = forced();
+    const F = forced(), rd = F ? this.reading : this.reads(), list = tasksFor(item, rec, rd, this.extra);
     // Öronläget (v33): ett ord som fått för många fel på läsfrågor visas först som möt-kort igen, en gång per strid.
     if (rec && earMode(rec) && this.meetOn && this.earTeach && !(this.taught || (this.taught = new Set())).has(item.id)) { this.taught.add(item.id); return { item, type: 'meet', meet: true, reteach: true }; }
     const t = { item, type: F && list.includes(F) ? F : pick(list), free: !rec && !this.meetOn, meet: !rec && this.meetOn };
-    if (NEW_AS[t.type] && !this.prep(t)) t.type = pick(tasksFor(item, rec, this.reading));
+    if (NEW_AS[t.type] && !this.prep(t)) t.type = pick(tasksFor(item, rec, rd));
     return t;
   }
   // Isblock: ett mött ord för en färg eller ett tal (svagast först), och block som skiljer sig åt i både färg och antal.
@@ -216,7 +218,7 @@ export class Quiz {
     const C = K.choices || { byTier: [4] }, by = C.byTier, rr = it && this.book[it.id], t = Math.max(0, tierOf(rr));
     let n = by[Math.min(t, by.length - 1)];
     if (rr && rr.w >= (this.pk.hardWrong || 99) && rr.w > rr.r) n = Math.min(n, C.hard || 2);
-    if (written && !this.reading) n = Math.min(n, C.written || 2);
+    if (written && !this.reading) n = Math.min(n, C.written || 2); else if (written && this.less) n = Math.min(n, C.less || 3);
     return Math.max(2, n);
   }
   // Orden som införs den här omgången, i den ordning de kommer: banans ej mötta ord upp till taket. Boksidan märker dem NEW.

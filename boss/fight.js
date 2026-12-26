@@ -75,8 +75,8 @@ export class BossFight {
     return Promise.race([done, new Promise((r) => setTimeout(r, 3500))]).then(() => (this.alive() ? undefined : new Promise(() => {})));
   }
   ctx() {
-    const bt = this.bt, q = bt.quiz, reading = q.reading !== false, young = !!this.o.young;
-    return { quiz: q, reading, young, small: !reading || young, S: K.boss, data: this.o.data || null, ui: this.ui, sfx: (k) => bt.sfx && bt.sfx(k),
+    const bt = this.bt, q = bt.quiz, reading = q.reading !== false && !q.less, young = !!this.o.young;
+    return { quiz: q, reading, young, small: q.reading === false || young, S: K.boss, data: this.o.data || null, ui: this.ui, sfx: (k) => bt.sfx && bt.sfx(k),
       words: (o) => bossWords(q, o), met: (it) => met(q, it), alive: () => this.alive(), wait: (ms) => this.wait(ms), say: (it, slow) => this.say(it, slow),
       talk: (on) => { this.mouth = on ? 1 : 0; }, prompt: (en, sv, key) => this.prompt(en, sv, key), record: (item, right, as, ex, chosen) => this.record(item, right, as, ex, chosen),
       setAuto: (fn) => { this.auto = fn; } };

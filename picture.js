@@ -27,7 +27,7 @@ export function picTask(q, only = null) {
     const t = { sentence: { ...s, audio: 's/' + s.id }, type: s.spot ? 'place_it' : 'make_picture' };
     if (!s.spot) { t.field = fieldFor(q, s); if (!t.field) continue; }
     // Läsaren får ibland läsa själv: orden är starka, och rösten kommer först när barnet trycker på högtalaren.
-    t.silent = q.reading && s.uses.every((id) => tierOf(q.book[id]) >= 2) && Math.random() < K.ex.pics.silent;
+    t.silent = q.reading && !q.less && s.uses.every((id) => tierOf(q.book[id]) >= 2) && Math.random() < K.ex.pics.silent;
     used[s.id] = (used[s.id] || 0) + 1; recent.push(s.id); if (recent.length > REST) recent.shift(); return t;
   }
   return null;
