@@ -17,7 +17,7 @@ export class MechLayer {
     this.cv = document.createElement('canvas'); this.cv.className = 'hd'; this.cv.width = W; this.cv.height = H; bg.after(this.cv); this.c = this.cv.getContext('2d'); this.c.imageSmoothingEnabled = false;
     const fg = bt.$('.fg'); fg.width = W; fg.height = H;
     this.x = bt.enemy.members[0].x * 2; this.lw = min(W, round(430 * this.k)); this.lx = min(W - this.lw, round(this.x - 215 * this.k)); this.lit = (o.lit || newLit)(this.lw, H); this.smoke = o.back ? null : smoke(round(420 * S), round(80 * S), S, '#1a1222', 5, 0.8);
-    this.parts = []; this.dmg = 0; this.want = 0; this.fell = null; this.ev = new Set(); this.last = 0; this.ms = 12; this.shut = false;
+    this.parts = []; this.words = []; this.dmg = 0; this.want = 0; this.fell = null; this.ev = new Set(); this.last = 0; this.ms = 12; this.shut = false;
   }
   // Hjältens lager i dubbel upplösning: kanterna rundas av (Scale2x), så att hjälten inte ser grövre ut än maskinen.
   paintFg(g, ctx) {
@@ -86,5 +86,7 @@ export class MechLayer {
       else if (y > this.gy + 12) continue; else if (p.kind === 'rock' || p.kind === 'plate') { const s = round(p.s * (p.kind === 'plate' ? 1 + (hash(p.t0 * 9, p.vx) * 1.4) : 1)); c.fillStyle = p.kind === 'plate' ? '#4b4380' : this.pal.r[0]; c.fillRect(round(x), round(y), s, round(s * (0.5 + 0.5 * abs(sin(t * 14 + p.vx))))); c.fillStyle = p.kind === 'plate' ? '#e6ab38' : this.pal.r[1]; c.fillRect(round(x), round(y), s, 1); }
       else if (p.kind === 'shell') { c.fillStyle = '#e6ab38'; c.fillRect(round(x), round(y), sin(t * 30) > 0 ? 5 : 2, sin(t * 30) > 0 ? 2 : 5); } else { c.fillStyle = u < 0.35 ? '#fff2c0' : u < 0.7 ? '#ffb040' : '#d8501e'; c.fillRect(round(x), round(y), p.s, p.s); } }
   }
+  // Orden som släpps fria vid segern
+  letters(now) { const { c, S } = this; if (!this.words.length) return; this.words = this.words.filter((w) => now - w.t0 < 3.2); c.textAlign = 'center'; c.textBaseline = 'middle'; for (const w of this.words) { const t = now - w.t0; if (t < 0) continue; const a = min(1, t * 6) * (1 - seg(t, 2.2, 3.2)), x = w.x + w.vx * t + sin(t * 3 + w.vx) * 8, y = this.gy - 50 * this.k + w.vy * t; c.globalAlpha = a; c.font = `800 ${round(15 * S)}px system-ui`; c.fillStyle = '#4a2a4a'; c.fillText(w.ch, round(x) + 2, round(y) + 2); c.fillStyle = w.col; c.fillText(w.ch, round(x), round(y)); } c.globalAlpha = 1; }
   destroy() { this.cv.remove(); }
 }

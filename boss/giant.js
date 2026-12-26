@@ -7,6 +7,8 @@
 // Varje fas är en ny mur. Läsare ser ordet skrivet i fas 2 och 3 i stället för att höra det (🔊 finns som hjälp).
 // Fel: blocket frostas över och går inte att välja, ordet sägs långsamt, och samma fråga står kvar efter nysningen.
 // Orden behöver ingen egen bild: färgen, antalet och storleken är hur blocken ser ut. Storlekarna står i balance.js (K.boss.giant).
+import { GiantLayer } from './giant-layer.js';
+import { playGiantFilm } from './giant-film.js';
 import { shuffle, esc } from './fight.js';
 import { BOSS_AS, numOf } from '../words.js';
 
@@ -121,6 +123,7 @@ class Giant {
 
 export const GIANT = {
   id: 'frostina', title: 'Thaw the ice wall', cheer: ['He is warm!', 'Han är varm!'],
+  hd: (bt) => new GiantLayer(bt, bt.boom), film: playGiantFilm, dur: [2.1, 1.9], fallMs: 2900,      // dur: sekunder för nysningen och för snöbollen
   lines: {
     intro: ['S-s-stay still, little words!', 'S-s-stå still, små ord!'],
     again: ['Brr. You are back!', 'Brr. Du är tillbaka!'],
