@@ -7,6 +7,8 @@
 // Ledtrådsgåtorna är skrivna för hand i content/riddles<N>.json. En gåta används bara om svaret och ALLA ledtrådar finns
 // bland barnets ord (ung-läget gallrar bort ord), och för barn som inte läser bara om varje ledtråd går att visa
 // (bild, färgruta eller tecken). Finns ingen gåta som duger blir fas 3 mönster och "hör inte hit" i stället.
+import { SphinxLayer } from './sphinx-layer.js';
+import { playSphinxFilm } from './sphinx-film.js';
 import { shuffle, esc, face } from './fight.js';
 import { BOSS_AS } from '../words.js';
 
@@ -160,6 +162,7 @@ class Sphinx {
 
 export const SPHINX = {
   id: 'gatfull', title: 'Three kinds of riddles', cheer: ['Riddles solved!', 'Gåtorna är lösta!'],
+  hd: (bt) => new SphinxLayer(bt, bt.boom), film: playSphinxFilm, dur: [1.5, 1.9], fallMs: 2500,      // dur: sekunder för tassen och för gåtblicken
   lines: {
     intro: ['Answer my riddles. Take your time.', 'Svara på mina gåtor. Ta den tid du behöver.'],
     again: ['Back again? Good. I like company.', 'Tillbaka? Bra. Jag gillar sällskap.'],

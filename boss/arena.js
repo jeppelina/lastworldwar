@@ -5,15 +5,15 @@ import { drawHero } from '../hero.js';
 const { sin, cos, PI, max, min, floor, ceil, round, abs, hypot } = Math;
 export const cl = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, u) => a + (b - a) * u, sm = (u) => { u = cl(u); return u * u * (3 - 2 * u); }, seg = (p, a, b) => cl((p - a) / (b - a)), fr = (v) => v - floor(v);
 export const hash = (i, s = 0) => fr(sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5453);
-const vn2 = (x, y, s) => { const i = floor(x), j = floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), h = (a, b) => hash(a + b * 57.3, s); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v); };
-const fbm = (x, y, s, o = 4) => { let a = 0, w = 0, k = 1; for (let i = 0; i < o; i++) { a += vn2(x, y, s + i * 7) * k; w += k; k *= 0.5; x *= 2.03; y *= 2.03; } return a / w; };
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bay = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
-const hex = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+export const vn2 = (x, y, s) => { const i = floor(x), j = floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), h = (a, b) => hash(a + b * 57.3, s); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v); };
+export const fbm = (x, y, s, o = 4) => { let a = 0, w = 0, k = 1; for (let i = 0; i < o; i++) { a += vn2(x, y, s + i * 7) * k; w += k; k *= 0.5; x *= 2.03; y *= 2.03; } return a / w; };
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; export const bay = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+export const hex = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, ceil(w)); c.height = max(1, ceil(h)); return c; };
 
 // En bild pixel för pixel. fn(x, y) ger [r, g, b] eller [r, g, b, a] eller null.
 export function paint(w, h, fn) { const c = canvas(w, h), x = c.getContext('2d'), im = x.createImageData(c.width, c.height), d = im.data; for (let j = 0, i = 0; j < c.height; j++) for (let k = 0; k < c.width; k++, i += 4) { const p = fn(k, j); if (!p) continue; d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = p[3] ?? 255; } x.putImageData(im, 0, 0); return c; }
-const pick = (stops, f, x, y) => { const n = stops.length - 1, v = cl(f) * n * 4 + bay(x, y) - 0.5, q = max(0, min(n * 4, round(v))) / 4, i = min(n - 1, floor(q)), u = q - i, a = stops[i], b = stops[i + 1]; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
+export const pick = (stops, f, x, y) => { const n = stops.length - 1, v = cl(f) * n * 4 + bay(x, y) - 0.5, q = max(0, min(n * 4, round(v))) / 4, i = min(n - 1, floor(q)), u = q - i, a = stops[i], b = stops[i + 1]; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
 
 const NIGHT = ['#07050f', '#150a20', '#2e0f2c', '#5c1a32', '#9c3230', '#d8662e'].map(hex), DUSK = ['#1c1434', '#43204c', '#84304e', '#c9553f', '#f0954a', '#ffcf7a'].map(hex);
 const ROCK = ['#0a0811', '#171220', '#2a2030', '#43303c', '#6a4644'].map(hex);

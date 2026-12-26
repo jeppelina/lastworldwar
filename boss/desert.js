@@ -1,0 +1,30 @@
+// Solöknen i hög upplösning: sen eftermiddag med låg sol, pyramider, ruiner och dyner. Används av sfinxens film
+// (sphinx-film.js) och strid (sphinx-layer.js). Samma verktyg som slagfältet i arena.js.
+import { paint, pick, fbm, bay, hex, cl, lerp, hash, glow, fr } from './arena.js';
+const { sin, cos, PI, max, min, floor, round, abs, hypot } = Math;
+const SKY = ['#3f3474', '#74478a', '#c2607a', '#f08e5c', '#ffc873', '#fff0bc'].map(hex), SAND = ['#6a3a4a', '#a35c4c', '#d48c50', '#efb868', '#ffdf98', '#fff2c4'].map(hex), PYR = ['#6b4468', '#96586a', '#cf8660', '#f3b96e', '#ffe09a'].map(hex);
+
+// hor = horisontens höjd, k = skala (1 = 270 pixlar hög bild), o: { sun: solens x 0..1, pyr: [[x 0..1, höjd]] }
+export function desert(W, H, hor, k, o = {}) {
+  const sx = W * (o.sun ?? 0.4), sy = hor - 40 * k, sr = 27 * k, P = (o.pyr || [[0.13, 58], [0.255, 34], [0.62, 84], [0.79, 46]]).map(([x, h]) => [W * x, h * k]), d1 = new Float32Array(W), d2 = new Float32Array(W);
+  for (let x = 0; x < W; x++) { d1[x] = hor - (6 + 9 * sin(x / (47 * k) + 1) * 0.5 + fbm(x / (60 * k), 1, 3, 2) * 12) * k * 0.9; d2[x] = hor + (4 - 12 * Math.pow(0.5 + 0.5 * sin(x / (88 * k) + 2.2), 2) + fbm(x / (50 * k), 5, 9, 2) * 6) * k; }
+  const c = paint(W, H, (x, y) => {
+    if (y < d1[x]) {
+      for (const [X, h] of P) { const top = hor - h, q = y - top; if (q < 0) continue; const half = q * 0.86, u = x - X; if (abs(u) > half) continue; const e = q * 0.3, right = u > e, row = floor(q / (4.4 * k)), brick = fr(q / (4.4 * k)) < 0.2 || (h > 40 * k && fr((x + (row & 1) * 5 * k) / (10 * k)) < 0.08); const s = (X < sx) === right || X < sx && right, lit = (sx < X) !== right; let v = (lit ? 0.72 : 0.22) + (fbm(x / (7 * k), y / (5 * k), 77, 2) - 0.5) * 0.25 - (brick ? 0.12 : 0) + (h > 40 * k && q < 9 * k ? 0.25 : 0); const p = pick(PYR, v, x, y), z = cl(q / h) * 0.35 + (h < 40 * k ? 0.3 : 0.05); return [lerp(p[0], 250, z), lerp(p[1], 160, z), lerp(p[2], 104, z)]; }
+      const d = hypot(x - sx, y - sy) / sr, f = Math.pow(cl(y / hor), 1.25); if (d < 1) return pick([[255, 252, 222], [255, 240, 178], [255, 214, 120]], d * d * 0.8 + cl((y - sy) / sr) * 0.3, x, y);
+      let p = pick(SKY, f * 0.94 + cl(1 - d / 6) * 0.22, x, y); if (d < 1.7 && bay(x, y) < (1.7 - d) * 0.9) p = [255, 226, 150];
+      const cd = fbm(x / (70 * k), y / (9 * k), 13), cu = fbm(x / (70 * k), (y - 3 * k) / (9 * k), 13), b = cl((cd - 0.54) * 5); if (b > 0 && bay(x, y) < b * 0.95) { const u = cd - cu > 0.004 ? 1 : 0; return u ? pick(SKY, min(1, f * 0.8 + 0.42), x, y) : pick(SKY, f * 0.8 + 0.12, x, y); } return p;
+    }
+    if (y < d2[x]) { const q = (y - d1[x]) / (16 * k), n = round(7 * k), sl = (d1[min(W - 1, x + n)] - d1[max(0, x - n)]) / (2 * n); const v = 0.6 - cl(q) * 0.16 - cl(sl * 2.2, -0.2, 0.2) + (fbm(x / (26 * k), y / (5 * k), 19, 2) - 0.5) * 0.2 + (y - d1[x] < 1.4 ? 0.25 : 0); const p = pick(SAND, v, x, y); return [lerp(p[0], 246, 0.25), lerp(p[1], 150, 0.25), lerp(p[2], 100, 0.25)]; }
+    // sanden nära: krusningar som blir större mot kameran, mjuka skuggor, och solens glitter
+    const z = (y - d2[x]) / (H - hor), sc = 0.25 + z * 1.5, u = (x - W / 2) / sc / k, w = 60 / (z + 0.22), wob = fbm(u / 90, w / 26, 31, 3), rip = sin(w * 1.15 + wob * 24 + u * 0.035), big = fbm(u / 170, w / 60, 45, 3); let v = 0.6 + (big - 0.5) * 0.75 + rip * 0.085 * cl(z * 5) - z * 0.1 + (y - d2[x] < 1.5 ? 0.22 : 0); const gl = cl(1 - abs(x - sx) / (70 * k) - z * 0.8); v += gl * 0.18; if (hash(x * 3.1 + y * 7.7, 3) > 0.9965) v += 0.35; if (hash(x * 1.7 + y * 3.3, 8) > 0.997 && z > 0.12) v -= 0.4; return pick(SAND, v, x, y);
+  });
+  // ruiner: pelare och en obelisk, ljus sida mot solen
+  const g = c.getContext('2d'), col = (X, b, w, h, s) => { X = round(X); w = max(3, round(w * k * s)); h = round(h * k * s); b = round(b); const L = X < sx; for (let i = 0; i < w; i++) { const u = i / (w - 1), v = L ? u : 1 - u; g.fillStyle = v > 0.78 ? '#ffd890' : v > 0.5 ? '#d99a62' : v > 0.24 ? '#a8685c' : '#74465a'; g.fillRect(X - (w >> 1) + i, b - h, 1, h); } g.fillStyle = 'rgba(90,46,70,.55)'; for (let y = 7 * k * s; y < h; y += 9 * k * s) g.fillRect(X - (w >> 1), round(b - y), w, 1); return [X, w, h, b]; }, sh = (X, b, w) => { g.fillStyle = 'rgba(94,46,74,.45)'; const D = X < sx ? -1 : 1; for (let i = 0; i < 34 * k; i++) g.fillRect(round(X + D * i), round(b - 1 + i * 0.05), 1, max(1, round(w * 0.28))); };
+  for (const [x, b, h, s, cap] of o.ruins || [[0.045, 15, 58, 1, 1], [0.115, 11, 36, 0.9, 0], [0.93, 12, 50, 1, 1], [0.985, 17, 70, 1.1, 1]]) { const X = W * x, B = hor + b * k; sh(X, B, 9 * k * s); const [xx, w, hh, bb] = col(X, B, 9, h, s); if (cap) { const q = round(3.6 * k * s); g.fillStyle = '#c98a5c'; g.fillRect(xx - (w >> 1) - 2, bb - hh - q, w + 4, q); g.fillStyle = '#ffdc96'; g.fillRect(xx - (w >> 1) - 2, bb - hh - q, w + 4, 1); } else { g.fillStyle = '#ffdc96'; g.fillRect(xx - (w >> 1), bb - hh, max(1, w >> 1), 1); } }
+  glow(g, sx, sy, 130 * k, '255,190,90', 0.35); return c;
+}
+// Sandkorn som driver med vinden: korta streck. a = styrka 0..1
+export function grains(c, W, H, t, n, k, a = 1, y0 = 0.3) { for (let i = 0; i < n; i++) { const sp = 40 + hash(i, 5) * 130, x = W - fr(hash(i, 3) + t * sp / W) * W * 1.1, y = (y0 + hash(i, 4) * (1 - y0)) * H + sin(t * 2 + i) * 3 * k, L = max(1, round((1 + sp / 50) * k)); c.globalAlpha = a * (0.35 + hash(i, 6) * 0.5); c.fillStyle = i % 3 ? '#ffe2a0' : '#fff6d4'; c.fillRect(round(x), round(y), L, 1); } c.globalAlpha = 1; }
+// En sanddyn framför något som ligger begravt. h = höjd på toppen
+export function mound(W, H, k, seed = 1) { const c0 = W / 2; return paint(W, H, (x, y) => { const u = (x - c0) / c0, top = H * (1 - Math.pow(cl(1 - u * u), 0.8) * 0.86) + (fbm(x / (18 * k), seed, 5, 2) - 0.5) * 8 * k; const bot = H * (0.8 + 0.2 * Math.sqrt(cl(1 - u * u))); if (y < top || y > bot || (y > bot - 7 * k && bay(x, y) < 1 - (bot - y) / (7 * k))) return null; const q = (y - top) / H; return pick(SAND, 0.66 - q * 0.3 - u * 0.16 + (y - top < 1.6 ? 0.22 : 0) + sin((y - top) / (3.4 * k) + fbm(x / (30 * k), y / (20 * k), 8, 2) * 9) * 0.06, x, y); }); }

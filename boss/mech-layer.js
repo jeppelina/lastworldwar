@@ -10,12 +10,13 @@ const HIT = 0.44;                                                            // 
 
 export class MechLayer {
   // bt: striden, med W, H, groundY och fiendens plats satta. boom(kind, opt): ljuden i sound.js.
-  constructor(bt, boom) {
-    this.bt = bt; this.boom = boom || (() => {}); const W = (this.W = bt.W * 2), H = (this.H = bt.H * 2); this.gy = bt.groundY * 2; this.k = min(0.85, (W * 0.46) / 300);
-    const bg = bt.$('.bg'); bg.width = W; bg.height = H; const hor = round(H * 0.62), S = H / 270; this.S = S; this.night = backdrop(W, H, hor, S, { sun: 0.6, cone: 0.36 }); bg.getContext('2d').drawImage(this.night, 0, 0); this.bg = bg; this.dawn = 0;
+  // o: { back(W, H, horisont, skala), lit(w, h), k, dust, dust2 } när en annan boss använder samma lager (sphinx-layer.js).
+  constructor(bt, boom, o = {}) {
+    this.bt = bt; this.boom = boom || (() => {}); const W = (this.W = bt.W * 2), H = (this.H = bt.H * 2); this.gy = bt.groundY * 2; this.k = o.k ? o.k(W, H) : min(0.85, (W * 0.46) / 300); this.pal = { d: o.dust || ['#33222c', '#6e4846'], r: o.rock || ['#3a2830', '#7a5450'] };
+    const bg = bt.$('.bg'); bg.width = W; bg.height = H; const hor = round(H * 0.62), S = H / 270; this.S = S; this.night = o.back ? o.back(W, H, hor, S) : backdrop(W, H, hor, S, { sun: 0.6, cone: 0.36 }); bg.getContext('2d').drawImage(this.night, 0, 0); this.bg = bg; this.dawn = 0;
     this.cv = document.createElement('canvas'); this.cv.className = 'hd'; this.cv.width = W; this.cv.height = H; bg.after(this.cv); this.c = this.cv.getContext('2d'); this.c.imageSmoothingEnabled = false;
     const fg = bt.$('.fg'); fg.width = W; fg.height = H;
-    this.x = bt.enemy.members[0].x * 2; this.lw = min(W, round(430 * this.k)); this.lx = min(W - this.lw, round(this.x - 215 * this.k)); this.lit = newLit(this.lw, H); this.smoke = smoke(round(420 * S), round(80 * S), S, '#1a1222', 5, 0.8);
+    this.x = bt.enemy.members[0].x * 2; this.lw = min(W, round(430 * this.k)); this.lx = min(W - this.lw, round(this.x - 215 * this.k)); this.lit = (o.lit || newLit)(this.lw, H); this.smoke = o.back ? null : smoke(round(420 * S), round(80 * S), S, '#1a1222', 5, 0.8);
     this.parts = []; this.dmg = 0; this.want = 0; this.fell = null; this.ev = new Set(); this.last = 0; this.ms = 12; this.shut = false;
   }
   // Hjältens lager i dubbel upplösning: kanterna rundas av (Scale2x), så att hjälten inte ser grövre ut än maskinen.
@@ -80,8 +81,8 @@ export class MechLayer {
   particles(now) {
     const { c } = this; this.parts = this.parts.filter((p) => now - p.t0 < p.dur);
     for (const p of this.parts) { const t = max(0, now - p.t0), u = t / p.dur, d = p.drag ? (1 - exp(-p.drag * t)) / p.drag : t, x = p.x + p.vx * d, y = p.y + p.vy * d + 0.5 * p.g * t * t;
-      if (p.kind === 'smoke' || p.kind === 'dust') { const r = p.s * (0.6 + u * 1.3) * (u > 0.6 ? (1 - u) / 0.4 : 1), D = p.kind === 'dust'; for (const [col, o, m] of [[D ? '#33222c' : '#1c1420', 0, 1], [D ? '#6e4846' : '#33242e', -0.3, 0.6]]) { c.fillStyle = col; const q = r * m; for (let j = -floor(q); j <= q; j++) { const w = Math.sqrt(max(0, q * q - j * j)); c.fillRect(round(x + o * r * 0.5 - w), round(y + o * r + j), round(2 * w), 1); } } }
-      else if (y > this.gy + 12) continue; else if (p.kind === 'rock' || p.kind === 'plate') { const s = round(p.s * (p.kind === 'plate' ? 1 + (hash(p.t0 * 9, p.vx) * 1.4) : 1)); c.fillStyle = p.kind === 'plate' ? '#4b4380' : '#3a2830'; c.fillRect(round(x), round(y), s, round(s * (0.5 + 0.5 * abs(sin(t * 14 + p.vx))))); c.fillStyle = p.kind === 'plate' ? '#e6ab38' : '#7a5450'; c.fillRect(round(x), round(y), s, 1); }
+      if (p.kind === 'smoke' || p.kind === 'dust') { const r = p.s * (0.6 + u * 1.3) * (u > 0.6 ? (1 - u) / 0.4 : 1), D = p.kind === 'dust'; for (const [col, o, m] of [[D ? this.pal.d[0] : '#1c1420', 0, 1], [D ? this.pal.d[1] : '#33242e', -0.3, 0.6]]) { c.fillStyle = col; const q = r * m; for (let j = -floor(q); j <= q; j++) { const w = Math.sqrt(max(0, q * q - j * j)); c.fillRect(round(x + o * r * 0.5 - w), round(y + o * r + j), round(2 * w), 1); } } }
+      else if (y > this.gy + 12) continue; else if (p.kind === 'rock' || p.kind === 'plate') { const s = round(p.s * (p.kind === 'plate' ? 1 + (hash(p.t0 * 9, p.vx) * 1.4) : 1)); c.fillStyle = p.kind === 'plate' ? '#4b4380' : this.pal.r[0]; c.fillRect(round(x), round(y), s, round(s * (0.5 + 0.5 * abs(sin(t * 14 + p.vx))))); c.fillStyle = p.kind === 'plate' ? '#e6ab38' : this.pal.r[1]; c.fillRect(round(x), round(y), s, 1); }
       else if (p.kind === 'shell') { c.fillStyle = '#e6ab38'; c.fillRect(round(x), round(y), sin(t * 30) > 0 ? 5 : 2, sin(t * 30) > 0 ? 2 : 5); } else { c.fillStyle = u < 0.35 ? '#fff2c0' : u < 0.7 ? '#ffb040' : '#d8501e'; c.fillRect(round(x), round(y), p.s, p.s); } }
   }
   destroy() { this.cv.remove(); }
