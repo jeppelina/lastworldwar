@@ -218,7 +218,10 @@
 //                    krävde 66 och 51 procent av deras stridsfrågor läsning, mot 5 för den som inte läser. Det ena barnet hade 90
 //                    procent rätt på att lyssna men 23 på meningsbygget. Belöningar och fiender är oförändrade.
 //   v41  2026-12-26  Ännu färre läsuppgifter: K.readShare 0,35 -> 0,12. Ungefär 10 till 15 procent av stridsfrågorna kräver läsning.
-export const version = 41;
+//   v42  2026-12-26  Ord utan bild (go, come, today ...) gav alltid en_to_sv, alltså skrivna svenska val, oavsett K.readShare. Mätningen av
+//                    v40 och v41 räknade inte den typen som läsning. Nytt vred K.bareShare 0,1. Mätt från barnens riktiga ordböcker i
+//                    värld 3, se docs/research/speldata-2026-12-26.md. Vägen till bossen blir inte längre.
+export const version = 42;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -376,6 +379,7 @@ export const K = {
   read: { on: true, similarFrom: 3, bridge: 2, backAfter: 2, backRight: 2 },
   words: { skip: ['a', 'the', 'and', 'is', 'can', 'it', 'this', 'not'], max: 11 },
   readShare: 0.12,     // läsande barn (v41): så stor andel av läsfrågorna som är kvar. 1 = som före v40, 0 = som den som inte läser
+  bareShare: 0.1,      // läsande barn (v42): så ofta ett ord utan bild får sin fråga när readShare är under 1. Annars tar ett svagt ord med bild platsen. 1 = som v41
   wordShare: 1,        // andel av varje banas ord som används (introduce och phrases, de första i listan). 1 = alla.
   // Minispel (noderna av typen 'mini' i map/data.js och sidostoppen). Guldet räknas som fiendeguld på nodens rek, så att det
   // växer med världarna: first = så många fienders guld första gången noden spelas klart (vinst eller inte), daily = första

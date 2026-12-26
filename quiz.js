@@ -141,8 +141,15 @@ export class Quiz {
   }
   // Första mötet: ett möt-kort (meet), eller med K.meet.on av en riskfri första fråga (free).
   // En ny övning (K.ex) som inte går att göra just nu (prep säger nej) byts mot en ur den vanliga listan.
-  task(item) {
-    const rec = this.book[item.id]; this.last = item; this.cnt[item.id] = (this.cnt[item.id] || 0) + 1;
+  // Ett ord utan bild går bara att fråga med skrivna svar. Med färre läsuppgifter (less) tar därför oftast ett svagt ord med bild
+  // dess plats (K.bareShare, v42). Det nya ordets första riktiga fråga byts aldrig bort.
+  swapBare(item) {
+    const r = this.book[item.id]; if (!this.less || forced() || item.pic || !r || !(r.s || r.r || r.w) || Math.random() < (this.bareShare ?? 1)) return item;
+    const ok = this.reach.filter((i) => i.pic && this.book[i.id] && i !== this.last && this.room(i)), own = ok.filter((i) => this.own.includes(i) && tierOf(this.book[i.id]) < 2), weak = own.length ? own : ok.filter((i) => tierOf(this.book[i.id]) < 2);
+    return weak.length ? pick(weak) : ok.length ? pick(ok) : item;
+  }
+  task(item0) {
+    const item = this.swapBare(item0), rec = this.book[item.id]; this.last = item; this.cnt[item.id] = (this.cnt[item.id] || 0) + 1;
     const F = forced(), rd = F ? this.reading : this.reads(), list = tasksFor(item, rec, rd, this.extra);
     // Öronläget (v33): ett ord som fått för många fel på läsfrågor visas först som möt-kort igen, en gång per strid.
     if (rec && earMode(rec) && this.meetOn && this.earTeach && !(this.taught || (this.taught = new Set())).has(item.id)) { this.taught.add(item.id); return { item, type: 'meet', meet: true, reteach: true }; }
