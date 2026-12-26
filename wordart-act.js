@@ -162,14 +162,16 @@ redo('run', 8, 0.48, (g, p) => {
   hero(g, 31, 60 - bob, 0.9, { ...a, t: p * 2.03 }, null, 0.12);
 });
 
-// --- stå: reser sig från stolen och står rak, en pil uppåt ---
-redo('stand', 8, 2.6, (g, p) => {
-  const f = floor(p * 8), sitting = f >= 5;
-  chair(g, 4, 46, 60);
-  if (sitting) { shadow(g, 22, 61, 12); hero(g, 22, 61, 0.9, { legs: sitLegs, handB: [49, 45], handF: [40, 46] }, 'smile'); return; }
-  part(g, () => g.ell(32, 61, 11, 2.4, C.gold, false, null, 3), true);                                      // markeringen på golvet
-  hero(g, 32, 60, 0.9, { legs: standLegs, handB: [46.5, 48], bendB: [0.5, 0], handF: [33, 48], bendF: [-0.5, 0] }, 'smile');
-  arrow(g, 54, 34 - (f % 5) * 1.5, -1);
+// --- stå: reser sig från stolen i ett svep och sträcker på sig, stolen står tom bakom. Hjälten sitter aldrig helt ner, så att
+// ingen ruta kan förväxlas med bilden för sit (Jesper 2026-12-26: Stand såg ut som någon som sitter helt stilla) ---
+redo('stand', 12, 2.0, (g, p) => {
+  const f = floor(p * 12 + 0.001), d = [0, 0, 0, 0, 0, 0, 4, 9, 11, 8, 4, -1.5][f], q = max(0, d) / 11, k = 0.94, x = 36 - q * 9, y = 60 + d, up = d / k;
+  chair(g, 2, 46, 60);
+  part(g, () => g.ell(36, 61, 12, 2.4, C.gold, false, null, 3), true);                                      // markeringen på golvet
+  const fx = (36 - x) / k, legs = { b: [35 + fx + q * 3, 52 - up * 0.75, 34.5 + fx, 56.5 - max(0, up), 0], f: [42.5 + fx + q * 4, 52 - up * 0.75, 43 + fx, 56.5 - max(0, up), 0] };
+  const arms = q > 0 ? { handB: [47 + q * 6, 46 - q * 3], bendB: [1, 1], handF: [36 + q * 12, 47 - q * 3], bendF: [0, 1] } : { handB: [46.5, 48], bendB: [0.5, 0], handF: [33, 48], bendF: [-0.5, 0] };
+  hero(g, x, y, k, { legs, ...arms }, q > 0 ? null : 'smile', q * 0.22);
+  const ay = f < 6 ? 34 - (f % 3) * 2 : 34 + q * 12; arrow(g, 57, ay, -1);
 });
 
 // --- titta: handen som skärm över ögonen, spanar åt höger och sedan åt vänster ---

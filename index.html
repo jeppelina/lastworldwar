@@ -35,7 +35,9 @@
     <div id="me"><b id="me-name"></b><i id="me-title"></i><span>Level <b id="me-level"></b></span><div class="bar"><i id="me-xp"></i></div></div>
   </div>
   <button id="quest-chip" hidden aria-label="Quest"></button>
+  <button id="goal-bar" class="goalbar" hidden aria-label="Wake the boss"></button>
   <div id="quest" hidden></div>
+  <div id="goal" hidden></div>
 </section>
 
 <section id="parent" class="screen">
@@ -76,7 +78,7 @@
 <section id="book" class="screen">
   <header><button class="back">◀ Map</button><h2>My Word Book</h2><div class="wallet" id="book-count"></div></header>
   <div id="book-legend"></div>
-  <div id="book-meter" hidden></div>
+  <button id="book-meter" class="goalbar" hidden aria-label="Wake the boss"></button>
   <div id="book-pages"></div>
   <div id="book-sheet" hidden></div>
 </section>
@@ -89,7 +91,7 @@
   </div>
 </section>
 
-<div id="result" hidden><div class="box"><h2></h2><div class="sv"></div><div class="stars"></div><p class="lines"></p><div class="acts"></div></div></div>
+<div id="result" hidden><div class="box"><h2></h2><div class="sv"></div><div class="stars"></div><p class="lines"></p><div class="rgoal"></div><div class="acts"></div></div></div>
 <div id="toast"></div>
 
 <script type="module" src="./main.js"></script>

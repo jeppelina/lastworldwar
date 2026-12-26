@@ -46,7 +46,8 @@
   const worldDone = (w) => curNode(w) < 0;
   const unlocked = (i) => i === 0 || worldDone(worlds[i - 1]);
   const curWorld = () => worlds.findIndex((w) => !worldDone(w));
-  const starsOf = (w) => w.nodes.reduce((a, nd, i) => a + (isStar(nd) ? state.done[w.id][i] : 0), 0);
+  const starsAt = (w, i) => { const d = state.done[w.id][i], f = d ? nodeInf(w, i) : null; return f && f.stars != null ? f.stars : d; };      // stjärnorna kommer från skalet (main.js stopStars): 0 är möjligt på en klarad bana
+  const starsOf = (w) => w.nodes.reduce((a, nd, i) => a + (isStar(nd) ? starsAt(w, i) : 0), 0);
   const maxStars = (w) => w.nodes.filter(isStar).length * 3;
 
   // ---------- terräng ----------
@@ -652,8 +653,8 @@
       else if (nd.type === 'mini') drawTent(p, st === 'lock', t, i);
       else {
         const lvInf = st === 'done' ? nodeInf(w, i) : null;
-        const doneSpr = lvInf && lvInf.low != null && C.nodeTier ? C.nodeTier[Math.max(0, Math.min(C.nodeTier.length - 1, lvInf.low))] : C.nodeDone;      // stoppets färg: nivån på det svagaste ordet
-        img(st === 'done' ? doneSpr : st === 'cur' ? C.nodeCur : C.nodeLock, p.x, p.y); if (st === 'done') stars3(p.x, p.y - 20, done[i]);
+        const doneSpr = lvInf && lvInf.low != null && C.nodeTier ? C.nodeTier[Math.min(C.nodeTier.length - 1, lvInf.low >= 3 ? lvInf.low : Math.min(2, lvInf.stars || 0))] : C.nodeDone;      // stoppets färg följer stjärnorna: ingen = Wood, en = Iron, två eller tre = Steel, alla ord Gold = Gold
+        img(st === 'done' ? doneSpr : st === 'cur' ? C.nodeCur : C.nodeLock, p.x, p.y); if (st === 'done') stars3(p.x, p.y - 20, starsAt(w, i));
         if (lvInf && lvInf.medal) medal(p.x + 13, p.y - 6, t);
       }
       // Rekommenderad nivå under banan, och på klarade banor hur många av banans ord som inte är inlärda än.
@@ -661,17 +662,29 @@
       if (inf && inf.rec != null) {
         const boss = nd.type === 'boss', ly = p.y + (boss ? 9 : 6), tc = PX.text('Lv ' + inf.rec, st === 'lock' ? '#b4b4cc' : lvColor(inf), '#1b1630');
         plate(p.x - (tc.width >> 1) - 1, ly, tc.width + 2, 11, st === 'lock'); img(tc, p.x - (tc.width >> 1), ly);
-        if (boss && st === 'cur' && wi.gate && !wi.gate.open) {      // bossens ordmätare är stängd: lås och hur långt det är kvar
-          img(C.lock, p.x + 11, p.y + 1);
-          const g = wi.gate, left = (g.reqs || [{ world: 0, color: '#c3d0de', have: g.have, need: g.need, ok: false }]).filter((r) => !r.ok);
-          left.forEach((r, n) => {      // ett krav per rad: rutan i nivåns färg, världen och hur många (W1 4/10)
-            const gt = PX.text((g.reqs && g.reqs.length > 1 ? 'W' + r.world + ' ' : '') + Math.min(r.have, r.need) + '/' + r.need, '#f4efe2', '#1b1630'), bx = p.x - ((gt.width + 9) >> 1), yy = ly + 11 + n * 12;
-            plate(bx - 2, yy, gt.width + 12, 11); ctx.fillStyle = '#1b1630'; rect(bx - 1, yy + 2, 8, 7); ctx.fillStyle = r.color; rect(bx, yy + 3, 6, 5); img(gt, bx + 9, yy);
+        if (boss && st !== 'done' && wi && wi.gate) {      // bossens stora mätare: syns alltid, en rad per krav som är kvar
+          const g = wi.gate, all = g.reqs || [{ world: 0, have: g.have, need: g.need, ok: false }], left = g.open ? [{ open: true, have: 1, need: 1 }] : all.filter((r) => !r.ok);
+          if (!g.open && st === 'cur') img(C.lock, p.x + 11, p.y + 1);
+          left.forEach((r, n) => {
+            const gt = PX.text(r.open ? 'AWAKE!' : (all.length > 1 && !(g.quest && r.main) ? 'W' + r.world + ' ' : '') + Math.min(r.have, r.need) + '/' + r.need, '#ffffff', '#1b1630'), bw = 74, x0 = p.x - (bw >> 1), yy = ly + 13 + n * 16, f = Math.min(1, r.have / Math.max(1, r.need));
+            ctx.fillStyle = '#1b1630'; rect(x0 - 2, yy - 2, bw + 4, 16); ctx.fillStyle = r.open && ((t * 3) | 0) % 2 ? '#ffffff' : '#ffd84a'; rect(x0 - 1, yy - 1, bw + 2, 14); ctx.fillStyle = '#2a2046'; rect(x0, yy, bw, 12);
+            ctx.fillStyle = r.open ? '#c8861c' : '#3f8fe0'; rect(x0, yy, Math.round(bw * f), 12); ctx.fillStyle = r.open ? '#f0c050' : '#8cc8ff'; rect(x0, yy, Math.round(bw * f), 3);
+            img(gt, p.x - (gt.width >> 1), yy);
           });
+        }
+        if (!boss && inf.n && inf.mats && st === 'done') {      // banans ord efter material: Wood, Iron, Steel, Gold (samma färger som i boken)
+          const bw = 28, x0 = p.x - (bw >> 1); ctx.fillStyle = '#1b1630'; rect(x0 - 1, ly + 11, bw + 2, 7); let sum = 0;
+          for (let m = 3; m >= 0; m--) { const a = Math.round(bw * sum / inf.n); sum += inf.mats[m]; const b = Math.round(bw * sum / inf.n); if (b > a) { ctx.fillStyle = MATS[m]; rect(x0 + a, ly + 12, b - a, 5); } }
+        }
+        if (inf.mile && st !== 'done') {      // milstolpe: banan öppnar när alla banor före har en stjärna
+          const g = inf.mile, bw = 46, x0 = p.x - (bw >> 1), yy = ly + 13, gt = PX.text(g.have + '/' + g.need, '#ffffff', '#1b1630');
+          ctx.fillStyle = '#1b1630'; rect(x0 - 2, yy - 2, bw + 4, 16); ctx.fillStyle = '#ffd84a'; rect(x0 - 1, yy - 1, bw + 2, 14); ctx.fillStyle = '#2a2046'; rect(x0, yy, bw, 12);
+          ctx.fillStyle = '#c8861c'; rect(x0, yy, Math.round(bw * g.have / g.need), 12); img(gt, p.x - (gt.width >> 1) + 6, yy); img(C.star, p.x - 13, yy + 10);
+          if (!g.ok) img(C.lock, p.x + 9, p.y + 1);
         }
         if (st === 'done' && (inf.left > 0 || wi.best === i)) {
           const best = wi.best === i, bob = ((t * 3) | 0) % 2;
-          if (best) { ring(p.x, p.y, 9 + ((t * 1.6) % 1) * 4, 5.5 + ((t * 1.6) % 1) * 2.5, '#ffd84a'); plate(p.x - 7, ly + 11 - bob, 14, 11, false, true); wordIcon(p.x - 4, ly + 13 - bob, true); }      // träna här: flest ord kvar att lära. Inga siffror på kartan, de står i rutan.
+          if (best) { ring(p.x, p.y, 9 + ((t * 1.6) % 1) * 4, 5.5 + ((t * 1.6) % 1) * 2.5, '#ffd84a'); plate(p.x - 7, ly + 18 - bob, 14, 11, false, true); wordIcon(p.x - 4, ly + 20 - bob, true); }      // träna här: flest ord kvar att lära. Inga siffror på kartan, de står i rutan.
         }
       }
     }
@@ -688,6 +701,7 @@
   const ICON = { coin: iconURL(C.coin), star: iconURL(C.star), starOff: iconURL(C.starOff) };
   const icon = (k, cls) => `<img class="px ${cls || ''}" src="${ICON[k]}" alt="">`;
   function updateHud() {
+    if (window.parent && window.parent.GAME && window.parent.GAME.view) window.parent.GAME.view();
     const inW = view.mode === 'world', w = worlds[view.world];
     $('#back').hidden = !inW;
     $('#title b').textContent = inW ? w.name : D.continent.name;
@@ -739,9 +753,12 @@
     el.classList.add('on');
   }
   // i = nodindex i stigen. sj = index i världens sidostopp (då gäller inte i).
+  const MATS = ['#a9743f', '#8793a3', '#e4edf6', '#f2b632'];      // Wood, Iron, Steel, Gold (words.js TIERS)
   function openCard(i, sj) {
     const w = worlds[view.world], isSide = sj != null && sj >= 0, nd = isSide ? w.side[sj] : w.nodes[i], d = isSide ? 0 : state.done[w.id][i], ci = curNode(w), closed = !isSide && nd.type !== 'mini' ? w.closed || '' : '', locked = !!closed || (isSide ? !state.done[w.id][nd.after] : !d && i !== ci), el = $('#card');      // closed (data.js): världens stopp är stängda tills innehållet är färdigt
-    cardNode = isSide ? -1 : i; cardSide = isSide ? sj : -1;
+    { const f = isSide ? null : nodeInf(w, i); if (f && f.mile && !f.mile.ok && !d && window.parent.GAME.goal) { closeCard(); return window.parent.GAME.goal(view.world); } }      // låst milstolpe
+    if (!isSide && nd.type === 'boss' && !d && window.parent && window.parent.GAME && window.parent.GAME.goal && (worldInf(w) || {}).gate && !worldInf(w).gate.open) { closeCard(); return window.parent.GAME.goal(view.world); }      // bossen sover: sidan med mätaren och banorna (goal.js)
+    cardShown(true); cardNode = isSide ? -1 : i; cardSide = isSide ? sj : -1;
     el.querySelector('.reward').previousElementSibling.textContent = nd.type === 'shop' ? 'Today' : 'Reward';
     if (nd.type === 'shop' && isSide) return shopCard(w, nd, locked, ((worldInf(w) || {}).side || [])[sj]);
     if (nd.type === 'mini') return miniCard(w, nd, locked, isSide ? ((worldInf(w) || {}).side || [])[sj] : nodeInf(w, i));
@@ -759,15 +776,14 @@
     el.querySelector('.reward').innerHTML = !inf ? (nd.gold ? coin(nd.gold) : 'None')
       : nd.type === 'chest' ? coin(inf.gold)
       : inf.bonus ? coin(inf.bonus) + ' the first time' : inf.f < 1 ? 'Small (' + Math.round(inf.f * 100) + '%)' : 'Gold and XP';
-    el.querySelector('.stars').innerHTML = isStar(nd) ? [0, 1, 2].map((s) => icon(s < d ? 'star' : 'starOff')).join('') : 'No stars here';
+    el.querySelector('.stars').innerHTML = isStar(nd) ? [0, 1, 2].map((s) => icon(s < (d && !isSide ? starsAt(w, i) : d) ? 'star' : 'starOff')).join('') : 'No stars here';
     const notes = [];
     if (locked) notes.push(closed || 'Locked. Finish the levels before this one.');
     else if (shut && !(gate.reqs && gate.reqs.length > 1)) notes.push(gate.text, ...(gate.quest ? [] : ['Make more words ' + gate.tier + ' to wake the boss.']));
     else if (shut) notes.push('The boss sleeps. To wake it:');
     else {
       if (inf && inf.f < 1) notes.push('Too easy now: small reward.');
-      if (d && inf && inf.left > 0) { notes.push((inf.n != null ? (inf.n - inf.left) + ' of ' + inf.n + ' words here are strong.' : inf.left + ' words here are not strong yet.') + (wi && wi.best === i ? ' Best place to practise now!' : ' Play again to make them stronger.'));
-        if (inf.weak && inf.weak.length) notes.push('Not strong yet: ' + inf.weak.join(', ') + (inf.left > inf.weak.length ? ' ...' : '')); }
+      if (d && inf && inf.mats) { notes.push(inf.next); if (inf.left > 0 && wi && wi.best === i) notes.push('Best place to practise now!'); }
       else if (d && !(inf && inf.f < 1)) notes.push(isStar(nd) && inf && inf.left === 0 ? 'Done. All words here are learned!' : 'Done. Play again for more stars and gold.');
       if (d && inf && inf.lowName) {        // nästa mål efter tre stjärnor: alla ord Gold, då får stoppet en medalj
         if (inf.medal) notes.push(inf.low >= 3 ? 'Gold medal! Every word here is Gold.' : 'Gold medal! (Some words need practice again: ' + inf.toGold.join(', ') + '.)');
@@ -776,6 +792,7 @@
       if (!d) notes.push(nd.type === 'boss' ? (gate ? gate.text + ' ' : '') + 'Beat the boss to open the next world.' : 'You are here.');
     }
     const note = el.querySelector('.note'); note.textContent = ''; notes.forEach((tx) => { const ln = document.createElement('div'); ln.textContent = tx; note.appendChild(ln); });
+    if (d && inf && inf.mats && !locked) { const b = document.createElement('div'); b.className = 'mats'; b.innerHTML = inf.mats.map((x, m) => (x ? `<i style="flex:${x};background:${MATS[m]}">${x}${x / inf.n < 0.2 ? '' : ' ' + ['Wood', 'Iron', 'Steel', 'Gold'][m]}</i>` : '')).reverse().join(''); note.prepend(b); }
     if (gate && !d && !locked && gate.reqs && gate.reqs.length > 1) {      // bossens krav, ett per rad med nivåns färg (v32)
       const box = document.createElement('div'); box.className = 'reqs';
       for (const r of gate.reqs) { const ok = r.ok, ln = document.createElement('div'); ln.className = 'req' + (ok ? ' ok' : '');
@@ -790,7 +807,8 @@
     play.disabled = locked; play.textContent = locked ? 'Locked' : nd.type === 'chest' ? 'Open' : d ? 'Play again' : 'Play';
     el.classList.add('on');
   }
-  function closeCard() { $('#card').classList.remove('on'); cardNode = -1; cardSide = -1; }
+  const cardShown = (on) => { if (window.parent && window.parent.GAME && window.parent.GAME.card) window.parent.GAME.card(on); };      // skalets mätare viker undan för rutan
+  function closeCard() { cardShown(false); $('#card').classList.remove('on'); cardNode = -1; cardSide = -1; }
   let demoCount = 0;
   function completeCurrent(stars) {
     if (busy || view.mode !== 'world') return;

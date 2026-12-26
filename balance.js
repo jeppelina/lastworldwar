@@ -23,7 +23,7 @@
 //   v2  2026-11-12  Första versionen av filen. Balans2 (rek per bana, tio procent per nivå, avtrappning a, banbonus bara
 //                   första gången, kistor ur formel, vapen i butiken) plus balans3 "rec": xp mest från ord (K.learn),
 //                   bossen 2,6 liv och 1,15 skada, ordmätare på bossen 50 procent Steel, försprång 4 poäng, ung-läge.
-//                   Mätaren längs vägen (K.gate.node) är INTE påslagen. Första mötet med ett ord har fyra kort
+//                   Mätaren längs vägen (K.gate.node) var INTE påslagen då (milstolpar från v43). Första mötet med ett ord har fyra kort
 //                   (K.firstOptions), annars ger en gissning försprånget varannan gång.
 //                   Simulering: sim/out/learn-R.txt (raderna "spelet" = den här filen, "rekommenderat" = balans3 som simulerat).
 //   v3  2026-11-12  Minispel på kartan (K.mini): lite guld första gången en minispelsnod spelas klart, några mynt en gång
@@ -221,7 +221,12 @@
 //   v42  2026-12-26  Ord utan bild (go, come, today ...) gav alltid en_to_sv, alltså skrivna svenska val, oavsett K.readShare. Mätningen av
 //                    v40 och v41 räknade inte den typen som läsning. Nytt vred K.bareShare 0,1. Mätt från barnens riktiga ordböcker i
 //                    värld 3, se docs/research/speldata-2026-12-26.md. Vägen till bossen blir inte längre.
-export const version = 42;
+//   v43  2026-12-26  Yngre läget: bossens krav höjt, bossShare 0,35 -> 0,5 och bossMax 14 -> 25 (förälderns önskemål, Teddys krav var för lågt).
+//                    Bossen i Sentence Volcano kräver dessutom 32 Steel-ord ur Frost Mountains i yngre läget (K.gate.boss.also[4]).
+//                    Bossar som redan är slagna påverkas inte. Milstolpar (K.gate.node): bana 4 och 7 i varje värld från värld 2 kräver en stjärna på varje bana före.
+//                    Stjärnorna betyder nu samma sak överallt: 1 = hälften av orden Iron, 2 = hälften Steel, 3 = nio av tio Steel.
+//                    Målet visas tydligt i goal.js (mätare på kartan, sida med banorna).
+export const version = 43;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -349,13 +354,14 @@ export const K = {
   learn: { share: [0, 0.01, 0.025, 0.035, 0.045, 0.05, 0.05, 0.05], mult: 1, kill: 0.2,
     gold: [0, 1, 2, 3, 5, 6, 8, 10] },   // v32: Iron 2 -> 1, Steel 4 -> 2, Gold 8 -> 3 (Gold går nu fort att nå i gymmet). v34: Emerald 12 -> 5, Crystal 16 -> 6, Star 20 -> 8, Neutron Star 25 -> 10   // guld per ordnivå, räknat i fiendeguld på hjältens nivå (Iron 2, Steel 4 ...). 0 = inget guld för ord.
   // Ordmätare. boss: bossen går att utmana när `share` av världens ord har nått nivå `tier` (2 = Steel).
-  // node: mätaren längs vägen (en ny bana öppnas när share av de tidigare banornas ord är Iron). INTE BYGGD i spelet:
-  // föräldern har inte bett om den och ett lås på vanliga banor kan stänga in ett barn. `on` läses bara av simulatorn.
+  // node (v43): milstolpar. Banorna med ordningsnummer i `at` (bara ordbanor räknas) öppnar när varje ordbana före i världen har
+  // sin första stjärna: minst `share` av banans ord är på nivå `tier` (1 = Iron). from = första världsindex som har milstolpar.
+  // En klarad bana låses aldrig igen, och föräldern kan öppna allt i en värld (samma knapp som för bossen).
   // also (v32): per världsindex, krav på ord i tidigare världar (världsindex 0 = värld 1, tier 3 = Gold, n ord).
   // Uppdragen (v39, quests.js): i världen med index world krävs de tre uppdragen för bossen, i stället för ordmätaren. waves = striderna
   // i ett uppdrag. Fienderna kommer från den gamla världen men är lika starka som banan i Sentence Volcano som uppdraget hör till.
   quest: { on: true, world: 4, waves: [1, 2, 2] },
-  gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10, young: 6 }] } }, node: { on: false, share: 0.6, tier: 1 } },
+  gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10, young: 6 }], 4: [{ world: 3, tier: 2, n: 0, young: 32 }] } }, node: { on: true, share: 0.5, tier: 1, at: [4, 7], from: 1 } },
   gym: { questions: 18, daily: 5, focus: 6, focusAsk: 3, other: 6 },   // focus (v32): så många ord som kan stiga tränas upp till focusAsk gånger per pass; var other:e fråga är ett annat ord eller en mening   // ordgymmet: frågor per pass, och dagsbonus (fiendeguld på hjältens nivå) för första passet varje dag
   knownStart: 0,       // försprånget är borttaget (v13). Var 2,5 poäng för rätt svar vid första mötet. Gamla svar i loggen har sitt försprång sparat och spelas upp som förut.
   firstOptions: 4,     // antal kort vid en riskfri första fråga. Används bara när K.meet.on är false (annars möts nya ord som kort).
@@ -430,7 +436,7 @@ export const K = {
   happen: { ambient: { first: 20, pause: [45, 90], dur: [7, 11] }, chestDays: 3, chestLevels: 3, statueDays: 1, bloomEvery: 10, bloomMax: 8 },
   // Ung-läge (bocken "Yngre barn" per barn på föräldraskärmen). bossStones: antal ordstenar i en bossfight.
   listen: { on: true, gold: 0.2, perDay: 3 },   // Listen to the story efter striden (listen-story.js): guld per rätt lucka på första försöket, i andelar av en fiendes guld (v31)
-  young: { thin: 0.5, bossShare: 0.35, bossMax: 14, learnMult: 1.25, bossStones: 6 },   // learnMult 3 till 1.25 i v29
+  young: { thin: 0.5, bossShare: 0.5, bossMax: 25, learnMult: 1.25, bossStones: 6 },   // learnMult 3 till 1.25 i v29
   // Skillträdet (game/skills.js): sparks låser upp steg som ändrar hur hjälten ser ut. Antalet sparks sparas aldrig, det
   // räknas fram ur nivån, klarade världsbossar och boken, minus de steg som är upplåsta. Talen får bara ändras åt det
   // generösa hållet: blir en spark dyrare kan ett barn ha fler upplåsta steg än sparks, och då faller de senast

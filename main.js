@@ -3,7 +3,7 @@ import { G, ramp } from './pixel.js';
 import { Sharp } from './sharp.js';
 import { W, H, drawHero, drawIcon, HAIR_STYLES, drawPet } from './hero.js';
 import { ITEMS, BY_ID, SLOTS, RARITY, MATS, worldShop, shopRange, isLucky, heroStats, xpToLevel, levelKeepGrant, BUILDS, setCounts, kindSpan } from './catalog.js';
-import { Battle, loadArt } from './battle.js';
+import { Battle, loadArt, roster } from './battle.js';
 import { Quiz } from './quiz.js';
 import { showTitle, playIntro, drawPage } from './intro.js';
 import { pic, preloadPics } from './pics.js';
@@ -18,6 +18,7 @@ import { MINI, miniFor } from './minigames/index.js';
 import { usable, esc } from './minigames/shared.js';
 import { makeBoss, bossFiles, showFor } from './boss/index.js';
 import * as QS from './quests.js';
+import * as GOAL from './goal.js';
 import * as SK from './skills.js';
 import * as SFX from './skillfx.js';
 import { nodeIcon, crestIcon } from './skill-icons.js';
@@ -221,14 +222,18 @@ window.GAME = {
     if (node.type === 'mini') return openMini(k, node.slot != null ? node.slot : i, node);      // i = nodindex, eller sidostoppets id
     if (node.type === 'chest') { if (done) return toast('The chest is empty.'); const gold = R.chestGold(R.nodeInfo(w.id, i).rec); rec('stage', { world: w.id, node: i, kind: 'chest', win: true, stars: 1, gold, xp: 0, bv: BV }); toast(`You found ${gold} gold!`); MAP.finish(k, i, 1); return afterMapChange(); }
     // Bossens ordmätare: bossen går att utmana först när tillräckligt många av världens ord är inlärda (eller föräldern har öppnat den).
-    if (node.type === 'boss' && !done) { const g = bossGate(k); if (g && !g.open) { toast(meterText(g)); if (g.quest) return openQuest(); return goPractice(k, g.mainOk ? -1 : g.best); } }
+    if (!done && node.type === 'level') { const m = milestone(k); if (m && m.i === i && !m.ok) return openGoal(k); }      // låst milstolpe: sidan visar vilka banor som saknar stjärna
+    if (node.type === 'boss' && !done) { const g = bossGate(k); if (g && !g.open) { return openGoal(k); } }
     startBattle(k, i, node, w);
   },
   // Kartans knapp "Practice words": till banan där flest ord kan växa.
+  view() { goalBar(); },
+  card(on) { $('goal-bar').classList.toggle('under', on); },
+  goal(k) { openGoal(k); },
   practice(k) { const g = bossGate(k); if (g && g.quest && !g.open && questNow()) return openQuest(); if (g && !g.open && g.mainOk && g.gym >= 0) return startGym(g.gym);      // bara ord från en tidigare värld fattas: den världens ordgym
     const t = practiceTarget(k); if (t) goPractice(t[0], t[1]); },
 };
-function afterMapChange() { P.done = JSON.parse(JSON.stringify(MAP.state.done)); passMinis(); questChip(); { const got = checkMedals(); if (got.length) toast(got.map((m) => '🏅 ' + (m.world ? 'World medal: ' : 'Gold medal: ') + m.name).join('  ')); } MAP.state.gold = P.gold; pushMapInfo(); MAP.updateHud(); save(); renderBar(); }
+function afterMapChange() { P.done = JSON.parse(JSON.stringify(MAP.state.done)); passMinis(); questChip(); { const got = checkMedals(); if (got.length) toast(got.map((m) => '🏅 ' + (m.world ? 'World medal: ' : 'Gold medal: ') + m.name).join('  ')); } MAP.state.gold = P.gold; pushMapInfo(); MAP.updateHud(); goalOnce(); save(); renderBar(); }
 // Barnets egen gubbe i sin utrustning som markör på kartan (halv storlek).
 function mapHero() {
   if (!MAP || !MAP.setHero || !P) return;
@@ -251,7 +256,7 @@ function passMinis() {
   }
   if (any) adopt(P);
 }
-function syncMap(jump) { passMinis(); mapHero(); MAP.load(starDone(), P.gold); pushMapInfo(); pushStory(); if (jump) { const cw = MAP.curWorld(); MAP.setView('world', cw < 0 ? MAP.worlds.length - 1 : cw, true); } }
+function syncMap(jump) { $('goal').hidden = true; passMinis(); mapHero(); MAP.load(starDone(), P.gold); pushMapInfo(); pushStory(); if (jump) { const cw = MAP.curWorld(); MAP.setView('world', cw < 0 ? MAP.worlds.length - 1 : cw, true); } }
 function enterMap(jump) {
   show('map'); renderBar(); questChip();
   if (!$('map-frame').src) $('map-frame').src = 'map/index.html?v=6'; else if (MAP) syncMap(jump);
@@ -310,23 +315,53 @@ function checkMedals(p = P) {
   return got;
 }
 const unlearned = (k, i, p = P) => nodeWords(k, i, p).filter((it) => tierOf((p.words || {})[it.id]) < STEEL).length;
-// Stjärnor på kartan: hur väl banans ord sitter. 1 = klarad, 2 = minst hälften av orden på Steel, 3 = minst nio av tio.
-// Banor utan ord (värld 4 till 6, bossar) behåller stridens stjärnor.
-const wordStars = (k, i, fallback, p = P) => { const n = nodeWords(k, i, p).length; if (!n) return fallback; const s = n - unlearned(k, i, p); return s >= 0.9 * n ? 3 : s >= 0.5 * n ? 2 : 1; };
+// Stjärnor (v43): samma sak på kartan, i rutan, på resultatet och i kraven. 0 = klarad men orden sitter inte än, 1 = hälften av
+// orden Iron (det milstolparna kräver), 2 = hälften Steel (det bossen kräver av världen), 3 = nio av tio Steel. null = banan har inga ord.
+const stopMats = (k, i, p = P) => { const m = [0, 0, 0, 0]; for (const it of nodeWords(k, i, p)) m[Math.max(0, Math.min(3, tierOf((p.words || {})[it.id])))]++; return m; };      // antal ord på Wood (och omötta), Iron, Steel, Gold eller mer
+const STAR = [[1, 0.5], [STEEL, 0.5], [STEEL, 0.9]];
+function stopStars(k, i, p = P) { const m = stopMats(k, i, p), n = m.reduce((a, b) => a + b, 0); if (!n) return null; let s = 0; for (const [tier, share] of STAR) { if (m.slice(tier).reduce((a, b) => a + b, 0) < Math.ceil(share * n - 1e-9)) break; s++; } return s; }
+// Vad som fattas till nästa stjärna: { more, tier }, eller null när alla tre är tagna.
+function nextStar(k, i, p = P) { const s = stopStars(k, i, p); if (s == null || s > 2) return null; const m = stopMats(k, i, p), n = m.reduce((a, b) => a + b, 0), [tier, share] = STAR[s]; return { more: Math.ceil(share * n - 1e-9) - m.slice(tier).reduce((a, b) => a + b, 0), tier: TIERS[tier].name }; }
+const nextStarText = (x) => (x ? `${x.more} more ${x.tier} ${x.more === 1 ? 'word' : 'words'} for the next star.` : 'All three stars!');
+// Värdet i kartans done-lista: måste vara minst 1 för en klarad bana (0 = inte klarad). Kartan ritar inf.stars.
+const wordStars = (k, i, fallback, p = P) => { const s = stopStars(k, i, p); return s == null ? fallback : Math.max(1, s); };
+// Nästa milstolpe i världen (K.gate.node): banan som är låst tills varje ordbana före den har en stjärna. null = ingen kvar.
+function milestone(k, p = P) {
+  const G = K.gate && K.gate.node, w = MAP && MAP.worlds[k]; if (!G || !G.on || k < G.from || !w || !CONTENT[k] || (p.open && p.open[R.WORLD_IDS[k]])) return null;
+  const lv = w.nodes.map((nd, i) => i).filter((i) => w.nodes[i].type === 'level');
+  for (const no of G.at) {
+    const i = lv[no - 1]; if (i == null || isDone(k, i, p)) continue;
+    const before = lv.slice(0, no - 1).filter((j) => nodeWords(k, j, p).length), missing = before.filter((j) => stopStars(k, j, p) < 1);
+    return { i, no, name: w.nodes[i].name, need: before.length, have: before.length - missing.length, ok: !missing.length, missing, now: w.nodes.findIndex((nd, j) => !isDone(k, j, p)) === i };
+  }
+  return null;
+}
 function starDone() { const out = {}; MAP.worlds.forEach((w, k) => { const arr = (P.done || {})[w.id]; if (arr) out[w.id] = arr.map((v, i) => (v && w.nodes[i] && w.nodes[i].type === 'level' ? wordStars(k, i, v) : v)); }); for (const key of Object.keys(P.done || {})) if (!(key in out)) out[key] = P.done[key]; return out; }
 const isDone = (k, i, p = P) => !!((p.done || {})[R.WORLD_IDS[k]] || [])[i];
 // Den klarade banan i världen med flest ord som inte är inlärda (under Steel). -1 om ingen finns.
 // En bana är klar för i dag när alla dess svaga ord redan frågats minst K.pick.ringDone gånger i dag (balans v27):
 // fler varv samma dag ger då lite, så ringen pekar vidare i stället för på samma bana om och om igen.
 const doneToday = (k, i, p = P) => { const n = K.pick && K.pick.ringDone, d = dayNum(); if (!n) return false; const weak = nodeWords(k, i, p).filter((it) => tierOf((p.words || {})[it.id]) < STEEL); return weak.length > 0 && weak.every((it) => { const r = (p.words || {})[it.id]; return r && r.qday === d && r.qn >= n; }); };
-function practiceNode(k, p = P) { const c = contentFor(k, p); let best = -1, bn = 0; if (c) c.nodes.forEach((nd, i) => { if (nd.type !== 'level' || !isDone(k, i, p) || doneToday(k, i, p)) return; const u = unlearned(k, i, p); if (u > bn) { bn = u; best = i; } }); return best; }
+function practiceNode(k, p = P) { const ms = milestone(k, p); if (ms && ms.now && !ms.ok) return ms.missing[0];      // står barnet vid en låst milstolpe: banan som saknar stjärna
+  const c = contentFor(k, p); let best = -1, bn = 0; if (c) c.nodes.forEach((nd, i) => { if (nd.type !== 'level' || !isDone(k, i, p) || doneToday(k, i, p)) return; const u = unlearned(k, i, p); if (u > bn) { bn = u; best = i; } }); return best; }
 // Samma sak, men letar bakåt i tidigare världar om den här inte har någon. Returnerar [värld, nod] eller null.
 function practiceTarget(k, p = P) { for (let j = k; j >= 0; j--) { const i = practiceNode(j, p); if (i >= 0) return [j, i]; } return null; }
 // Bossens ordmätare för värld k. null = världen har ingen mätare (ingen innehållsfil, eller mätaren är avstängd i balance.js).
+// Krav på ord från tidigare världar (K.gate.boss.also). young: antalet för yngre läget. 0 = inget krav.
+function alsoReqs(k, p) {
+  const G = K.gate && K.gate.boss, out = [];
+  for (const a of ((G && G.also) || {})[k] || []) {
+    const ca = contentFor(a.world, p), want = p.young && a.young != null ? a.young : a.n; if (!ca || !want) continue;
+    const ia = ca.items.filter((it) => counts(it, p)), na = Math.min(ia.length, want), ha = countAt(p.words || {}, ia, a.tier);
+    out.push({ world: a.world + 1, tierI: a.tier, tier: TIERS[a.tier].name, color: TIERS[a.tier].color, have: ha, need: na, ok: ha >= na, gymWorld: a.world });
+  }
+  return out;
+}
 function bossGate(k, p = P) {
   if (K.quest && K.quest.on && k === K.quest.world && CONTENT[k]) {      // Sentence Volcano: uppdragen i stället för ordmätaren
     const have = QS.questsDone(p.quests), n = QS.QUESTS.length, ok = have >= n, forced = !!(p.open && p.open[R.WORLD_IDS[k]]);
-    return { quest: true, n, have, need: n, left: n - have, tier: '', forced, best: -1, mainOk: ok, gym: -1, open: ok || forced, reqs: [{ world: k + 1, tier: 'quests', color: '#ffd84a', have, need: n, ok, main: true }] };
+    const also = alsoReqs(k, p), miss = also.find((r) => !r.ok);
+    return { quest: true, n, have, need: n, left: n - have, tier: '', forced, best: -1, mainOk: ok, gym: miss ? miss.gymWorld : -1, open: forced || (ok && !miss), reqs: [{ world: k + 1, tier: 'quests', color: '#ffd84a', have, need: n, ok, main: true }, ...also] };
   }
   const G = K.gate && K.gate.boss, c = contentFor(k, p); if (!G || !c) return null;
   const items = c.items.filter((it) => counts(it, p)), n = items.length, have = countAt(p.words || {}, items, G.tier);
@@ -334,21 +369,46 @@ function bossGate(k, p = P) {
   // Finns ingen bana att öva på hålls bossen öppen: mätaren får aldrig stänga in ett barn.
   // Krav på ord från tidigare världar (K.gate.boss.also, v32), till exempel tio ord från värld 1 på Gold. De övas i den världens
   // ordgym, som alltid finns, så de håller bossen stängd även när det inte finns någon bana att öva på här.
-  const reqs = [{ world: k + 1, tierI: G.tier, tier: TIERS[G.tier].name, color: TIERS[G.tier].color, have, need, ok: have >= need || best < 0, main: true }];
-  for (const a of (G.also || {})[k] || []) {
-    const ca = contentFor(a.world, p); if (!ca) continue;
-    const ia = ca.items.filter((it) => counts(it, p)), na = Math.min(ia.length, p.young && a.young != null ? a.young : a.n), ha = countAt(p.words || {}, ia, a.tier);
-    reqs.push({ world: a.world + 1, tierI: a.tier, tier: TIERS[a.tier].name, color: TIERS[a.tier].color, have: ha, need: na, ok: ha >= na, gymWorld: a.world });
-  }
+  const reqs = [{ world: k + 1, tierI: G.tier, tier: TIERS[G.tier].name, color: TIERS[G.tier].color, have, need, ok: have >= need || best < 0, main: true }, ...alsoReqs(k, p)];
   const miss = reqs.find((r) => !r.ok && !r.main);
   return { n, have, need, left: Math.max(0, need - have), tier: TIERS[G.tier].name, forced, best, reqs, mainOk: reqs[0].ok, gym: miss ? miss.gymWorld : -1, open: forced || reqs.every((r) => r.ok) };
 }
 // Kraven i ord, ett per rad: "World 1 Gold words: 4 of 10".
 const reqLine = (r) => `World ${r.world} ${r.tier} words: ${Math.min(r.have, r.need)} of ${r.need}` + (r.ok ? ' ✔' : '');
 const withText = (g) => (g ? { ...g, text: meterText(g) } : null);
-const meterText = (g) => (g.quest ? (g.open ? 'The boss is open!' : `Find the lost things first: ${g.have} of ${g.n}.`) : g.reqs && g.reqs.length > 1 ? (g.open ? 'The boss is open! ' : 'To wake the boss: ') + g.reqs.map(reqLine).join('. ') + '.'
-  : `${g.have} of ${g.n} words are ${g.tier} or better. ` + (g.left > 0 ? `${g.left} to go.` : 'The boss is open!'));
+const meterText = (g) => (g.quest ? (g.open ? 'The boss is awake!' : !g.mainOk ? `Find the lost things first: ${g.have} of ${g.n}.` : g.reqs.filter((r) => !r.main).map(reqLine).join('. ') + '.') : g.reqs && g.reqs.length > 1 ? (g.open ? 'The boss is awake! ' : 'To wake the boss: ') + g.reqs.map(reqLine).join('. ') + '.'
+  : g.left > 0 ? `${g.have} of ${g.need} Steel words. Make ${g.left} more to wake the boss.` : 'The boss is awake!');
 const meterHTML = (g) => `<div class="meter"><i style="width:${Math.min(100, Math.round(100 * g.have / Math.max(1, g.need)))}%"></i></div>`;
+// ---------- Målet (goal.js): starka ord väcker bossen. Mätaren på kartan, sidan bakom den, resultatet och boken läser samma sak. ----------
+function goalOf(k, p = P) {
+  const w = MAP && MAP.worlds[k], bi = w ? w.nodes.findIndex((nd) => nd.type === 'boss') : -1; if (bi < 0 || isDone(k, bi, p)) return null;
+  const g = bossGate(k, p); if (!g) return null;
+  const foe = roster().find((e) => e.world === k && e.tier === 'boss');
+  const ms = milestone(k, p), reqs = (ms && !ms.ok ? [{ kind: 'star', world: k, no: ms.no, node: ms.i, have: ms.have, need: ms.need, ok: false }] : []).concat((g.reqs || []).map((r) => ({ kind: r.main && g.quest ? 'quest' : r.tierI === STEEL ? 'strong' : 'gold', world: r.world - 1, have: r.have, need: r.need, ok: r.ok })));
+  // Banorna som visas: i den värld där det första ouppfyllda ordkravet finns, annars världen själv.
+  const wk = (ms && !ms.ok ? { world: k } : reqs.find((r) => !r.ok && r.kind !== 'quest') || { world: k }).world, ww = MAP.worlds[wk], book = p.words || {}, best = practiceNode(wk, p), miss = wk === k && ms && !ms.ok ? ms.missing : [], done = (p.done || {})[ww.id] || [], cur = ww.nodes.findIndex((nd, i) => !done[i]);
+  let no = 0;
+  const stops = ww.nodes.map((nd, i) => { if (nd.type !== 'level') return null; no++;
+    const words = nodeWords(wk, i, p).map((it) => { const r = book[it.id], s = !!r && tierOf(r) >= STEEL; return { it, met: !!r, strong: s, tier: r ? Math.max(0, Math.min(3, tierOf(r))) : 0 }; });
+    return { i, no, name: nd.name, done: !!done[i], locked: !done[i] && (i !== cur || !!(wk === k && ms && ms.now && !ms.ok && ms.i === i)), stars: stopStars(wk, i, p) || 0, mats: stopMats(wk, i, p), next: nextStarText(nextStar(wk, i, p)), miss: miss.includes(i) && !!done[i], best: i === best, strong: words.filter((x) => x.strong).length, n: words.length, words }; }).filter(Boolean);
+  return { k, mile: ms, bossNode: bi, name: foe ? foe.name : w.nodes[bi].name, foe: foe ? foe.id : '', open: g.open, forced: g.forced, reqs, world: wk, worldName: ww.name, stops, quest: !!(g.quest && questNow()) };
+}
+function openGoal(k) {
+  const g = P && goalOf(k); if (!g) return; if (MAP) MAP.closeCard(); if (screen !== 'map') enterMap(false);
+  GOAL.openGoal($('goal'), g, { play, sv: heardFew('goal'), onStop: (wk, i) => goPractice(wk, i), onGym: (wk) => startGym(wk), onQuest: openQuest, onBoss: () => goPractice(k, g.bossNode) });
+}
+// Mätaren överst på kartan följer världen som visas. Kartan ropar på GAME.view när vyn byts.
+function goalBar() { const g = P && MAP && MAP.view.mode === 'world' ? goalOf(MAP.view.world) : null; GOAL.bar($('goal-bar'), g, () => openGoal(g.k)); }
+// Första gången barnet står vid en låst milstolpe eller en sovande boss öppnas sidan av sig själv, en gång per lås och barn.
+function goalOnce() {
+  const k = curWorldIdx(), g = goalOf(k); if (!g) return; const gate = g.mile && g.mile.now && !g.mile.ok;
+  if (!gate && (g.open || MAP.curNode(MAP.worlds[k]) !== g.bossNode)) return;
+  const key = gate ? k + ':' + g.mile.i : k; P.goalTold = P.goalTold || {}; if (P.goalTold[key]) return;
+  setTimeout(() => { if (screen !== 'map' || storyOn || !$('goal').hidden || !$('quest').hidden || !$('result').hidden) return; P.goalTold[key] = 1; save(); openGoal(k); play(gate ? 'audio/goal-gate.mp3' : 'audio/goal-how.mp3'); }, 2200);
+}
+// Kravet som en omgång i värld wk arbetar på (annars det första ouppfyllda), och dess läge just nu.
+const goalReq = (g, wk) => g.reqs.find((r) => r.kind === 'star' && r.world === wk) || g.reqs.find((r) => r.world === wk && !['quest', 'star'].includes(r.kind)) || GOAL.mainReq(g);
+const goalNow = (k, wk) => { const g = goalOf(k); return g ? goalReq(g, wk) : null; };
 // Världen barnet står i: den första som inte är helt klarad.
 function curWorldIdx(p = P) { const k = R.WORLD_IDS.findIndex((id, j) => { const d = (p.done || {})[id] || []; return !R.nodeCount(j) || d.length < R.nodeCount(j) || d.slice(0, R.nodeCount(j)).some((x) => !x); }); return k < 0 ? R.WORLD_IDS.length - 1 : k; }
 // Det kartan behöver veta för att rita nivåer, belöning och ord kvar. Kartan har inga egna regler.
@@ -356,7 +416,7 @@ function pushMapInfo() {
   if (!MAP || !MAP.setInfo || !P) return;
   const worlds = {};
   MAP.worlds.forEach((w, k) => {
-    const hasC = !!CONTENT[k], done = P.done[w.id] || [], bossI = w.nodes.findIndex((nd) => nd.type === 'boss');
+    const ms = milestone(k), hasC = !!CONTENT[k], done = P.done[w.id] || [], bossI = w.nodes.findIndex((nd) => nd.type === 'boss');
     worlds[w.id] = {
       ...(() => { const r = hasC ? ringChoice(k) : { node: -1, gym: -1 }; return { best: r.node, gymRing: r.gym }; })(),
       gate: bossI >= 0 && !done[bossI] ? withText(bossGate(k)) : null,
@@ -368,10 +428,11 @@ function pushMapInfo() {
         if (nd.type === 'mini') return miniInfo(w, nd, i);
         return { rec: info.rec, f: R.rewardFactor(P.level, info.rec), bonus: done[i] ? 0 : R.levelBonus({ type: nd.type, rec: info.rec }, true, true), left: hasC && nd.type === 'level' ? unlearned(k, i) : null, n: hasC && nd.type === 'level' ? nodeWords(k, i).length : null,
           weak: hasC && nd.type === 'level' ? nodeWords(k, i).filter((it) => tierOf((P.words || {})[it.id]) < STEEL).slice(0, 8).map((it) => it.en) : null,
-          ...(hasC && nd.type === 'level' ? stopLevel(k, i) : {}), medal: !!(P.medals || {})[`medal:${w.id}:${i}`] };
+          ...(hasC && nd.type === 'level' && nodeWords(k, i).length ? { ...stopLevel(k, i), stars: stopStars(k, i), mats: stopMats(k, i), next: nextStarText(nextStar(k, i)) } : {}), mile: ms && ms.i === i ? { have: ms.have, need: ms.need, ok: ms.ok } : null, medal: !!(P.medals || {})[`medal:${w.id}:${i}`] };
       }),
     };
   });
+  setTimeout(goalBar, 0);
   MAP.setInfo({ level: P.level, free: (K.falloff && K.falloff.free) || 0, worlds });
 }
 // Det kartan visar i rutan för ett minispel: spelets namn och en rad om vad man gör, guldet, och om dagens guld är hämtat.
@@ -433,6 +494,7 @@ $('mini-back').onclick = () => leaveMini();
 
 // ---------- Strid ----------
 function wordsFor(k, i) { const n = words.length, off = (k * 6 + Math.floor(i / 3) * 3) % n; return Array.from({ length: 12 }, (_, j) => words[(off + j) % n]); }
+let goal0 = null;                                            // målets läge när striden började (mätaren på resultatskärmen växer därifrån)
 let run = null;                                              // den pågående omgången: nivå och värden vid start, ord som blivit starkare
 function startBattle(k, i, node, w) {
   if (battle) { battle.destroy(); battle = null; }          // aldrig två strider samtidigt
@@ -442,6 +504,7 @@ function startBattle(k, i, node, w) {
   P.words = P.words || {};
   node = { ...node, ...R.nodeInfo(w.id, i) };                // banans rekommenderade nivå och lättnad (balance.js)
   if (node.quest) Object.assign(node, R.nodeInfo(K.quest.world, node.quest.after - 1), { waves: K.quest.waves });      // ett uppdrag: lika svårt som banan det hör till
+  goal0 = { k: curWorldIdx(), r: goalNow(curWorldIdx(), k) };
   run = { level: P.level, stats: heroStats(P), words: 0, wordXp: 0, sparks: P.sparks ? P.sparks.earned : 0 };
   const C = node.quest ? questContent(k, i, node.questWords) : contentFor(k);                                   // världar med innehållsfil har byggd pedagogik, övriga kör enkla frågor tills vidare
   const quiz = C ? new Quiz({ sfx, newCap: P.young ? K.newPerRunYoung : K.newPerRun, content: C, prior: Object.keys(CONTENT).filter((j) => +j < k).flatMap((j) => contentFor(+j).items).concat(questItems(k)), nodeIdx: i, book: P.words, day: dayNum(), reading: P.reading !== false, readShare: K.readShare, bareShare: K.bareShare, play, save,
@@ -583,7 +646,7 @@ function endBattle(r, k, i, node, w) {
   const newSparks = st.sparks != null && P.sparks ? Math.max(0, P.sparks.earned - st.sparks) : 0;      // nivå, slagen världsboss eller ord i boken gav en spark
   if (newSparks) P.sparkTold = P.sparks.earned;
   const el = $('result'); el.hidden = false; el.className = (r.win ? 'win' : 'lose') + (bs && r.win ? ' boss' : '');
-  const nW = node.type === 'level' && !node.quest ? nodeWords(k, i).length : 0, ws = nW ? wordStars(k, i, r.stars) : r.stars;      // stjärnorna visar ordens nivå på banan
+  const nW = node.type === 'level' && !node.quest ? nodeWords(k, i).length : 0, ws = nW ? stopStars(k, i) : r.stars;      // stjärnorna visar ordens nivå på banan
   el.querySelector('.stars').innerHTML = r.win ? [0, 1, 2].map((s) => (s < ws ? '★' : '<i>★</i>')).join('') : '';
   const target = r.win ? null : practiceTarget(k), canPractice = target && !(target[0] === k && target[1] === i), under = !r.win && P.level < node.rec, pushy = canPractice && (under || (LOSSES[w.id + ':' + i] || 0) >= 2);
   // Boss med ordstenar: stenraden, och vid förlust bossens replik, stenarna som står kvar och orden som är värda att öva.
@@ -591,7 +654,7 @@ function endBattle(r, k, i, node, w) {
   const bossTop = !bs ? '' : r.win ? `You helped ${node.name}.\n${stoneRow}` :
     `<span class="bquote">"${esc(bs.lose[0])}"<small>${esc(bs.lose[1])}</small></span>${stoneRow}You lit ${bs.lit} of ${bs.stones} stones.` + (bs.keep ? ` <b>${bs.keep} ${bs.keep === 1 ? 'stays' : 'stay'} lit</b> for next time.` : '') + '\n';
   const missed = bs && !r.win ? bs.missed || [] : [];
-  el.querySelector('.lines').innerHTML = (bs ? bossTop : found ? `<span class="qfound">${found.map((x) => `<span>${pic(x)}<b>${esc(x.en)}</b></span>`).join('')}</span>` : r.win ? `You won at ${node.name}.\n` + (nW ? `<b class="grow">${nW - unlearned(k, i)} of ${nW} words here are strong.</b>` + (ws < 3 ? ' Play again for more stars.' : '') + '\n' : '') : `You reached fight ${Math.min(r.kills + 1, r.fights)} of ${r.fights}.\n`) +
+  el.querySelector('.lines').innerHTML = (bs ? bossTop : found ? `<span class="qfound">${found.map((x) => `<span>${pic(x)}<b>${esc(x.en)}</b></span>`).join('')}</span>` : r.win ? `You won at ${node.name}.\n` + (nW ? `${GOAL.matBar(stopMats(k, i))}<b class="grow">${nextStarText(nextStar(k, i))}</b>\n` : '') : `You reached fight ${Math.min(r.kills + 1, r.fights)} of ${r.fights}.\n`) +
     `<b>+${fmt(rw.gold + (st.words ? st.wordGold || 0 : 0))} gold</b>   <b>+${fmt(rw.xp + (st.words ? st.wordXp || 0 : 0))} XP</b>` +      // en rad med summan (lugnare skärm, 2026-11-17)
     (st.words ? `\n<b class="grow">${st.words} ${st.words === 1 ? 'word' : 'words'} got stronger</b>` : '') +
     (rw.factor < 1 ? '\nToo easy now: small reward.' : '') +
@@ -602,6 +665,11 @@ function endBattle(r, k, i, node, w) {
     (under ? `\n<b class="warn">This level is Lv ${node.rec}. You are Lv ${P.level}.</b>` : '') +
     (missed.length ? `\nPractice these words:<span class="rmiss">${missed.map((it, j) => `<button data-i="${j}">${pic(it)}<span>${esc(it.en)}</span></button>`).join('')}</span>` : '') +
     (r.win ? '' : canPractice ? '\nMake your words stronger to level up.' : '\nYou keep your gold and XP.');
+  const gEl = el.querySelector('.rgoal'); gEl.innerHTML = '';      // målet växer inför ögonen: samma krav som före striden
+  if (goal0 && goal0.r && !bs && !found) {
+    const gg = goalOf(goal0.k), r0 = goal0.r, gr = !gg ? null : gg.reqs.find((x) => x.kind === r0.kind && x.world === r0.world && x.no === r0.no) || (r0.kind === 'star' ? { ...r0, have: r0.need, ok: true } : null);      // milstolpen är borta ur listan när den är uppfylld
+    if (gr && !r0.ok) { gEl.innerHTML = GOAL.growBar(gg, r0.have, gr); GOAL.runGrow(gEl); }
+  }
   el.querySelectorAll('.rmiss button').forEach((b) => (b.onclick = () => play(`audio/${missed[+b.dataset.i].audio}.mp3`)));
   el.querySelector('h2').textContent = r.win ? (bs ? bs.cheer[0] : found ? 'You found it!' : 'Good job!') : pushy ? 'Get stronger first!' : 'Try again!';      // bs: en hjälpt boss har sin egen rubrik
   el.querySelector('.sv').textContent = r.win ? (bs ? bs.cheer[1] : found ? '(Du hittade det!)' : sv('good-job', 'Bra jobbat!').trim()) : pushy ? '(Träna ord på en lättare bana först!)' : sv('try-again', 'Försök igen!').trim();
@@ -1079,8 +1147,8 @@ function renderBook() {
   $('book-count').textContent = `${all.length} ${all.length === 1 ? 'word' : 'words'}`;
   $('book-legend').innerHTML = TIERS.map((t, i) => { const n = all.filter((x) => tierOf(book[x.id]) === i).length; return `<span style="background:${t.color};color:${t.ink}" class="${n ? '' : 'none'}">${t.name}${n ? ' ' + n : ''}</span>`; }).join('');
   // Världens ordmätare överst: samma tal som bossen på kartan visar.
-  const mk = curWorldIdx(), mg = bossGate(mk), mEl = $('book-meter'); mEl.hidden = !mg;
-  if (mg) mEl.innerHTML = `<b>${CONTENT[mk].title || 'This world'}</b> <span>${!isDone(mk, R.nodeCount(mk) - 1) && mg.reqs && mg.reqs.length > 1 && !mg.forced ? meterText(mg) : !mg.quest && isDone(mk, R.nodeCount(mk) - 1) ? `${mg.have} of ${mg.n} words are ${mg.tier} or better.` : mg.forced && mg.left > 0 && !mg.quest ? `${mg.have} of ${mg.n} words are ${mg.tier} or better. The boss is open.` : meterText(mg)}</span>${meterHTML(mg)}`;
+  const mk = curWorldIdx(), mEl = $('book-meter');
+  const mGoal = goalOf(mk); mEl.hidden = !mGoal; if (mGoal) GOAL.bar(mEl, mGoal, () => openGoal(mk));      // samma mätare som på kartan, trycket öppnar sidan med banorna
   const pages = $('book-pages'); pages.innerHTML = '';
   if (!all.length) pages.innerHTML = '<div class="emptybag"><p><b>Your book is empty.</b><br>Every word you meet in battle lands here.</p></div>';
   const groups = new Map();
@@ -1215,6 +1283,7 @@ function namesForm() {
       const bought = buys.length ? `<details class="buys"><summary>Senaste köp (${buys.length})</summary>` + buys.map((e) => { const it = BY_ID[e.payload.item]; return `<div class="buy"><span>${it ? it.name : e.payload.item}, ${fmt(e.payload.price)} guld, ${when(e.ts)}</span><button type="button" class="btn alt" data-u="${i}:${e.payload.item}">Ångra köpet</button></div>`; }).join('') + '</details>' : '';
       return `<div class="kid"><input data-i="${i}" maxlength="12" value="${p.name.replace(/"/g, '')}" aria-label="Namn ${i + 1}"><label class="chk"><input type="checkbox" data-r="${i}" ${p.reading !== false ? 'checked' : ''}> Läser</label><label class="chk"><input type="checkbox" data-y="${i}" ${p.young ? 'checked' : ''}> Yngre barn</label>${gate}${powers}${bought}${story}</div>`;
     }).join('') + `</div><p class="dim">Utan "Läser" får barnet nästan bara bilduppgifter, och högst två val när något ska läsas.</p>
+    <p class="dim">Stjärnor: 1 = hälften av banans ord Iron, 2 = hälften Steel, 3 = nio av tio Steel. Bana ${K.gate.node.at.join(' och ')} i varje värld från värld ${K.gate.node.from + 1} öppnar när alla banor före har en stjärna. Knappen som öppnar bossen öppnar också de banorna.</p>
     <p class="dim">"Yngre barn": ${pct(K.young.thin)} procent av orden på varje bana, bossen öppnar när ${pct(K.young.bossShare)} procent av världens ord är Steel, dock högst ${K.young.bossMax} ord (annars ${pct(K.gate.boss.share)}), och varje ord som blir starkare ger ${K.young.learnMult} gånger så mycket xp.</p>
     <p class="dim">"Öppna bossen för hand" släpper barnet förbi ordmätaren i den värld det står i. Använd den om barnet har fastnat.</p>
     <p class="dim">Berättelsen: korta stunder där kejsaren visar sig, efter verkliga framsteg och med minst ${K.story.gap} vunna strider emellan. De ger och tar ingenting. Tryck på en stund för att spela upp den igen. "Nollställ berättelsen" gör att barnet får se dem på nytt, och det som stunderna har ändrat på kartan försvinner tills dess.</p>
@@ -1304,7 +1373,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
     const go = () => { S.seenIntro = true; save(); renderWho(); show('who'); };
     if (S.seenIntro) go(); else playIntro(root, { play, look: looks[0], onDone: go });
   } });
-  window.__game = { listenStory: (k, i) => maybeStory({ win: true, force: true }, k, i, MAP.worlds[k].nodes[i], MAP.worlds[k], () => console.log('story done')), S: () => S, P: () => P, art, battle: () => battle, map: () => MAP, gate: (k) => bossGate(k), practice: (k) => practiceTarget(k), openBook, mapInfo: pushMapInfo, startBattle: (k, i) => startBattle(k, i, MAP.worlds[k].nodes[i], MAP.worlds[k]), openShop, shopOpen: (k) => shopOpen(k), openGear, levelUp, mini: () => mini, openMini: (k, slot) => { const w = MAP.worlds[k], nd = typeof slot === 'number' ? w.nodes[slot] : w.side.find((x) => x.slot === slot); openMini(k, slot, nd); }, miniWords, pick: (n) => { P = S.profiles[n]; enterMap(true); }, tempo: (x) => (TEMPO = x), bossData: () => BOSSDATA,
+  window.__game = { listenStory: (k, i) => maybeStory({ win: true, force: true }, k, i, MAP.worlds[k].nodes[i], MAP.worlds[k], () => console.log('story done')), S: () => S, P: () => P, art, battle: () => battle, map: () => MAP, gate: (k) => bossGate(k), goal: (k) => goalOf(k), openGoal, practice: (k) => practiceTarget(k), openBook, mapInfo: pushMapInfo, startBattle: (k, i) => startBattle(k, i, MAP.worlds[k].nodes[i], MAP.worlds[k]), openShop, shopOpen: (k) => shopOpen(k), openGear, levelUp, mini: () => mini, openMini: (k, slot) => { const w = MAP.worlds[k], nd = typeof slot === 'number' ? w.nodes[slot] : w.side.find((x) => x.slot === slot); openMini(k, slot, nd); }, miniWords, pick: (n) => { P = S.profiles[n]; enterMap(true); }, tempo: (x) => (TEMPO = x), bossData: () => BOSSDATA,
     // banans boksida: sidan som är öppen (eller null), vredena i balance.js, och ljudkön (för provkörning)
     page: () => pageUp, K, hush, voice: () => ({ waiting, gen: vgen, playing: !!vcur }),
     // berättelsen: tabellen, barnets tillstånd, vad som står på tur, och krokar för att spela upp, frysa tiden (fix) och tvinga fram armén (army = sannolikhet)
