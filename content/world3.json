@@ -76,11 +76,19 @@
    "sv": "gå, åka",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "🚶",
    "say": "Go.",
    "audio": "go",
    "node": 1,
-   "foils": []
+   "foils": [],
+   "newPic": true,
+   "avoid": [
+    "come",
+    "walk",
+    "run",
+    "fly",
+    "car"
+   ]
   },
   {
    "id": "come",
@@ -88,12 +96,18 @@
    "sv": "komma",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "👋",
    "say": "Come.",
    "audio": "come",
    "node": 1,
    "foils": [
     "go"
+   ],
+   "newPic": true,
+   "avoid": [
+    "go",
+    "wave",
+    "walk"
    ]
   },
   {
@@ -182,13 +196,19 @@
    "sv": "höra",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "👂",
    "say": "Hear.",
    "audio": "hear",
    "node": 2,
    "foils": [],
    "accept": [
     "here"
+   ],
+   "newPic": true,
+   "avoid": [
+    "ear",
+    "listen_to_music",
+    "music"
    ]
   },
   {
@@ -347,7 +367,7 @@
    "sv": "läsa",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "📖",
    "say": "Read.",
    "audio": "read",
    "node": 4,
@@ -356,6 +376,12 @@
    ],
    "accept": [
     "reed"
+   ],
+   "newPic": true,
+   "avoid": [
+    "read_a_book",
+    "book",
+    "do_homework"
    ]
   },
   {
@@ -464,11 +490,17 @@
    "sv": "leka, spela",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "🛝",
    "say": "Play.",
    "audio": "play",
    "node": 6,
-   "foils": []
+   "foils": [],
+   "newPic": true,
+   "avoid": [
+    "play_football",
+    "ball",
+    "play_video_games"
+   ]
   },
   {
    "id": "listen_to_music",
@@ -538,12 +570,18 @@
    "sv": "ta",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "🤏",
    "say": "Take.",
    "audio": "take",
    "node": 7,
    "foils": [
     "give"
+   ],
+   "newPic": true,
+   "avoid": [
+    "give",
+    "have",
+    "box"
    ]
   },
   {
@@ -552,11 +590,17 @@
    "sv": "stänga",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "🚪",
    "say": "Close.",
    "audio": "close",
    "node": 7,
-   "foils": []
+   "foils": [],
+   "newPic": true,
+   "avoid": [
+    "open",
+    "door",
+    "window"
+   ]
   },
   {
    "id": "help",
@@ -564,11 +608,18 @@
    "sv": "hjälpa",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "🆘",
    "say": "Help.",
    "audio": "help",
    "node": 7,
-   "foils": []
+   "foils": [],
+   "newPic": true,
+   "avoid": [
+    "sad",
+    "cry",
+    "hug",
+    "friend"
+   ]
   },
   {
    "id": "clean_my_room",

@@ -6,6 +6,7 @@ import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
 import { picTask, renderPicture } from './picture.js';
 import { whoTask, cardTask, seeIt } from './who.js';
+import { askTask } from './ask.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -18,10 +19,10 @@ const COL = { red: '#e2473d', green: '#2fae62', blue: '#3d7be2', yellow: '#f2c63
 // Plural till räknefraserna ("Five cats."). Samma lista som i prototypes/audio/gen_count.py. Bara substantiv med ett ord kommer hit.
 const ODD = { mouse: 'mice', fish: 'fish', sheep: 'sheep', foot: 'feet', tooth: 'teeth', man: 'men', woman: 'women', child: 'children', person: 'people', deer: 'deer', goose: 'geese', leaf: 'leaves', wolf: 'wolves', scarf: 'scarves', snowman: 'snowmen', knife: 'knives', tomato: 'tomatoes', potato: 'potatoes', cactus: 'cacti' };
 // Ord som inte går att räkna ("How many waters?"). De väljs aldrig som det som ska räknas.
-const MASS = new Set(['water', 'milk', 'juice', 'bread', 'cheese', 'rice', 'soup', 'tea', 'coffee', 'sand', 'snow', 'rain', 'ice', 'money', 'breakfast', 'lunch', 'dinner', 'grass', 'sun', 'moon', 'sky', 'fire', 'food', 'music', 'homework', 'hair', 'pasta', 'yoghurt', 'jam', 'butter', 'sugar', 'salt', 'meat', 'fish_food', 'wind', 'weather', 'air', 'gold', 'school', 'preschool', 'football', 'battle', 'gear', 'porridge', 'paper', 'forest', 'pants', 'enemy', 'candy']);
+const MASS = new Set(['water', 'milk', 'juice', 'bread', 'cheese', 'rice', 'soup', 'tea', 'coffee', 'sand', 'snow', 'rain', 'ice', 'money', 'breakfast', 'lunch', 'dinner', 'grass', 'sun', 'moon', 'sky', 'fire', 'food', 'music', 'homework', 'hair', 'pasta', 'yoghurt', 'jam', 'butter', 'sugar', 'salt', 'meat', 'fish_food', 'wind', 'weather', 'air', 'gold', 'school', 'preschool', 'football', 'battle', 'gear', 'porridge', 'paper', 'forest', 'pants', 'enemy', 'candy', 'lightning']);
 const plural = (w) => ODD[w] || (/(s|sh|ch|x|z)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
 // Räkna med örat (2026-11-16): ord som inte räknas alls. Kroppsdelar ("Put five noses in the house") och huset självt.
-const COUNT_SKIP = new Set(['house', 'hand', 'foot', 'eye', 'ear', 'nose', 'mouth', 'tooth', 'leg', 'arm',
+const COUNT_SKIP = new Set(['rainbow', 'castle', 'storm', 'party', 'birthday', 'king', 'queen', 'house', 'hand', 'foot', 'eye', 'ear', 'nose', 'mouth', 'tooth', 'leg', 'arm',
   'mom', 'dad', 'brother', 'sister', 'friend', 'grandma', 'grandpa', 'boots', 'night', 'wind', 'bridge', 'mountain']);
 // Vilka räkneklipp som finns: audio/count/index.json (skrivs av prototypes/audio/gen_count.py). Hämtas en gång när modulen
 // laddas i webbläsaren. Tills den är hämtad (och i node) är mängden tom, och då hörs talet och sedan ordet i plural.
@@ -133,9 +134,10 @@ export class Quiz {
   }
   // talk: andelar för who (Vem är det?), pics (Gör bilden, Placera) och cards (bildkorten). På andra banor kommer who_is ibland, när orden är mötta.
   talkTask(F) {
-    const T = K.ex.talk; if (F) return F === 'who_is' ? whoTask(this) : F === 'build_cards' ? cardTask(this) : null;
+    const T = K.ex.talk; if (F) return F === 'who_is' ? whoTask(this) : F === 'build_cards' ? cardTask(this) : askTask(this, F);
     if (this.asked <= 2) return null;
     if (!this.node.talk) return this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < T.elsewhere ? whoTask(this) : null;
+    if (this.node.ask) { if (Math.random() < K.ex.ask.share) { const t = askTask(this); if (t) return t; } if (Math.random() > K.ex.ask.talk) return null; }      // Cloud Castle (v46): frågorna först, världens gamla meningsövningar mer sällan
     const r = Math.random(), c = this.reads() ? 0 : T.cards;
     return r < T.who ? whoTask(this) || picTask(this) : r < T.who + T.pics ? picTask(this) || whoTask(this) : r < T.who + T.pics + c ? cardTask(this) || picTask(this) : null;
   }
@@ -468,7 +470,7 @@ export class Quiz {
       promptAudio = `audio/${shown.audio}.mp3`; word(`<span class="pic">${pic(it)}</span> ${esc(shown.en)}?`);
       return choice([{ html: '👍 Yes', ok: shown === it }, { html: '👎 No', ok: shown !== it }], true);
     }
-    if (['make_picture', 'place_it', 'who_is', 'build_cards'].includes(T)) return renderPicture(this, { task, quizEl, wordEl, frame, P, en, slow, finish, locked: () => locked });
+    if (['make_picture', 'place_it', 'who_is', 'build_cards', 'answer_it', 'cloud_path', 'the_order'].includes(T)) return renderPicture(this, { task, quizEl, wordEl, frame, P, en, slow, finish, locked: () => locked });
     if (T === 'missing_letter') {
       const w = it.en, i2 = Math.floor(Math.random() * w.length), ch = w[i2];
       promptAudio = en; word((it.pic ? `<span class="pic sm">${pic(it)}</span> ` : `<small>SV</small> ${esc(it.sv)}: `) + `<span class="gap">${esc(w.slice(0, i2))}<u>_</u>${esc(w.slice(i2 + 1))}</span>`);

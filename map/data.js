@@ -125,17 +125,17 @@ window.GAME_DATA = {
       id: 'molnslottet', name: 'Cloud Castle', biome: 'sky',
       stage: 'Sentences', theme: 'Sentences and questions',
       nodes: [
-        ['level', 'Rainbow Bridge', 'Where is the key?', 24],
-        ['level', 'Cloud Stairs', 'What is this?', 24],
-        ['level', 'Star Garden', 'Can you see the moon?', 26],
-        ['level', 'Wind Tower', 'I am happy today', 26],
+        ['level', 'Rainbow Bridge', 'What is it?', 24],
+        ['level', 'Cloud Stairs', 'Go up! Go left!', 24],
+        ['level', 'Star Garden', 'Can you see the rocket?', 26],
+        ['level', 'Wind Tower', 'How many umbrellas?', 26],
         ['chest', 'Golden Chest', 'A chest full of gold', 120],
-        ['level', 'The Library', 'The cat is under the table', 28],
-        ['level', 'The Throne Room', 'Do you like cake?', 28],
+        ['level', 'The Library', 'Where is the letter?', 28],
+        ['level', 'The Throne Room', 'Who is the king?', 28],
         ['mini', 'The Sky Bridge', 'Mend the Path', 0, { game: 'path', level: 3 }],
-        ['level', 'The Clock Tower', 'Answer questions', 30],
-        ['level', 'The King\'s Gate', 'Tell a story in three sentences', 30],
-        ['boss', 'The Babbling Cloud King', 'Everything you have learned', 300]
+        ['level', 'The Cloud Kitchen', 'Do you want a cake?', 30],
+        ['level', 'The King\'s Gate', 'Riddles at the gate', 30],
+        ['boss', 'The Babbling Cloud King', 'Stop the nonsense!', 300]
       ],
       side: [{ id: 's2', after: 1, node: ['mini', 'Word Gym', 'Train your words', 0, { game: 'gym', level: 1 }] }, { id: 's1', after: 8, node: ['mini', 'The Play Room', "Spark Pairs or Owl's Echo", 0, { game: ['pairs', 'echo'], level: 2 }] }, { id: 's3', after: 0, node: ['shop', 'Cloud Kiosk', 'Fire to Star gear', 0] }]
     }

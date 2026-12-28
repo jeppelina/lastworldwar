@@ -91,11 +91,11 @@ export function paintSpec(cv, spec, p, me) {
   if (item) { const bx = w - 22; if (act === 'have') put(x, item, bx, 46, 34); else put(x, item, bx, 22, 27); }
 }
 // En rörlig bild. Den slutar ritas när den inte längre finns på sidan.
-function live(spec, me) {
+export function live(spec, me) {
   const c = document.createElement('canvas'), slow = /sad|tired|sleep/.test(spec) ? 1.9 : 1.15; let seen = 0, n = 0;
   const go = () => { if (!c.isConnected && (seen || n++ > 40)) return clearInterval(tm); if (c.isConnected) seen = 1; paintSpec(c, spec, (performance.now() / 1000 / slow) % 1, me); }, tm = setInterval(go, 95); go(); return c;
 }
-const ME = { look: { skin: '#e9b48c', hair: '#6b4426', style: 'short' }, gear: {} };
+export const ME = { look: { skin: '#e9b48c', hair: '#6b4426', style: 'short' }, gear: {} };
 
 // ---------- urvalet ----------
 const recent = [];
@@ -110,7 +110,8 @@ export function whoTask(q) {
 // Meningar för bildkorten: rutorna är innehållsorden som har bild och är mötta. slots: [bricka, ord eller null].
 export function cardSlots(q, s) {
   const by = q._en || (q._en = new Map(q.items.filter((i) => i.pic && !i.noDrill && i.pos !== 'phrase').map((i) => [String(i.en).toLowerCase(), i]))), ODD = { buses: 'bus', candies: 'candy' };
-  return s.tiles.map((t) => { const l = t.toLowerCase(), it = by.get(l) || by.get(ODD[l]) || by.get(l.replace(/s$/, '')); return [t, it && q.book[it.id] ? it : null]; });
+  const side = /\bon the (left|right)\b/i.test(s.en);      // "on the left": bilden av on (saken på bordet) skulle lura
+  return s.tiles.map((t) => { const l = t.toLowerCase(); if (side && l === 'on') return [t, null]; const it = by.get(l) || by.get(ODD[l]) || by.get(l.replace(/s$/, '')); return [t, it && q.book[it.id] ? it : null]; });
 }
 export function cardTask(q) {
   const list = (q.cardSents || []).filter((s) => { const n = cardSlots(q, s).filter((x) => x[1]).length; return n >= 1 && (n >= 2 || s.tiles.length <= 4); });

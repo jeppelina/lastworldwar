@@ -1,0 +1,1791 @@
+{
+ "schema": 1,
+ "world": "molnslottet",
+ "title": "Cloud Castle",
+ "locale": {
+  "target": "en-US",
+  "support": "sv-SE"
+ },
+ "about": "Genereras av prototypes/content/build_world6.py. Ändra där, inte här.",
+ "items": [
+  {
+   "id": "rainbow",
+   "en": "rainbow",
+   "sv": "regnbåge",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🌈",
+   "say": "Rainbow.",
+   "audio": "rainbow",
+   "node": 1,
+   "foils": [],
+   "avoid": [
+    "cloud",
+    "rain",
+    "sky"
+   ]
+  },
+  {
+   "id": "castle",
+   "en": "castle",
+   "sv": "slott",
+   "pos": "noun",
+   "cat": "place",
+   "pic": "🏰",
+   "say": "Castle.",
+   "audio": "castle",
+   "node": 1,
+   "foils": [],
+   "avoid": [
+    "house",
+    "king",
+    "queen",
+    "tent"
+   ]
+  },
+  {
+   "id": "plane",
+   "en": "plane",
+   "sv": "flygplan",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "✈️",
+   "say": "Plane.",
+   "audio": "plane",
+   "node": 1,
+   "foils": [],
+   "accept": [
+    "plain"
+   ],
+   "avoid": [
+    "bird",
+    "fly",
+    "rocket"
+   ]
+  },
+  {
+   "id": "up",
+   "en": "up",
+   "sv": "upp",
+   "pos": "function",
+   "cat": "small",
+   "pic": "⬆️",
+   "say": "Up.",
+   "audio": "up",
+   "node": 2,
+   "foils": [],
+   "accept": [
+    "upp"
+   ],
+   "avoid": [
+    "climb",
+    "ladder",
+    "mountain"
+   ]
+  },
+  {
+   "id": "down",
+   "en": "down",
+   "sv": "ner",
+   "pos": "prep",
+   "cat": "small",
+   "pic": "⬇️",
+   "say": "Down.",
+   "audio": "down",
+   "node": 2,
+   "foils": [
+    "up"
+   ]
+  },
+  {
+   "id": "left",
+   "en": "left",
+   "sv": "vänster",
+   "pos": "prep",
+   "cat": "small",
+   "pic": "⬅️",
+   "say": "Left.",
+   "audio": "left",
+   "node": 2,
+   "foils": []
+  },
+  {
+   "id": "right",
+   "en": "right",
+   "sv": "höger",
+   "pos": "prep",
+   "cat": "small",
+   "pic": "➡️",
+   "say": "Right.",
+   "audio": "right",
+   "node": 2,
+   "foils": [
+    "left"
+   ],
+   "accept": [
+    "write"
+   ]
+  },
+  {
+   "id": "rocket",
+   "en": "rocket",
+   "sv": "raket",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🚀",
+   "say": "Rocket.",
+   "audio": "rocket",
+   "node": 3,
+   "foils": [
+    "plane"
+   ],
+   "avoid": [
+    "fly"
+   ]
+  },
+  {
+   "id": "kite",
+   "en": "kite",
+   "sv": "drake (leksak)",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🪁",
+   "say": "Kite.",
+   "audio": "kite",
+   "node": 3,
+   "foils": [],
+   "avoid": [
+    "dragon",
+    "balloon"
+   ]
+  },
+  {
+   "id": "balloon",
+   "en": "balloon",
+   "sv": "ballong",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🎈",
+   "say": "Balloon.",
+   "audio": "balloon",
+   "node": 3,
+   "foils": [
+    "kite"
+   ]
+  },
+  {
+   "id": "storm",
+   "en": "storm",
+   "sv": "storm",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "🌪️",
+   "say": "Storm.",
+   "audio": "storm",
+   "node": 4,
+   "foils": [],
+   "avoid": [
+    "rain",
+    "wind",
+    "lightning",
+    "cloud"
+   ]
+  },
+  {
+   "id": "lightning",
+   "en": "lightning",
+   "sv": "blixt",
+   "pos": "noun",
+   "cat": "nature",
+   "pic": "⚡",
+   "say": "Lightning.",
+   "audio": "lightning",
+   "node": 4,
+   "foils": [],
+   "avoid": [
+    "fast",
+    "fire"
+   ]
+  },
+  {
+   "id": "umbrella",
+   "en": "umbrella",
+   "sv": "paraply",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "☂️",
+   "say": "Umbrella.",
+   "audio": "umbrella",
+   "node": 4,
+   "foils": [],
+   "avoid": [
+    "rain",
+    "wet"
+   ]
+  },
+  {
+   "id": "lamp",
+   "en": "lamp",
+   "sv": "lampa",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "💡",
+   "say": "Lamp.",
+   "audio": "lamp",
+   "node": 6,
+   "foils": [],
+   "avoid": [
+    "light",
+    "dark"
+   ]
+  },
+  {
+   "id": "letter",
+   "en": "letter",
+   "sv": "brev",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "✉️",
+   "say": "Letter.",
+   "audio": "letter",
+   "node": 6,
+   "foils": [],
+   "avoid": [
+    "paper",
+    "write",
+    "book"
+   ]
+  },
+  {
+   "id": "ladder",
+   "en": "ladder",
+   "sv": "stege",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🪜",
+   "say": "Ladder.",
+   "audio": "ladder",
+   "node": 6,
+   "foils": [
+    "letter"
+   ],
+   "avoid": [
+    "climb"
+   ]
+  },
+  {
+   "id": "king",
+   "en": "king",
+   "sv": "kung",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "🤴",
+   "say": "King.",
+   "audio": "king",
+   "node": 7,
+   "foils": [],
+   "avoid": [
+    "queen",
+    "crown",
+    "man",
+    "grandpa",
+    "dad"
+   ]
+  },
+  {
+   "id": "queen",
+   "en": "queen",
+   "sv": "drottning",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "👸",
+   "say": "Queen.",
+   "audio": "queen",
+   "node": 7,
+   "foils": [
+    "king"
+   ],
+   "avoid": [
+    "crown",
+    "woman",
+    "mom",
+    "girl"
+   ]
+  },
+  {
+   "id": "crown",
+   "en": "crown",
+   "sv": "krona",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "👑",
+   "say": "Crown.",
+   "audio": "crown",
+   "node": 7,
+   "foils": []
+  },
+  {
+   "id": "party",
+   "en": "party",
+   "sv": "fest",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🎉",
+   "say": "Party.",
+   "audio": "party",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "birthday",
+    "present",
+    "cake",
+    "balloon",
+    "happy",
+    "dance"
+   ]
+  },
+  {
+   "id": "present",
+   "en": "present",
+   "sv": "present",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🎁",
+   "say": "Present.",
+   "audio": "present",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "box"
+   ]
+  },
+  {
+   "id": "birthday",
+   "en": "birthday",
+   "sv": "födelsedag",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🎂",
+   "say": "Birthday.",
+   "audio": "birthday",
+   "node": 9,
+   "foils": [],
+   "avoid": [
+    "present",
+    "cake",
+    "candy"
+   ]
+  },
+  {
+   "id": "knight",
+   "en": "knight",
+   "sv": "riddare",
+   "pos": "noun",
+   "cat": "family",
+   "pic": "🛡️",
+   "say": "Knight.",
+   "audio": "knight",
+   "node": 10,
+   "foils": [],
+   "accept": [
+    "night"
+   ],
+   "avoid": [
+    "sword",
+    "shield",
+    "man",
+    "king",
+    "brave",
+    "strong"
+   ]
+  },
+  {
+   "id": "flag",
+   "en": "flag",
+   "sv": "flagga",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🚩",
+   "say": "Flag.",
+   "audio": "flag",
+   "node": 10,
+   "foils": [],
+   "avoid": [
+    "red"
+   ]
+  },
+  {
+   "id": "bell",
+   "en": "bell",
+   "sv": "klocka (som ringer)",
+   "pos": "noun",
+   "cat": "thing",
+   "pic": "🔔",
+   "say": "Bell.",
+   "audio": "bell",
+   "node": 10,
+   "foils": [],
+   "accept": [
+    "belle"
+   ],
+   "avoid": [
+    "clock",
+    "loud",
+    "music"
+   ]
+  }
+ ],
+ "sentences": [
+  {
+   "id": "c_what",
+   "node": 1,
+   "en": "What is it?",
+   "sv": "Vad är det?",
+   "say": "What is it?",
+   "audio": "s/c_what",
+   "tiles": [
+    "What",
+    "is",
+    "it"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "What",
+     "Where",
+     "Who"
+    ]
+   }
+  },
+  {
+   "id": "c_it_rainbow",
+   "node": 1,
+   "en": "It is a rainbow.",
+   "sv": "Det är en regnbåge.",
+   "say": "It is a rainbow.",
+   "audio": "s/c_it_rainbow",
+   "tiles": [
+    "It",
+    "is",
+    "a",
+    "rainbow"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "rainbow",
+     "castle",
+     "cloud"
+    ]
+   }
+  },
+  {
+   "id": "c_it_castle",
+   "node": 1,
+   "en": "It is a big castle.",
+   "sv": "Det är ett stort slott.",
+   "say": "It is a big castle.",
+   "audio": "s/c_it_castle",
+   "tiles": [
+    "It",
+    "is",
+    "a",
+    "big",
+    "castle"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "castle",
+     "plane",
+     "car"
+    ]
+   }
+  },
+  {
+   "id": "c_plane_fast",
+   "node": 1,
+   "en": "The plane is fast.",
+   "sv": "Flygplanet är snabbt.",
+   "say": "The plane is fast.",
+   "audio": "s/c_plane_fast",
+   "tiles": [
+    "The",
+    "plane",
+    "is",
+    "fast"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "plane",
+     "castle",
+     "tree"
+    ]
+   }
+  },
+  {
+   "id": "c_see_rainbow",
+   "node": 1,
+   "en": "I can see a rainbow.",
+   "sv": "Jag kan se en regnbåge.",
+   "say": "I can see a rainbow.",
+   "audio": "s/c_see_rainbow",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "a",
+    "rainbow"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "see",
+     "eat",
+     "read"
+    ]
+   }
+  },
+  {
+   "id": "c_jump_up",
+   "node": 2,
+   "en": "I can jump up and down.",
+   "sv": "Jag kan hoppa upp och ner.",
+   "say": "I can jump up and down.",
+   "audio": "s/c_jump_up",
+   "tiles": [
+    "I",
+    "can",
+    "jump",
+    "up",
+    "and",
+    "down"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "up",
+     "left",
+     "under"
+    ]
+   }
+  },
+  {
+   "id": "c_bird_up",
+   "node": 2,
+   "en": "The bird can fly up.",
+   "sv": "Fågeln kan flyga upp.",
+   "say": "The bird can fly up.",
+   "audio": "s/c_bird_up",
+   "tiles": [
+    "The",
+    "bird",
+    "can",
+    "fly",
+    "up"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "up",
+     "down",
+     "left"
+    ]
+   }
+  },
+  {
+   "id": "c_sit_down",
+   "node": 2,
+   "en": "Sit down.",
+   "sv": "Sätt dig ner.",
+   "say": "Sit down.",
+   "audio": "s/c_sit_down",
+   "tiles": [
+    "Sit",
+    "down"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "down",
+     "up",
+     "right"
+    ]
+   }
+  },
+  {
+   "id": "c_door_left",
+   "node": 2,
+   "en": "The door is on the left.",
+   "sv": "Dörren är till vänster.",
+   "say": "The door is on the left.",
+   "audio": "s/c_door_left",
+   "tiles": [
+    "The",
+    "door",
+    "is",
+    "on",
+    "the",
+    "left"
+   ],
+   "gap": {
+    "index": 5,
+    "options": [
+     "left",
+     "right",
+     "table"
+    ]
+   }
+  },
+  {
+   "id": "c_key_right",
+   "node": 2,
+   "en": "The key is on the right.",
+   "sv": "Nyckeln är till höger.",
+   "say": "The key is on the right.",
+   "audio": "s/c_key_right",
+   "tiles": [
+    "The",
+    "key",
+    "is",
+    "on",
+    "the",
+    "right"
+   ],
+   "gap": {
+    "index": 5,
+    "options": [
+     "right",
+     "left",
+     "box"
+    ]
+   }
+  },
+  {
+   "id": "c_q_rocket",
+   "node": 3,
+   "en": "Can you see the rocket?",
+   "sv": "Kan du se raketen?",
+   "say": "Can you see the rocket?",
+   "audio": "s/c_q_rocket",
+   "tiles": [
+    "Can",
+    "you",
+    "see",
+    "the",
+    "rocket"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "rocket",
+     "kite",
+     "plane"
+    ]
+   }
+  },
+  {
+   "id": "c_q_kite",
+   "node": 3,
+   "en": "Can you see a kite?",
+   "sv": "Kan du se en drake?",
+   "say": "Can you see a kite?",
+   "audio": "s/c_q_kite",
+   "tiles": [
+    "Can",
+    "you",
+    "see",
+    "a",
+    "kite"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "kite",
+     "balloon",
+     "rocket"
+    ]
+   }
+  },
+  {
+   "id": "c_have_balloon",
+   "node": 3,
+   "en": "I have a red balloon.",
+   "sv": "Jag har en röd ballong.",
+   "say": "I have a red balloon.",
+   "audio": "s/c_have_balloon",
+   "tiles": [
+    "I",
+    "have",
+    "a",
+    "red",
+    "balloon"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "balloon",
+     "rocket",
+     "castle"
+    ]
+   }
+  },
+  {
+   "id": "c_rocket_fly",
+   "node": 3,
+   "en": "The rocket can fly.",
+   "sv": "Raketen kan flyga.",
+   "say": "The rocket can fly.",
+   "audio": "s/c_rocket_fly",
+   "tiles": [
+    "The",
+    "rocket",
+    "can",
+    "fly"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "fly",
+     "swim",
+     "sleep"
+    ]
+   }
+  },
+  {
+   "id": "c_kite_tree",
+   "node": 3,
+   "en": "The kite is in the tree.",
+   "sv": "Draken är i trädet.",
+   "say": "The kite is in the tree.",
+   "audio": "s/c_kite_tree",
+   "tiles": [
+    "The",
+    "kite",
+    "is",
+    "in",
+    "the",
+    "tree"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "in",
+     "under",
+     "on"
+    ]
+   }
+  },
+  {
+   "id": "c_q_many",
+   "node": 4,
+   "en": "How many birds can you see?",
+   "sv": "Hur många fåglar kan du se?",
+   "say": "How many birds can you see?",
+   "audio": "s/c_q_many",
+   "tiles": [
+    "How",
+    "many",
+    "birds",
+    "can",
+    "you",
+    "see"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "birds",
+     "dogs",
+     "stars"
+    ]
+   }
+  },
+  {
+   "id": "c_blue_umbrella",
+   "node": 4,
+   "en": "I have a blue umbrella.",
+   "sv": "Jag har ett blått paraply.",
+   "say": "I have a blue umbrella.",
+   "audio": "s/c_blue_umbrella",
+   "tiles": [
+    "I",
+    "have",
+    "a",
+    "blue",
+    "umbrella"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "umbrella",
+     "balloon",
+     "hat"
+    ]
+   }
+  },
+  {
+   "id": "c_storm_big",
+   "node": 4,
+   "en": "The storm is big.",
+   "sv": "Stormen är stor.",
+   "say": "The storm is big.",
+   "audio": "s/c_storm_big",
+   "tiles": [
+    "The",
+    "storm",
+    "is",
+    "big"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "storm",
+     "umbrella",
+     "mouse"
+    ]
+   }
+  },
+  {
+   "id": "c_see_lightning",
+   "node": 4,
+   "en": "I can see the lightning.",
+   "sv": "Jag kan se blixten.",
+   "say": "I can see the lightning.",
+   "audio": "s/c_see_lightning",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "the",
+    "lightning"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "lightning",
+     "umbrella",
+     "rainbow"
+    ]
+   }
+  },
+  {
+   "id": "c_want_umbrella",
+   "node": 4,
+   "en": "I want an umbrella.",
+   "sv": "Jag vill ha ett paraply.",
+   "say": "I want an umbrella.",
+   "audio": "s/c_want_umbrella",
+   "tiles": [
+    "I",
+    "want",
+    "an",
+    "umbrella"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "umbrella",
+     "apple",
+     "egg"
+    ]
+   }
+  },
+  {
+   "id": "c_q_lamp",
+   "node": 6,
+   "en": "Where is the lamp?",
+   "sv": "Var är lampan?",
+   "say": "Where is the lamp?",
+   "audio": "s/c_q_lamp",
+   "tiles": [
+    "Where",
+    "is",
+    "the",
+    "lamp"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "Where",
+     "Who",
+     "What"
+    ]
+   }
+  },
+  {
+   "id": "c_q_letter",
+   "node": 6,
+   "en": "Where is my letter?",
+   "sv": "Var är mitt brev?",
+   "say": "Where is my letter?",
+   "audio": "s/c_q_letter",
+   "tiles": [
+    "Where",
+    "is",
+    "my",
+    "letter"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "letter",
+     "ladder",
+     "lamp"
+    ]
+   }
+  },
+  {
+   "id": "c_letter_box",
+   "node": 6,
+   "en": "The letter is in the box.",
+   "sv": "Brevet är i lådan.",
+   "say": "The letter is in the box.",
+   "audio": "s/c_letter_box",
+   "tiles": [
+    "The",
+    "letter",
+    "is",
+    "in",
+    "the",
+    "box"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "in",
+     "on",
+     "under"
+    ]
+   }
+  },
+  {
+   "id": "c_lamp_table",
+   "node": 6,
+   "en": "The lamp is on the table.",
+   "sv": "Lampan är på bordet.",
+   "say": "The lamp is on the table.",
+   "audio": "s/c_lamp_table",
+   "tiles": [
+    "The",
+    "lamp",
+    "is",
+    "on",
+    "the",
+    "table"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "on",
+     "under",
+     "in"
+    ]
+   }
+  },
+  {
+   "id": "c_climb_ladder",
+   "node": 6,
+   "en": "I can climb the ladder.",
+   "sv": "Jag kan klättra på stegen.",
+   "say": "I can climb the ladder.",
+   "audio": "s/c_climb_ladder",
+   "tiles": [
+    "I",
+    "can",
+    "climb",
+    "the",
+    "ladder"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "climb",
+     "eat",
+     "read"
+    ]
+   }
+  },
+  {
+   "id": "c_q_king",
+   "node": 7,
+   "en": "Who is the king?",
+   "sv": "Vem är kungen?",
+   "say": "Who is the king?",
+   "audio": "s/c_q_king",
+   "tiles": [
+    "Who",
+    "is",
+    "the",
+    "king"
+   ],
+   "gap": {
+    "index": 0,
+    "options": [
+     "Who",
+     "Where",
+     "What"
+    ]
+   }
+  },
+  {
+   "id": "c_king_old",
+   "node": 7,
+   "en": "The king is old.",
+   "sv": "Kungen är gammal.",
+   "say": "The king is old.",
+   "audio": "s/c_king_old",
+   "tiles": [
+    "The",
+    "king",
+    "is",
+    "old"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "king",
+     "queen",
+     "crown"
+    ]
+   }
+  },
+  {
+   "id": "c_queen_strong",
+   "node": 7,
+   "en": "The queen is strong.",
+   "sv": "Drottningen är stark.",
+   "say": "The queen is strong.",
+   "audio": "s/c_queen_strong",
+   "tiles": [
+    "The",
+    "queen",
+    "is",
+    "strong"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "queen",
+     "king",
+     "crown"
+    ]
+   }
+  },
+  {
+   "id": "c_king_dance",
+   "node": 7,
+   "en": "The king can dance.",
+   "sv": "Kungen kan dansa.",
+   "say": "The king can dance.",
+   "audio": "s/c_king_dance",
+   "tiles": [
+    "The",
+    "king",
+    "can",
+    "dance"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "dance",
+     "sleep",
+     "swim"
+    ]
+   }
+  },
+  {
+   "id": "c_crown_new",
+   "node": 7,
+   "en": "My crown is new.",
+   "sv": "Min krona är ny.",
+   "say": "My crown is new.",
+   "audio": "s/c_crown_new",
+   "tiles": [
+    "My",
+    "crown",
+    "is",
+    "new"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "new",
+     "old",
+     "dirty"
+    ]
+   }
+  },
+  {
+   "id": "c_q_present",
+   "node": 9,
+   "en": "Do you want a present?",
+   "sv": "Vill du ha en present?",
+   "say": "Do you want a present?",
+   "audio": "s/c_q_present",
+   "tiles": [
+    "Do",
+    "you",
+    "want",
+    "a",
+    "present"
+   ],
+   "gap": {
+    "index": 4,
+    "options": [
+     "present",
+     "cake",
+     "letter"
+    ]
+   }
+  },
+  {
+   "id": "c_q_cake",
+   "node": 9,
+   "en": "Do you like cake?",
+   "sv": "Gillar du tårta?",
+   "say": "Do you like cake?",
+   "audio": "s/c_q_cake",
+   "tiles": [
+    "Do",
+    "you",
+    "like",
+    "cake"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "cake",
+     "milk",
+     "pizza"
+    ]
+   }
+  },
+  {
+   "id": "c_have_party",
+   "node": 9,
+   "en": "We have a party.",
+   "sv": "Vi har en fest.",
+   "say": "We have a party.",
+   "audio": "s/c_have_party",
+   "tiles": [
+    "We",
+    "have",
+    "a",
+    "party"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "party",
+     "present",
+     "storm"
+    ]
+   }
+  },
+  {
+   "id": "c_my_birthday",
+   "node": 9,
+   "en": "It is my birthday.",
+   "sv": "Det är min födelsedag.",
+   "say": "It is my birthday.",
+   "audio": "s/c_my_birthday",
+   "tiles": [
+    "It",
+    "is",
+    "my",
+    "birthday"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "birthday",
+     "letter",
+     "ladder"
+    ]
+   }
+  },
+  {
+   "id": "c_two_apples",
+   "node": 9,
+   "en": "I want two apples.",
+   "sv": "Jag vill ha två äpplen.",
+   "say": "I want two apples.",
+   "audio": "s/c_two_apples",
+   "tiles": [
+    "I",
+    "want",
+    "two",
+    "apples"
+   ],
+   "gap": {
+    "index": 2,
+    "options": [
+     "two",
+     "three",
+     "five"
+    ]
+   }
+  },
+  {
+   "id": "c_q_flag",
+   "node": 10,
+   "en": "Where is the flag?",
+   "sv": "Var är flaggan?",
+   "say": "Where is the flag?",
+   "audio": "s/c_q_flag",
+   "tiles": [
+    "Where",
+    "is",
+    "the",
+    "flag"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "flag",
+     "bell",
+     "knight"
+    ]
+   }
+  },
+  {
+   "id": "c_knight_strong",
+   "node": 10,
+   "en": "The knight is strong.",
+   "sv": "Riddaren är stark.",
+   "say": "The knight is strong.",
+   "audio": "s/c_knight_strong",
+   "tiles": [
+    "The",
+    "knight",
+    "is",
+    "strong"
+   ],
+   "gap": {
+    "index": 1,
+    "options": [
+     "knight",
+     "bell",
+     "flag"
+    ]
+   }
+  },
+  {
+   "id": "c_bell_flag",
+   "node": 10,
+   "en": "I can see a bell and a flag.",
+   "sv": "Jag kan se en klocka och en flagga.",
+   "say": "I can see a bell and a flag.",
+   "audio": "s/c_bell_flag",
+   "tiles": [
+    "I",
+    "can",
+    "see",
+    "a",
+    "bell",
+    "and",
+    "a",
+    "flag"
+   ]
+  },
+  {
+   "id": "c_knight_horse",
+   "node": 10,
+   "en": "The knight is on the horse.",
+   "sv": "Riddaren är på hästen.",
+   "say": "The knight is on the horse.",
+   "audio": "s/c_knight_horse",
+   "tiles": [
+    "The",
+    "knight",
+    "is",
+    "on",
+    "the",
+    "horse"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "on",
+     "under",
+     "in"
+    ]
+   }
+  },
+  {
+   "id": "c_q_knight",
+   "node": 10,
+   "en": "Who is the knight?",
+   "sv": "Vem är riddaren?",
+   "say": "Who is the knight?",
+   "audio": "s/c_q_knight",
+   "tiles": [
+    "Who",
+    "is",
+    "the",
+    "knight"
+   ],
+   "gap": {
+    "index": 3,
+    "options": [
+     "knight",
+     "king",
+     "queen"
+    ]
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "n": 1,
+   "type": "level",
+   "name": "Rainbow Bridge",
+   "introduce": [
+    "rainbow",
+    "castle",
+    "plane"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_what",
+    "c_it_rainbow",
+    "c_it_castle",
+    "c_plane_fast",
+    "c_see_rainbow"
+   ],
+   "young": {
+    "introduce": [
+     "rainbow",
+     "castle",
+     "flower",
+     "sky"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 2,
+   "type": "level",
+   "name": "Cloud Stairs",
+   "introduce": [
+    "up",
+    "down",
+    "left",
+    "right"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_jump_up",
+    "c_bird_up",
+    "c_sit_down",
+    "c_door_left",
+    "c_key_right"
+   ],
+   "young": {
+    "introduce": [
+     "up",
+     "down",
+     "left",
+     "right"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 3,
+   "type": "level",
+   "name": "Star Garden",
+   "introduce": [
+    "rocket",
+    "kite",
+    "balloon"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_q_rocket",
+    "c_q_kite",
+    "c_have_balloon",
+    "c_rocket_fly",
+    "c_kite_tree"
+   ],
+   "young": {
+    "introduce": [
+     "rocket",
+     "balloon",
+     "map",
+     "grey"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 4,
+   "type": "level",
+   "name": "Wind Tower",
+   "introduce": [
+    "storm",
+    "lightning",
+    "umbrella"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_q_many",
+    "c_blue_umbrella",
+    "c_storm_big",
+    "c_see_lightning",
+    "c_want_umbrella"
+   ],
+   "young": {
+    "introduce": [
+     "storm",
+     "umbrella",
+     "wind",
+     "skate"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 5,
+   "type": "chest",
+   "name": "Golden Chest",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 6,
+   "type": "level",
+   "name": "The Library",
+   "introduce": [
+    "lamp",
+    "letter",
+    "ladder"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_q_lamp",
+    "c_q_letter",
+    "c_letter_box",
+    "c_lamp_table",
+    "c_climb_ladder"
+   ],
+   "young": {
+    "introduce": [
+     "lamp",
+     "letter",
+     "paper",
+     "school"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 7,
+   "type": "level",
+   "name": "The Throne Room",
+   "introduce": [
+    "king",
+    "queen",
+    "crown"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_q_king",
+    "c_king_old",
+    "c_queen_strong",
+    "c_king_dance",
+    "c_crown_new"
+   ],
+   "young": {
+    "introduce": [
+     "king",
+     "queen",
+     "brother",
+     "sister"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 8,
+   "type": "shop",
+   "name": "The Sky Bridge",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 9,
+   "type": "level",
+   "name": "The Cloud Kitchen",
+   "introduce": [
+    "party",
+    "present",
+    "birthday"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_q_present",
+    "c_q_cake",
+    "c_have_party",
+    "c_my_birthday",
+    "c_two_apples"
+   ],
+   "young": {
+    "introduce": [
+     "party",
+     "present",
+     "friend",
+     "birthday"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 10,
+   "type": "level",
+   "name": "The King's Gate",
+   "introduce": [
+    "knight",
+    "flag",
+    "bell"
+   ],
+   "phrases": [],
+   "sentences": [
+    "c_q_flag",
+    "c_knight_strong",
+    "c_bell_flag",
+    "c_knight_horse",
+    "c_q_knight"
+   ],
+   "young": {
+    "introduce": [
+     "knight",
+     "flag",
+     "bell",
+     "next_to"
+    ],
+    "sentences": []
+   },
+   "talk": true,
+   "ask": true
+  },
+  {
+   "n": 11,
+   "type": "boss",
+   "name": "The Babbling Cloud King",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  }
+ ],
+ "borrow": {
+  "items": [
+   {
+    "id": "flower",
+    "en": "flower",
+    "sv": "blomma",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "🌸",
+    "say": "Flower.",
+    "audio": "flower",
+    "accept": [
+     "flour"
+    ],
+    "node": 1,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "sky",
+    "en": "sky",
+    "sv": "himmel",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "🌤️",
+    "say": "Sky.",
+    "audio": "sky",
+    "avoid": [
+     "cloud",
+     "sun",
+     "bird"
+    ],
+    "node": 1,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "map",
+    "en": "map",
+    "sv": "karta",
+    "pos": "noun",
+    "cat": "game",
+    "pic": "🗺️",
+    "say": "Map.",
+    "audio": "map",
+    "node": 3,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "grey",
+    "en": "grey",
+    "sv": "grå",
+    "pos": "color",
+    "cat": "color",
+    "pic": "🩶",
+    "say": "Grey.",
+    "audio": "grey",
+    "accept": [
+     "gray"
+    ],
+    "node": 3,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "wind",
+    "en": "wind",
+    "sv": "vind",
+    "pos": "noun",
+    "cat": "nature",
+    "pic": "💨",
+    "say": "Wind.",
+    "audio": "wind",
+    "avoid": [
+     "cloud"
+    ],
+    "node": 4,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "skate",
+    "en": "skate",
+    "sv": "åka skridskor",
+    "pos": "verb",
+    "cat": "action",
+    "pic": "⛸️",
+    "say": "Skate.",
+    "audio": "skate",
+    "avoid": [
+     "ice"
+    ],
+    "node": 4,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "paper",
+    "en": "paper",
+    "sv": "papper",
+    "pos": "noun",
+    "cat": "thing",
+    "pic": "📄",
+    "say": "Paper.",
+    "audio": "paper",
+    "node": 6,
+    "foils": [
+     "pencil"
+    ],
+    "from": 3
+   },
+   {
+    "id": "school",
+    "en": "school",
+    "sv": "skola",
+    "pos": "noun",
+    "cat": "home",
+    "pic": "🏫",
+    "say": "School.",
+    "audio": "school",
+    "node": 6,
+    "foils": [],
+    "from": 1
+   },
+   {
+    "id": "brother",
+    "en": "brother",
+    "sv": "bror",
+    "pos": "noun",
+    "cat": "family",
+    "pic": "👦",
+    "say": "Brother.",
+    "audio": "brother",
+    "avoid": [
+     "friend"
+    ],
+    "node": 7,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "sister",
+    "en": "sister",
+    "sv": "syster",
+    "pos": "noun",
+    "cat": "family",
+    "pic": "👧",
+    "say": "Sister.",
+    "audio": "sister",
+    "avoid": [
+     "friend"
+    ],
+    "node": 7,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "friend",
+    "en": "friend",
+    "sv": "kompis",
+    "pos": "noun",
+    "cat": "family",
+    "pic": "🧑‍🤝‍🧑",
+    "say": "Friend.",
+    "audio": "friend",
+    "avoid": [
+     "hug",
+     "play"
+    ],
+    "node": 9,
+    "foils": [],
+    "from": 4
+   },
+   {
+    "id": "next_to",
+    "en": "next to",
+    "sv": "bredvid",
+    "pos": "function",
+    "cat": "small",
+    "pic": "↔️",
+    "say": "Next to.",
+    "audio": "next_to",
+    "accept": [
+     "next two"
+    ],
+    "node": 10,
+    "foils": [],
+    "from": 4
+   }
+  ],
+  "sentences": []
+ }
+}

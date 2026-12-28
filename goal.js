@@ -13,6 +13,7 @@ import { newSphinxLit, drawSphinx, sit } from './boss/sphinx-fig.js';
 import { newWitchLit, drawWitch, brew } from './boss/witch-fig.js';
 import { newGiantLit, drawGiant, stand } from './boss/giant-fig.js';
 import { newLit, drawMech, idlePose } from './boss/mech.js';
+import { newKingLit, drawKing, chat, LIGHT as KING_L } from './boss/king-fig.js';
 import { LIGHT as SPHINX_L } from './boss/sphinx-layer.js';
 import { LIGHT as WITCH_L } from './boss/witch-layer.js';
 import { LIGHT as GIANT_L } from './boss/giant-layer.js';
@@ -21,11 +22,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const FACE = new Map();
 // Bossarna med ljussatt figur (boss/*-fig.js): samma figur som i striden. Övriga ritas med sin punktbild ur enemies.js.
 const HD = {
-  gatfull: [newSphinxLit, drawSphinx, sit, SPHINX_L], blubb: [newWitchLit, drawWitch, brew, WITCH_L], frostina: [newGiantLit, drawGiant, stand, GIANT_L],
+  gatfull: [newSphinxLit, drawSphinx, sit, SPHINX_L], blubb: [newWitchLit, drawWitch, brew, WITCH_L], frostina: [newGiantLit, drawGiant, stand, GIANT_L], askar: [newKingLit, drawKing, chat, KING_L],
   stomper: [newLit, drawMech, idlePose, { amb: [0.3, 0.26, 0.36], dirs: [{ d: [-0.7, -0.5, 0.6], c: [0.95, 0.75, 0.6] }, { d: [0.8, -0.4, 0.15], c: [0.5, 0.45, 1.1], rim: true }] }],
 };
 // Ansiktets ruta i bilden: mitten (andel av bredd och höjd) och sidan (andel av höjden).
-const CROP = { glomsk: [0.42, 0.24, 0.34], gatfull: [0.44, 0.23, 0.42], blubb: [0.5, 0.36, 0.34], frostina: [0.36, 0.33, 0.4], stomper: [0.2, 0.22, 0.4], askar: [0.5, 0.25, 0.45] };
+const CROP = { glomsk: [0.42, 0.24, 0.34], gatfull: [0.44, 0.23, 0.42], blubb: [0.5, 0.36, 0.34], frostina: [0.36, 0.33, 0.4], stomper: [0.2, 0.22, 0.4], askar: [0.42, 0.27, 0.4] };
 function figure(id) {
   const d = ROSTER.find((e) => e.id === id); if (!d) return null;
   let c = document.createElement('canvas');

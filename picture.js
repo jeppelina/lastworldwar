@@ -1,13 +1,15 @@
 // Två övningar där barnet visar vad en mening betyder (v38, K.ex.pics i balance.js). Meningarna står i pictasks.js.
 //   make_picture  "Two dogs and a cat.": tryck in rätt saker i ringen och sedan på ✔. Det som är fel hoppar tillbaka.
 //   place_it      "The cat is under the table.": tryck på rätt plats i rummet (room.js).
+//   the_order     beställningen i Cloud Castle (ask.js): samma mekanik som Gör bilden, med en gäst och en bricka.
 // Meningen står skriven och orden lyses upp när rösten säger dem. Felen räknas som i meningsbygget: det första är gratis,
 // sedan slår fienden (quiz.onSlip), och efter två fel visas svaret. En mening utan fel ger orden poäng (quiz.js, credit).
 import { PICTASKS, COLORS } from './pictasks.js';
 import { tierOf, isDue } from './words.js';
 import { pic, artStillURL } from './pics.js';
 import { K } from './balance.js';
-import { renderWho, renderCards } from './who.js';
+import { renderWho, renderCards, live, ME } from './who.js';
+import { renderAnswer, renderPath } from './ask.js';
 
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -75,9 +77,11 @@ function text(wordEl, s, silent) {
 export function renderPicture(q, c) {
   const { task, quizEl, wordEl, P } = c, s = task.sentence; text(wordEl, s, task.silent);
   // Ett fel: samma regel som i meningsbygget. Returnerar true när svaret ska visas.
-  const slip = () => { task.slips = (task.slips || 0) + 1; if (q.sfx) q.sfx('wrong'); if (q.onSlip) q.onSlip(task); if (task.slips === 1 || task.slips === 3) P(c.slow); return task.slips >= 2; };
+  const slip = (quiet) => { task.slips = (task.slips || 0) + 1; if (q.sfx) q.sfx('wrong'); if (q.onSlip) q.onSlip(task); if (!quiet && (task.slips === 1 || task.slips === 3)) P(c.slow); return task.slips >= 2; };
   q.introText = (l) => text(wordEl, l, false);
   if (task.type === 'build_cards') return renderCards(q, c, slip);      // meningen skrivs i rutorna, inte i ordrutan
+  if (task.type === 'cloud_path') return renderPath(q, c, slip, (el, l) => text(el, l, false));
+  if (task.type === 'answer_it') { renderAnswer(q, c, slip); return task.speak ? task.speak() : P(c.en); }
   (task.type === 'who_is' ? renderWho : task.type === 'place_it' ? place : make)(q, c, slip);
   const again = quizEl.querySelector('.again'), play = again.onclick;
   if (task.silent) { again.classList.add('tapme'); again.onclick = () => { again.classList.remove('tapme'); task.heard = true; play(); }; } else if (task.type !== 'who_is') P(c.en);      // Vem är det? spelar själv, efter sin första visning
@@ -85,8 +89,9 @@ export function renderPicture(q, c) {
 
 function make(q, { task, quizEl, frame, P, en, finish, locked }, slip) {
   const s = task.sentence; task.shown = task.field.length;
-  frame('<div class="qmake"><div class="qfield"></div><div class="qring"></div><button class="qdone" disabled aria-label="Done">✔</button></div>');
-  const F = quizEl.querySelector('.qfield'), Q = quizEl.querySelector('.qring'), go = quizEl.querySelector('.qdone'); let busy = false;
+  frame(`<div class="qmake${s.who && task.type === 'the_order' ? ' order"><div class="qguest"></div>' : '">'}` + '<div class="qfield"></div><div class="qring"></div><button class="qdone" disabled aria-label="Done">✔</button></div>');
+  const F = quizEl.querySelector('.qfield'), Q = quizEl.querySelector('.qring'), go = quizEl.querySelector('.qdone'), guest = quizEl.querySelector('.qguest'); let busy = false;
+  const greet = (mode) => { if (guest) guest.replaceChildren(live(`${s.who}:${mode}`, q.me || ME)); }; greet('idle');
   const fit = (el, n) => { const w = el.clientWidth - 14, h = el.clientHeight - 14; let t = 38; for (let k = 1; k <= n; k++) t = Math.max(t, Math.min(w / k - 6, h / Math.ceil(n / k) - 6)); return t; };
   const need = Object.values(s.want).reduce((a, b) => a + b, 0), t = Math.floor(Math.min(96, fit(F, task.field.length), fit(Q, Math.max(4, need + 1)))); F.style.setProperty('--t', t + 'px'); Q.style.setProperty('--t', t + 'px');
   const upd = () => { go.disabled = !Q.children.length; }, hop = (b) => { if (busy || locked()) return; b.classList.remove('nudge'); (b.parentNode === F ? Q : F).appendChild(b); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (q.sfx) q.sfx('tap'); upd(); };
@@ -103,7 +108,7 @@ function make(q, { task, quizEl, frame, P, en, finish, locked }, slip) {
   go.onclick = () => {
     if (busy || locked() || !Q.children.length) return;
     const left = { ...s.want }, bad = []; for (const b of Q.children) { if (left[b.dataset.k] > 0) left[b.dataset.k]--; else bad.push(b); }
-    if (!bad.length && Object.values(left).every((n) => n === 0)) { Q.classList.add('ok'); go.disabled = true; P(en); return finish(true); }
+    if (!bad.length && Object.values(left).every((n) => n === 0)) { Q.classList.add('ok'); go.disabled = true; greet('happy'); if (!guest) P(en); return finish(true); }
     busy = true; Q.classList.add('bad'); const show = slip();
     setTimeout(() => { busy = false; Q.classList.remove('bad'); bad.forEach((b) => F.appendChild(b)); upd();      // det som är rätt ligger kvar
       if (show) for (const [k, n] of Object.entries(left)) [...F.children].filter((x) => x.dataset.k === k).slice(0, n).forEach((x) => x.classList.add('nudge')); }, 520);

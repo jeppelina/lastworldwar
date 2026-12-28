@@ -234,7 +234,12 @@
 //                    Första fienden på en bana är alltid vanlig. Ny läkning efter varje slagen fiende (K.healWin). Ett fel ord i en mening
 //                    ger ett halvt slag (K.ex.slipHit). Uppförsbacke: de första banorna i värld 2 till 6 har ease över 1 (nodes.ease).
 //                    Underlag: docs/research/strid-2026-12-28.md. Guld, xp och priser är oförändrade.
-export const version = 45;
+//   v46  2026-12-28  Cloud Castle öppnar: 25 nya ord och 40 meningar, mest frågor och svar. Tre nya övningar (K.ex.ask, ask.js): svara på
+//                    frågan (answer_it), molnstigen (cloud_path: up, down, left, right) och beställningen (the_order). Boss med egen
+//                    mekanik: The Babbling Cloud King (K.boss.king). Uppdragen finns nu också här (quests.js, home = 5) i stället för
+//                    ordmätaren: till Frost Mountains, Sentence Volcano och Mushroom Swamp. Åtta verb som aldrig haft bild (go, come,
+//                    hear, read, play, take, close, help) har fått en. Fiender, guld, xp och priser är oförändrade.
+export const version = 46;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -300,7 +305,11 @@ export const K = {
     // talk (v39): meningsbanorna i värld 5 (talk per nod i innehållet). Andelar av frågorna: who = Vem är det?, pics = gör bilden
     // och placera, cards = bildkort i meningen (bara den som inte läser). elsewhere = chans för Vem är det? på andra banor.
     talk: { who: 0.28, pics: 0.28, cards: 0.24, elsewhere: 0.08 },
-    credit: ['make_picture', 'place_it', 'build_sentence', 'spell_chant', 'who_is', 'build_cards'], creditAs: 'listen_pick_picture',      // meningar utan fel ger orden poäng (v38)
+    // ask (v46, ask.js): banorna i Cloud Castle (ask per nod i innehållet). share = chans per fråga för en av de tre nya övningarna,
+    // talk = hur stor del av de övriga frågorna som får gå till värld 5:s meningsövningar, home = hur mycket oftare banans egen övning
+    // kommer. path = molnstigen: rutnät, antal steg vid start (small = den som inte läser och yngre läget), mest steg och mest håll per gång.
+    ask: { share: 0.36, talk: 0.45, home: 3, path: { cols: 5, rows: 3, steps: 3, small: 2, max: 5, chunk: 3 } },
+    credit: ['answer_it', 'cloud_path', 'the_order', 'make_picture', 'place_it', 'build_sentence', 'spell_chant', 'who_is', 'build_cards'], creditAs: 'listen_pick_picture',      // meningar utan fel ger orden poäng (v38)
     slipHit: 0.5,                        // ett fel ord i en mening ger så stor del av ett vanligt slag (v45)
     slipMin: 0.08,                       // de fel som ger slag tar minst så stor andel av hjältens fulla liv (v37)
     ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
@@ -376,9 +385,9 @@ export const K = {
   // sin första stjärna: minst `share` av banans ord är på nivå `tier` (1 = Iron). from = första världsindex som har milstolpar.
   // En klarad bana låses aldrig igen, och föräldern kan öppna allt i en värld (samma knapp som för bossen).
   // also (v32): per världsindex, krav på ord i tidigare världar (världsindex 0 = värld 1, tier 3 = Gold, n ord).
-  // Uppdragen (v39, quests.js): i världen med index world krävs de tre uppdragen för bossen, i stället för ordmätaren. waves = striderna
-  // i ett uppdrag. Fienderna kommer från den gamla världen men är lika starka som banan i Sentence Volcano som uppdraget hör till.
-  quest: { on: true, world: 4, waves: [1, 2, 2] },
+  // Uppdragen (v39, quests.js): i världarna som har uppdrag (home i quests.js) krävs de tre uppdragen för bossen, i stället för ordmätaren. waves = striderna
+  // i ett uppdrag. Fienderna kommer från den gamla världen men är lika starka som banan som uppdraget hör till.
+  quest: { on: true, waves: [1, 2, 2] },
   gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10 }], 4: [{ world: 3, tier: 2, n: 0, young: 32 }] } }, node: { on: true, share: 0.5, tier: 1, at: [4, 7], from: 1 } },
   gym: { questions: 18, daily: 5, focus: 6, focusAsk: 3, other: 6 },   // focus (v32): så många ord som kan stiga tränas upp till focusAsk gånger per pass; var other:e fråga är ett annat ord eller en mening   // ordgymmet: frågor per pass, och dagsbonus (fiendeguld på hjältens nivå) för första passet varje dag
   knownStart: 0,       // försprånget är borttaget (v13). Var 2,5 poäng för rätt svar vid första mötet. Gamla svar i loggen har sitt försprång sparat och spelas upp som förut.
@@ -413,7 +422,7 @@ export const K = {
   // Bossfighter med ordstenar (bossar som har en egen mekanik, se game/boss/ och "Bossfight med ordstenar" i rules.js).
   // Förstriden före bossen är en vanlig strid och rörs inte. Tas ett id bort ur `on` blir den bossen en vanlig frågestrid igen.
   boss: {
-    on: ['glomsk', 'gatfull', 'frostina', 'stomper'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35), The Iron Stomper (Sentence Volcano, v39)
+    on: ['glomsk', 'gatfull', 'frostina', 'stomper', 'askar'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35), The Iron Stomper (Sentence Volcano, v39), The Babbling Cloud King (Cloud Castle, v46)
     stones: 8,                   // ordstenar: en per löst uppgift, alla tända är seger
     phases: [1 / 3, 2 / 3],      // andel tända stenar där fas 2 och fas 3 börjar (8 stenar: efter 2 och 5, alltså 2 + 3 + 3 uppgifter)
     wrong: 1.5,                  // fel svar: bossens slag är så här många gånger bossens skada (K.tier.atk.boss gäller som förut)
@@ -426,6 +435,7 @@ export const K = {
     sphinx: { odd: { full: 4, small: 3 }, pattern: { full: 3, small: 2 }, clue: { full: 3, small: 2 }, clues: 3 },
     giant: { wall: { full: [4, 6, 6], small: [3, 4, 4] }, max: 6 },      // isblock i muren per fas, och högsta antalet stjärnor i ett block
     stomper: { mid: 5, extra: { full: [0, 0, 1], small: [1, 0, 1] } },      // mid = längsta meningen i fas 2, extra = kort för mycket per fas (läsarens fas 1 har alltid tre val)
+    king: { rounds: { full: [1, 1, 1], small: [1, 2, 1] }, answers: { full: 3, small: 2 } },      // rounds = meningar i rad per sten och fas (stämmer det?), answers = svar att välja på i fas 3
     review: 0.3,                 // andel av uppgifterna som hämtar sitt ord ur tidigare världar (repetition)
     talkMs: 2600,                // så länge står en replik från bossen kvar (går att trycka bort)
   },

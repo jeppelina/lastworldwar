@@ -768,7 +768,13 @@
    "sv": "öppna",
    "pos": "verb",
    "cat": "action",
-   "pic": null,
+   "pic": "🔓",
+   "newPic": true,
+   "avoid": [
+    "close",
+    "door",
+    "window"
+   ],
    "say": "Open.",
    "audio": "open",
    "node": 9,

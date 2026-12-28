@@ -358,8 +358,8 @@ function alsoReqs(k, p) {
   return out;
 }
 function bossGate(k, p = P) {
-  if (K.quest && K.quest.on && k === K.quest.world && CONTENT[k]) {      // Sentence Volcano: uppdragen i stället för ordmätaren
-    const have = QS.questsDone(p.quests), n = QS.QUESTS.length, ok = have >= n, forced = !!(p.open && p.open[R.WORLD_IDS[k]]);
+  if (K.quest && K.quest.on && QS.questsOf(k).length && CONTENT[k]) {      // Sentence Volcano och Cloud Castle: uppdragen i stället för ordmätaren
+    const have = QS.questsDone(p.quests, k), n = QS.questsOf(k).length, ok = have >= n, forced = !!(p.open && p.open[R.WORLD_IDS[k]]);
     const also = alsoReqs(k, p), miss = also.find((r) => !r.ok);
     return { quest: true, n, have, need: n, left: n - have, tier: '', forced, best: -1, mainOk: ok, gym: miss ? miss.gymWorld : -1, open: forced || (ok && !miss), reqs: [{ world: k + 1, tier: 'quests', color: '#ffd84a', have, need: n, ok, main: true }, ...also] };
   }
@@ -444,9 +444,9 @@ function miniInfo(w, nd, anchor) {
   return { mini: { name: gs.map((g) => g.name).join(' or '), desc: gs.length > 1 ? 'You choose.' : gs.length ? gs[0].desc : '', first: R.miniGold(rec, true), daily: R.miniGold(rec, false), played: !!(st && st.first), got: !!(st && (st.first === day || st.last === day)) } };
 }
 // Till kartan med rutan för en viss bana öppen.
-// ---------- Uppdragen i Sentence Volcano (quests.js, K.quest) ----------
+// ---------- Uppdragen i Sentence Volcano och Cloud Castle (quests.js, K.quest) ----------
 // Skuggor av tre saker syns, barnet trycker på den gröna knappen, kartan flyttar sig till den gamla världen, och striden börjar där.
-const questNow = () => (P && K.quest && K.quest.on && CONTENT[K.quest.world] ? QS.pendingQuest(P.quests, (i) => isDone(K.quest.world, i)) : null);
+const questNow = () => (P && K.quest && K.quest.on ? QS.pendingQuest(P.quests, (h, i) => !!CONTENT[h] && isDone(h, i)) : null);
 // Ord ur klara uppdrag som det yngre läget inte har i sina egna listor: de fortsätter att repeteras i senare världar.
 const questItems = (k) => QS.QUESTS.filter((q) => (P.quests || {})[q.id] && q.world < k && CONTENT[q.world]).flatMap((q) => { const have = new Set(contentFor(q.world).items.map((it) => it.id)); return CONTENT[q.world].items.filter((it) => q.pool.includes(it.id) && !have.has(it.id) && P.words[it.id]); });
 function questContent(k, i, ws) {
@@ -503,7 +503,7 @@ function startBattle(k, i, node, w) {
   show('battle');
   P.words = P.words || {};
   node = { ...node, ...R.nodeInfo(w.id, i) };                // banans rekommenderade nivå och lättnad (balance.js)
-  if (node.quest) Object.assign(node, R.nodeInfo(K.quest.world, node.quest.after - 1), { waves: K.quest.waves });      // ett uppdrag: lika svårt som banan det hör till
+  if (node.quest) Object.assign(node, R.nodeInfo(node.quest.home, node.quest.after - 1), { waves: K.quest.waves });      // ett uppdrag: lika svårt som banan det hör till
   goal0 = { k: curWorldIdx(), r: goalNow(curWorldIdx(), k) };
   run = { level: P.level, stats: heroStats(P), words: 0, wordXp: 0, sparks: P.sparks ? P.sparks.earned : 0 };
   const C = node.quest ? questContent(k, i, node.questWords) : contentFor(k);                                   // världar med innehållsfil har byggd pedagogik, övriga kör enkla frågor tills vidare
@@ -675,12 +675,12 @@ function endBattle(r, k, i, node, w) {
   el.querySelector('.sv').textContent = r.win ? (bs ? bs.cheer[1] : found ? '(Du hittade det!)' : sv('good-job', 'Bra jobbat!').trim()) : pushy ? '(Träna ord på en lättare bana först!)' : sv('try-again', 'Försök igen!').trim();
   const acts = el.querySelector('.acts'); acts.innerHTML = '';
   // Till kartan, och därifrån till fliken Powers när en ny spark ska användas (kartan måste få veta att banan är klarad först).
-  const toMap = () => { enterMap(false); if (r.win) { MAP.state.gold = P.gold; MAP.finish(k, i, node.type === 'level' ? wordStars(k, i, r.stars) : r.stars); } afterMapChange(); if (r.win && k === (K.quest || {}).world && questNow() && questNow().after === i + 1) setTimeout(() => { if (screen === 'map') openQuest(); }, 2600); };      // ett nytt uppdrag visas av sig självt en gång
+  const toMap = () => { enterMap(false); if (r.win) { MAP.state.gold = P.gold; MAP.finish(k, i, node.type === 'level' ? wordStars(k, i, r.stars) : r.stars); } afterMapChange(); if (r.win && QS.questsOf(k).length && questNow() && questNow().home === k && questNow().after === i + 1) setTimeout(() => { if (screen === 'map') openQuest(); }, 2600); };      // ett nytt uppdrag visas av sig självt en gång
   const choose = () => { toMap(); openGear('powers'); };
   const btn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.onclick = () => { el.hidden = true; if (battle) battle.destroy(); battle = null; if (ups) levelUp(before, fn, newSparks, fn === choose ? null : choose); else fn(); }; acts.appendChild(b); };
-  const home = () => { enterMap(false); MAP.state.gold = P.gold; MAP.setView('world', K.quest.world); afterMapChange(); };      // uppdraget är klart: hem till vulkanen
+  const home = () => { enterMap(false); MAP.state.gold = P.gold; MAP.setView('world', node.quest.home); afterMapChange(); };      // uppdraget är klart: hem till världen som uppdraget hör till
   if (newSparks) btn('Choose power', 'big', found ? () => { home(); openGear('powers'); } : choose);
-  if (found) { btn('Home 🌋', newSparks ? 'alt' : 'big', home); return play('audio/s/q_found.mp3'); }
+  if (found) { btn(node.quest && node.quest.home === 5 ? 'Home 🏰' : 'Home 🌋', newSparks ? 'alt' : 'big', home); return play('audio/s/q_found.mp3'); }
   if (node.quest) { btn('Try again', 'big', () => startBattle(k, i, node, w)); btn('Map', 'alt', home); return play('audio/en-try-again.mp3'); }
   if (canPractice) btn('Practice words', pushy ? 'big' : 'alt big', () => goPractice(target[0], target[1]));
   if (!r.win) btn('Try again', pushy ? 'alt' : '', () => startBattle(k, i, node, w));
@@ -1357,7 +1357,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
 (async function () {
   const art = await loadArt();
   words = (await (await fetch('audio/words.json')).json()).words;
-  for (const n of [1, 2, 3, 4, 5]) try { const c = await (await fetch(`content/world${n}.json`)).json(); c.items = c.items.filter((it) => it.isolated !== false); CONTENT[n - 1] = c; } catch (e) { console.error(`world${n}.json`, e); }
+  for (const n of [1, 2, 3, 4, 5, 6]) try { const c = await (await fetch(`content/world${n}.json`)).json(); c.items = c.items.filter((it) => it.isolated !== false); CONTENT[n - 1] = c; } catch (e) { console.error(`world${n}.json`, e); }
   for (const f of bossFiles()) try { BOSSDATA[f] = await (await fetch(f)).json(); } catch (e) { console.error(f, e); }      // saknas filen klarar sig bossen utan (se boss/sphinx.js)
   checkUpdate(); preloadPics();
   armyPool().then((a) => { ARMY = a; });                              // kejsarens armé (berättelsen): släpps in i banorna av ST.armyFor

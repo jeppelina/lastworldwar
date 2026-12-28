@@ -56,8 +56,8 @@ const order = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 //   Okända typer och okända fält hoppas över (en äldre klient ser nyare händelser utan att gå sönder).
 // Returnerar samma form som profilerna i main.js (utan name, look och heard som stannar på enheten).
 // Världar som gick att spela innan de var färdiga: en seger från en äldre balansversion än den här räknas inte som klarad
-// (guld och xp står kvar), så att barnet möter banans ord när världen öppnar. Frost Mountains fick sitt innehåll i v35, Sentence Volcano i v39.
-const OPENED = { frostbergen: 35, meningsvulkanen: 39 };
+// (guld och xp står kvar), så att barnet möter banans ord när världen öppnar. Frost Mountains fick sitt innehåll i v35, Sentence Volcano i v39, Cloud Castle i v46.
+const OPENED = { frostbergen: 35, meningsvulkanen: 39, molnslottet: 46 };
 export function fold(events, opts = {}) {
   const xpToLevel = opts.xpToLevel || defaultXpToLevel, day = opts.day || dayKey();
   const evs = [...events].sort(order);

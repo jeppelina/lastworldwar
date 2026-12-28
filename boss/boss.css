@@ -95,3 +95,12 @@
 .b-stomper .brow.qline { flex-wrap:wrap; gap:8px; align-items:center; } .b-stomper .qline.txt .slot { width:auto; min-width:clamp(56px, 9vw, 96px); height:clamp(44px, 9dvh, 60px); padding:0 10px; color:#1d1b2e; }
 .b-stomper .cards.qhandrow { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; } .b-stomper .cards.qhandrow > button { flex:none; }
 .b-stomper .bchip { font-size:clamp(20px, 4.4vmin, 32px); font-weight:800; } .b-stomper .bchip:disabled { opacity:.15; } .b-stomper .bchip.bad { background:#ffb3a8; animation:shake .4s; } .b-stomper .bchip.hint { box-shadow:0 0 0 5px #ffd75e; }
+
+/* The Babbling Cloud King (king.js): bilden till vänster, knapparna till höger */
+.quiz.b-askar .bmain { display:grid; grid-template:minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); gap:12px; align-items:stretch; } .quiz.b-askar .brow.kpic { height:auto; min-height:0; min-width:0; display:block; padding:0; } .kpic .qap { box-sizing:border-box; }
+.quiz.b-askar { height:max(clamp(140px, 40dvh, 290px), min(44dvh, 340px)); } .quiz.b-askar .cards { display:flex; gap:12px; min-width:0; min-height:0; align-items:center; justify-content:center; }
+.kbtn { flex:1 1 0; align-self:stretch; max-height:200px; margin:auto 0; border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:clamp(20px, 4.4vmin, 36px); font-weight:800; color:#fff; border:5px solid #fff5; } .kbtn i { font-style:normal; font-size:1.9em; line-height:1; }
+.kbtn.y { background:linear-gradient(#4fd487, #259a58); box-shadow:0 5px 0 #146a39; } .kbtn.n { background:linear-gradient(#ff7a62, #d8392c); box-shadow:0 5px 0 #8e1d18; } .kbtn.ok { border-color:#fff; transform:scale(1.04); } .kbtn.hint { border-color:#ffd75e; animation:nudge2 .6s infinite alternate ease-in-out; }
+.kdots { display:flex; flex-direction:column; gap:6px; align-self:center; } .kdots i { width:18px; height:18px; border-radius:50%; border:3px solid #fff8; } .kdots i.on { background:#ffd75e; border-color:#ffd75e; }
+.quiz.b-askar .kwords { flex-wrap:wrap; align-content:center; gap:8px; } .kwords .bchip { flex:none; min-width:52px; min-height:52px; font-size:clamp(20px, 4vmin, 32px); font-weight:800; } .kwords .bchip.lit { background:#ffe58a; } .kwords .bchip.bad { background:#ffb3a8; animation:shake .4s; } .kwords .bchip.hint { box-shadow:0 0 0 5px #ffd75e; } .kwords .bchip.gone { opacity:0; transform:translateY(-40px) rotate(20deg); transition:all .5s; }
+.kask .qans { flex:1; align-self:stretch; }
