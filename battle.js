@@ -39,7 +39,10 @@ export const roster = () => ROSTER;
 // ---------- Banans strider (reglerna står i rules.js) ----------
 // army (valfri): kejsarens armé ur berättelsen, se armyFor i story.js och buildRun i rules.js. Utan den är allt som förut.
 // mini (valfri): världens miniboss kan bli sista striden (K.miniboss, miniFight i rules.js). null = aldrig.
-export const buildRun = (worldIdx, nodeIdx, node, army = null, mini = null) => R.buildRun(worldIdx, nodeIdx, node, ROSTER, Math.random, army, mini);
+// Fiendesorterna (v45, K.foe i balance.js): märket vid livmätaren och raden under namnet när fienden kommer.
+const KIND = { heavy: { icon: '💥', title: 'HEAVY HITTER', line: 'One mistake hurts a lot!' }, tank: { icon: '🛡️', title: 'TANK', line: 'It has lots of life!' }, quick: { icon: '⚡', title: 'QUICK', line: 'It attacks again and again!' } };
+const EMBER = ramp('#ff4a3a'), STEEL = ramp('#9fb0c6'), WIND = ramp('#dff3ff'), LIFE = ramp('#63e08a');
+export const buildRun = (worldIdx, nodeIdx, node, army = null, mini = null) => R.buildRun(worldIdx, nodeIdx, node, ROSTER, Math.random, army, mini, Math.random);      // sista slumpen: fiendesorterna (v45)
 // Minibossar i vanliga banor med sannolikheten i balance.js. o.mini === false stänger av dem. För prov i webbläsaren:
 // globalThis.LV_MINI = 1 ger en miniboss i varje bana som kan ha en (bara i minnet, sparas aldrig).
 const miniOdds = (o) => (o.mini === false || !R.K.miniboss ? null : typeof globalThis.LV_MINI === 'number' ? { chance: globalThis.LV_MINI } : {});
@@ -343,14 +346,17 @@ export class Battle {
     if (this.hd && this.S > 2) { this.S = 2; this.g = new Sharp(W, H, 2); }      // bossens lager är i dubbel upplösning
     this.mb = f.mini && MB.has(d.id) ? MB.MB[d.id] : null; this.$('.foe').classList.toggle('mini', !!this.mb);
     this.hud(); this.phase = 'intro'; this.introAt = this.now();
+    // Vilan efter en slagen fiende (K.healWin): livet som kom tillbaka stiger grönt över hjälten.
+    if (this.run.healed > 0) { this.float(`+${this.run.healed} ♥`, this.heroX, this.groundY - 56, 'heal'); this.burst(this.heroX, this.groundY - 24, 12, LIFE, 50); if (this.sfx) this.sfx('good'); }
     // Miniboss: entrén och namnskylten i stället för den vanliga skylten, och första frågan när filmen är slut eller överhoppad.
     if (this.mb) { this.introAt = -99; return this.startCine('enter', en.members[0], () => { if (!this.over) this.ask(); }); }
     if (this.hd && spec.film && this.bossFilm) {                 // filmen ligger över hela striden, och första frågan kommer när den är slut
       this.el.classList.add('filming'); const go = () => { this.film = null; this.el.classList.remove('filming'); if (!this.over) { this.introAt = this.now(); this.ask(); } };
       try { this.film = spec.film(this.el, this.bossFilm(d, go)); return; } catch (e) { console.error('film', e); this.el.classList.remove('filming'); }
     }
-    this.banner(f.tier === 'boss' ? `BOSS: ${d.name}` : n > 1 ? `${n} × ${d.name}` : d.name, f.tier === 'boss');
-    this.later(() => { if (!this.over) this.ask(); }, f.tier === 'boss' ? 1800 : 1200);
+    const kd = KIND[f.kind];
+    this.banner(f.tier === 'boss' ? `BOSS: ${d.name}` : n > 1 ? `${n} × ${d.name}` : d.name, f.tier === 'boss', kd);
+    this.later(() => { if (!this.over) this.ask(); }, kd ? 2300 : f.tier === 'boss' ? 1800 : 1200);
   }
   // ----- minibossens filmer (miniboss.js): kind 'enter' eller 'defeat', m = medlemmen som filmen gäller, done = det som kommer sedan -----
   startCine(kind, m, done) {
@@ -363,15 +369,20 @@ export class Battle {
     this.cine = null; if (this.ov) { this.ov.remove(); this.ov = null; }
     if (c.done) this.hold(c.done);
   }
-  banner(text, big) { const b = this.$('.banner'); b.textContent = text; b.className = 'banner on' + (big ? ' boss' : ''); clearTimeout(this.bt); this.bt = setTimeout(() => (b.className = 'banner'), big ? 1600 : 1000); }
+  // kd: fiendesorten (KIND), visas som en egen rad med märke under namnet.
+  banner(text, big, kd = null) {
+    const b = this.$('.banner'); b.textContent = text; b.className = 'banner on' + (big ? ' boss' : '') + (kd ? ' kind' : '');
+    if (kd) b.insertAdjacentHTML('beforeend', `<b>${kd.icon} ${kd.title}</b><small>${kd.line}</small>`);
+    clearTimeout(this.bt); this.bt = setTimeout(() => (b.className = 'banner'), kd ? 2100 : big ? 1600 : 1000);
+  }
   alive() { return R.alive(this.run); }
   hud() {
     const h = this.hero, e = this.enemy, f = e.f, hp = e.members.reduce((s, m) => s + Math.max(0, m.hp), 0), mx = e.members.length * f.hpEach;
     this.$('.me i').style.width = (100 * h.hp / h.maxHp) + '%'; this.$('.me span').textContent = Math.max(0, h.hp);
-    this.$('.foe .name').textContent = f.def.name + (f.n > 1 ? ` ×${this.alive().length}` : '');
+    this.$('.foe .name').textContent = (KIND[f.kind] ? KIND[f.kind].icon + ' ' : '') + f.def.name + (f.n > 1 ? ` ×${this.alive().length}` : '');
     this.$('.foe i').style.width = (100 * hp / mx) + '%';
-    this.$('.cd').textContent = '⚔'.repeat(Math.max(0, f.every - e.cd + 1)) + '·'.repeat(Math.max(0, e.cd - 1));
-    this.$('.cd').classList.toggle('now', e.cd <= 1);
+    this.$('.cd').textContent = f.every ? '⚔'.repeat(Math.max(0, f.every - e.cd + 1)) + '·'.repeat(Math.max(0, e.cd - 1)) : '';      // bara den som slår av sig själv har en nedräkning (v45)
+    this.$('.cd').classList.toggle('now', !!f.every && e.cd <= 1);
     this.$('.wave').textContent = `Fight ${this.run.fi + 1}/${this.run.fights.length}`;
     this.el.querySelectorAll('.streak i').forEach((p, i) => p.classList.toggle('on', !!this.power || i < this.run.streak));      // Power start: alla tre lyser tills den är använd
     this.$('.streak').classList.toggle('full', !!this.power || this.run.streak >= R.K.superStreak);
@@ -500,6 +511,30 @@ export class Battle {
     }
     this.hud();
   }
+  // Fiendesorten syns på fienden (v45). heavy: rött sken i marken och glöd som stiger. tank: en stålsköld framför kroppen som
+  // skakar vid träff. quick: vindstreck bakom, och figuren rör sig nästan dubbelt så fort.
+  kindBack(g, kind, x, d, now, ea) {
+    const gy = this.groundY, w = d.w * 0.5;
+    if (kind === 'heavy') {
+      const k = 0.5 + 0.5 * Math.sin(now * 5);
+      g.begin(); g.ell(x, gy + 1, w * 1.1 + 3 + k * 4, 3.6 + k, EMBER, false, null, 1); g.ell(x, gy + 1, w * 0.95 + k * 4, 2.6 + k * 0.6, EMBER, false, null, 2); g.ell(x, gy + 1, w * 0.6 + k * 3, 1.6, EMBER, false, null, 3); g.end({ outline: false, edge: false });
+      if (Math.random() < 0.6 + ea * 0.4) this.fx.push({ kind: 'p', t0: now, dur: 0.75, x: x + rr(-w, w), y: gy - 1, vx: rr(-6, 6), vy: rr(-70, -40), rp: Math.random() < 0.5 ? EMBER : SPARK, lv: 4 });
+    }
+    if (kind === 'quick') {
+      g.begin();
+      for (let i = 0; i < 5; i++) { const u = (now * 2.4 + i * 0.37) % 1, y = gy - d.h * (0.15 + 0.17 * i), L = 8 + (i % 3) * 5, x0 = Math.round(x + w * 0.5 + u * (w + 18)); if (u < 0.85) for (let j = 0; j < L; j++) g.set(x0 + j, Math.round(y), WIND, j < 3 ? 5 : 4); }
+      g.end({ outline: false, edge: false });
+    }
+  }
+  kindFront(g, kind, x, d, now, hurt) {
+    if (kind !== 'tank') return;
+    const h = Math.max(16, Math.min(46, d.h * 0.62)), w = h * 0.72, cx = x - d.w * 0.5 - w * 0.12 + hurt * 3, cy = this.groundY - h * 0.56 - (d.fly ? d.h * 0.2 : 0) + Math.sin(now * 2) * 0.6;
+    g.push(cx, cy, hurt * 0.14, h / 40);
+    g.begin(); g.poly([[-14, -18], [0, -21], [14, -18], [14, 2], [9, 13], [0, 20], [-9, 13], [-14, 2]], STEEL, 2); g.poly([[-10.5, -14.5], [0, -17], [10.5, -14.5], [10.5, 1], [6.5, 10], [0, 15], [-6.5, 10], [-10.5, 1]], STEEL, 4);
+    g.poly([[-2, -16.5], [2, -16.5], [2, 14], [0, 15], [-2, 14]], STEEL, 2); g.poly([[-10.5, -5], [10.5, -5], [10.5, -1], [-10.5, -1]], STEEL, 2);
+    g.ell(0, -3, 4.2, 4.2, SPARK); for (const [a, b] of [[-11.5, -15.5], [11.5, -15.5], [-11.5, 1], [11.5, 1]]) g.ell(a, b, 1.2, 1.2, WHITE, false, null, 5);
+    g.end(); g.pop();
+  }
   sparks(x, y, n) { this.burst(x, y, n, SPARK, 90); }
   burst(x, y, n, rp, speed) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = speed * (0.3 + Math.random() * 0.7); this.fx.push({ kind: 'p', t0: this.now(), dur: 0.25 + Math.random() * 0.35, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, rp, lv: 3 + (i % 3) }); } }
 
@@ -518,7 +553,7 @@ export class Battle {
       this.later(go, this.show && this.hd ? this.show.winMs : 900);      // egen segerscen
       return;
     }
-    if (next === 'enemy') this.enemyAttack(); else { this.hud(); this.phase = 'wait'; this.askSoon(free ? 1100 : 2500); }
+    if (next === 'enemy') { this.enemyAttack(); this.anim.auto = true; } else { this.hud(); this.phase = 'wait'; this.askSoon(free ? 1100 : 2500); }
   }
   // kind: vilken av bossens två attacker som spelas (bara bossar med egen mekanik skickar med den).
   enemyAttack(kind) { const look = this.bf ? this.bf.spec : this.show; if (this.show && kind === undefined) { kind = (this.showN || 0) % 2; this.showN = (this.showN || 0) + 1; } R.resetCountdown(this.run); this.anim = { who: 'enemy', t0: this.now(), dur: this.hd && look && look.dur ? look.dur[kind || 0] : this.bf ? 1.05 : 0.85, fired: new Set(), kind: kind || 0, guard: this.guardFor() }; }
@@ -557,9 +592,11 @@ export class Battle {
     for (let i = 0; i < 4; i++) this.fx.push({ kind: 'p', t0: now, dur: 0.3, x: this.heroX - 6 + i * 4, y: gy - 1, vx: -25 - i * 8, vy: -15 - i * 4, rp: DUST, lv: 4 });
   }
   enemyHit(slip = false) {
-    const dmg = this.bf ? this.bf.strike() : R.enemyStrike(this.run, Math.random, slip ? R.K.ex.slipMin : 0);
-    this.hero.flashUntil = this.now() + 0.14; this.hero.hurtAt = this.now(); this.shake = Math.max(this.shake, this.bf ? 6 : 4);
-    this.float(dmg > 0 ? `-${dmg}` : 'Phew!', this.heroX, this.groundY - 56, 'hurt'); this.burst(this.heroX, this.groundY - 26, 8, RED, 60); this.hud();
+    const dmg = this.bf ? this.bf.strike() : R.enemyStrike(this.run, Math.random, slip ? R.K.ex.slipMin : 0, slip ? R.K.ex.slipHit ?? 1 : this.anim && this.anim.auto ? this.enemy.f.tick || 1 : 1), heavy = !this.bf && this.enemy.f.kind === 'heavy';
+    this.hero.flashUntil = this.now() + 0.14; this.hero.hurtAt = this.now(); this.shake = Math.max(this.shake, heavy ? 10 : this.bf ? 6 : 4);
+    this.float(dmg > 0 ? `-${dmg}` : 'Phew!', this.heroX, this.groundY - 56, 'hurt'); this.burst(this.heroX, this.groundY - 26, heavy ? 22 : 8, RED, heavy ? 110 : 60);
+    if (heavy) this.fx.push({ kind: 'shock', t0: this.now(), dur: 0.45, x: this.heroX, y: this.groundY, r: 60 });
+    this.hud();
   }
   // Ett snedsteg mitt i en uppgift (fel ord när en mening byggs): fienden slår, men uppgiften står kvar och nedräkningen rörs inte.
   slip() {
@@ -643,11 +680,14 @@ export class Battle {
       if (d.fly) { g.begin(); g.ell(ex, groundY + 1.5, d.w * 0.3, 2, SHADOW, false, null, 1); g.end({ outline: false, edge: false }); }
       if (dead >= 0 && Math.floor(dead * 16) % 2) return;
       const ti = m.tint && now < m.tint.until && !(now < m.flashUntil) ? tintSnap(g, Math.round(ex - d.w * 0.6 - 4), Math.round(groundY - d.h - 6), Math.round(ex + d.w * 0.6 + 4), groundY + 2) : null;   // frost eller skugga efter träffen (v3)
-      g.push(ex, groundY + (dead > 0 ? Math.round(dead * 8) : 0)); g.flash = now < m.flashUntil;
+      const kn = dead < 0 && !cn ? f.kind : null, ks = f.kind === 'heavy' || f.kind === 'tank' ? 1.15 : 1;
+      if (kn) this.kindBack(g, kn, ex, d, now, ea);
+      g.push(ex, groundY + (dead > 0 ? Math.round(dead * 8) : 0), 0, ks); g.flash = now < m.flashUntil;
       const pose = { attack: ea && (al[0] === m || f.n > 1) ? ea : 0, hurt: hurtE };
       if (this.bf) Object.assign(pose, this.bf.pose(a));         // attackKind, phase, defeated, talk (valfria fält i bosses.js)
-      try { d.draw(g, now + m.ph, pose); } catch (e) { if (!this.err) { this.err = 1; console.error(d.id, e); } }
+      try { d.draw(g, (f.kind === 'quick' ? now * 1.8 : now) + m.ph, pose); } catch (e) { if (!this.err) { this.err = 1; console.error(d.id, e); } }
       g.flash = false; g.pop();
+      if (kn) this.kindFront(g, kn, ex, d, now, hurtE);
       if (ti) tintApply(g, ti, m.tint.rp, (now - m.tint.t0) / (m.tint.until - m.tint.t0));
     });
     if (cn) {

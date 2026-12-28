@@ -37,7 +37,7 @@ canvas, img { image-rendering:pixelated; }
 .scene canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center bottom; }
 .floaters { position:absolute; inset:0; pointer-events:none; }
 .fl { position:absolute; transform:translate(-50%, -50%); font-size:clamp(16px, 3.4vw, 28px); font-weight:800; color:#fff; text-shadow:0 2px 0 #000, 0 0 6px #000; animation:fl .9s ease-out forwards; white-space:nowrap; }
-.fl.crit { color:#ffe14d; font-size:clamp(22px, 4.6vw, 40px); } .fl.hurt { color:#ff6b6b; } .fl.gold { color:var(--gold); }
+.fl.crit { color:#ffe14d; font-size:clamp(22px, 4.6vw, 40px); } .fl.hurt { color:#ff6b6b; } .fl.gold { color:var(--gold); } .fl.heal { color:#7dffa6; font-size:clamp(20px, 4vw, 34px); animation-duration:1.4s; }
 @keyframes fl { to { transform:translate(-50%, -190%); opacity:0; } }
 .hud { position:absolute; left:0; right:0; top:0; display:flex; justify-content:space-between; gap:8px; padding:8px; font-size:13px; text-shadow:0 1px 0 #000; }
 .hud .hp { display:flex; align-items:center; gap:6px; background:#0f1120cc; border-radius:10px; padding:5px 9px; min-width:30%; }
@@ -53,6 +53,8 @@ canvas, img { image-rendering:pixelated; }
 .word:empty { display:none; }
 .banner { position:absolute; left:50%; top:42%; transform:translate(-50%, -50%) scale(.6); opacity:0; transition:all .25s cubic-bezier(.2, 1.6, .4, 1); font-size:clamp(20px, 5vw, 44px); font-weight:900; text-shadow:0 3px 0 #000, 0 0 14px #000; white-space:nowrap; pointer-events:none; }
 .banner.on { opacity:1; transform:translate(-50%, -50%) scale(1); } .banner.boss { color:#ff5a5a; }
+/* Fiendesorten under namnet (v45) */
+.banner b, .banner small { display:block; text-align:center; } .banner b { font-size:.72em; color:#ffd166; margin-top:4px; } .banner small { font-size:.42em; font-weight:700; margin-top:2px; }
 .quiz { flex:none; height:clamp(140px, 40vh, 290px); height:clamp(140px, 40dvh, 290px); display:flex; gap:10px; padding:10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); align-items:stretch; justify-content:center; }
 .speak { display:flex; flex-direction:column; gap:8px; }
 .speak button { flex:1; width:72px; border-radius:16px; font-size:30px; background:linear-gradient(#7c6cff, #4b3bd6); box-shadow:0 4px 0 #2c2190; }

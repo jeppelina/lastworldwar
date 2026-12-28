@@ -228,7 +228,13 @@
 //                    Målet visas tydligt i goal.js (mätare på kartan, sida med banorna).
 //   v44  2026-12-26  Yngre läget har samma krav som de andra (förälderns besked): inget tak för antalet ord vid bossen (bossMax 0 = inget tak)
 //                    och 10 Gold-ord från värld 1 vid boss 2 i stället för 6. Kvar är färre ord per bana (thin) och färre ordstenar (bossStones).
-export const version = 44;
+//   v45  2026-12-28  Striderna (förälderns besked): rätt svar kostar inget, fel svar kostar mer. Fienderna slår inte längre av sig själva
+//                    (K.tier.every 0), utom sorten quick och en boss utan egen mekanik. K.tier.atk 0,8/1/1,3 -> se nedan. Nytt: K.foe,
+//                    fiendesorterna heavy (lite liv, slår mycket hårt), tank (mycket liv, slår svagare) och quick (slår var tredje tur).
+//                    Första fienden på en bana är alltid vanlig. Ny läkning efter varje slagen fiende (K.healWin). Ett fel ord i en mening
+//                    ger ett halvt slag (K.ex.slipHit). Uppförsbacke: de första banorna i värld 2 till 6 har ease över 1 (nodes.ease).
+//                    Underlag: docs/research/strid-2026-12-28.md. Guld, xp och priser är oförändrade.
+export const version = 45;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -242,11 +248,20 @@ export const K = {
   // Fiendetyper: 1 = liten, 2 = mellan, 3 = stor, boss.
   tier: {
     hp: { 1: 0.8, 2: 1.15, 3: 1.6, boss: 2.6 },
-    atk: { 1: 0.8, 2: 1, 3: 1.3, boss: 1.15 },
-    every: { 1: 4, 2: 3, 3: 3, boss: 3 },     // fienden slår var N:e tur även om man svarar rätt
+    atk: { 1: 2.2, 2: 2, 3: 2, boss: 1.15 },     // skadan vid ett fel svar (v45)
+    every: { 1: 0, 2: 0, 3: 0, boss: 3 },     // fienden slår var N:e tur även om man svarar rätt. 0 = aldrig (v45)
     gold: { 1: 1, 2: 2, 3: 3, boss: 6 },
     xp: { 1: 1, 2: 2, 3: 3, boss: 5 },
   },
+  // Fiendesorter (v45): svåra på olika sätt. Från andra striden på en vanlig bana är fienden med sannolikheten share en av sorterna.
+  // hp och atk = faktorer på fiendens liv och skada. every = slår var N:e tur även vid rätt svar, då med tick av sin skada.
+  // Svärmar, minibossar och bossar har ingen sort: de är redan speciella.
+  foe: { share: 0.6, kinds: {
+    heavy: { name: 'Heavy hitter', hp: 0.5, atk: 2.4, every: 0 },
+    tank: { name: 'Tank', hp: 1.3, atk: 0.8, every: 0 },
+    quick: { name: 'Quick', hp: 0.9, atk: 0.7, every: 3, tick: 0.6 },
+  } },
+  healWin: 0.4,       // så stor andel av sitt fulla liv får hjälten tillbaka när en fiende är slagen och nästa väntar (v45)
   // Vilka fiendetyper en bana har, efter hur långt in i världen den ligger (nodindex / 10).
   waves: [[0.25, [1, 1, 1]], [0.5, [1, 1, 2]], [0.75, [1, 2, 2]], [Infinity, [2, 2, 3]]],
   bossWaves: [2, 'boss'],
@@ -286,6 +301,7 @@ export const K = {
     // och placera, cards = bildkort i meningen (bara den som inte läser). elsewhere = chans för Vem är det? på andra banor.
     talk: { who: 0.28, pics: 0.28, cards: 0.24, elsewhere: 0.08 },
     credit: ['make_picture', 'place_it', 'build_sentence', 'spell_chant', 'who_is', 'build_cards'], creditAs: 'listen_pick_picture',      // meningar utan fel ger orden poäng (v38)
+    slipHit: 0.5,                        // ett fel ord i en mening ger så stor del av ett vanligt slag (v45)
     slipMin: 0.08,                       // de fel som ger slag tar minst så stor andel av hjältens fulla liv (v37)
     ice: { share: 0.35, gap: 4 },        // isblock (v35): på banor med blocks i innehållet (de två sista före The Shivering Giant). share = chans per fråga, minst gap frågor emellan
   },
@@ -473,7 +489,7 @@ export const TUNE = {
 // ---------- Banorna: rekommenderad nivå (rek) och lättnad per nod ----------
 // Ordningen följer map/data.js (nod för nod). null = kista eller minispel (de räknas efter närmast föregående bana).
 // Listorna får aldrig bli längre eller kortare på mitten: nodindex är det som sparas i barnens framsteg.
-// ease: andel av fiendens liv och skada (1 om inget anges). En boss som visar sig för hård lappas här, inte i kurvorna.
+// ease: andel av fiendens liv och skada (1 om inget anges, över 1 är svårare). En boss som visar sig för hård lappas här, inte i kurvorna.
 export const nodes = {
   rec: {
     ordskogen:       [1, 2, 3, null, 4, 5, null, 6, 6, 7, 8],
@@ -485,6 +501,12 @@ export const nodes = {
   },
   ease: {
     ordskogen: [0.45, 0.5, 0.55, null, 0.6, 0.68, null, 0.76, 0.84, 0.92, 1],
+    // Uppförsbacken in i en ny värld (v45): de första banorna är tuffare än sin nivå.
+    soloknen:        [1.2, 1.2, 1.15, null, 1.1],
+    svamptrasket:    [1.2, 1.2, 1.15, 1.1],
+    frostbergen:     [1.2, 1.2, 1.15, null, 1.1],
+    meningsvulkanen: [1.2, 1.2, 1.15, 1.1],
+    molnslottet:     [1.2, 1.2, 1.15, 1.1],
   },
   bossGearTier: [0, 1, 2, 3, 4, 6],      // väntad utrustning vid varje boss (bara simulatorns spärrkarta)
 };

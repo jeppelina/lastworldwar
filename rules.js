@@ -78,6 +78,18 @@ export function enemyStats(rec, ease, t, def) {
     xp: Math.max(1, Math.round(E.xp * Math.pow(E.xpGrowth, rec - 1) * T.xp[t])),
   };
 }
+// Fiendesorter (K.foe, v45): ger en vanlig fiende sorten kind (heavy, tank, quick). Guld och xp är desamma.
+export function withKind(f, kind) {
+  const D = K.foe && K.foe.kinds[kind]; if (!D) return f;
+  return Object.assign(f, { kind, hpEach: Math.max(1, Math.round(f.hpEach * D.hp)), atk: Math.max(1, Math.round(f.atk * D.atk)), every: D.every || 0, tick: D.tick || 1 });
+}
+// kinds är slumpen för sorterna. Utan den (simulatorn, tester) dras inga extra slumptal och alla är vanliga.
+export function addKinds(fights, node, rnd) {
+  const F = K.foe; if (!F || !(F.share > 0) || node.type === 'boss') return fights;
+  const names = Object.keys(F.kinds); let last = null;
+  fights.forEach((f, i) => { if (!i || f.n > 1 || f.mini || f.tier === 'boss' || rnd() >= F.share) return; const c = names.filter((n) => n !== last); last = c[Math.floor(rnd() * c.length)]; withKind(f, last); });
+  return fights;
+}
 // roster: listan med fiender (world, tier, count). Väljer en fiende per strid, helst olika.
 // Banans nivå och lättnad läses ur node.rec och node.ease. Saknas de slås de upp i balance.js.
 // army (valfri): { pool, chance, max } = kejsarens armé ur berättelsen (talen står under story.army i balance.js). Med sannolikheten chance byts högst
@@ -85,7 +97,7 @@ export function enemyStats(rec, ease, t, def) {
 // så balansen är densamma. Utan army dras inga extra slumptal: simulatorn och gamla anrop ger samma följd som förut.
 // mini (valfri): { chance } = världens miniboss (K.miniboss) kan bli banans sista strid, se miniFight. Utan mini dras inga
 // extra slumptal, så simulatorn och gamla anrop ger samma följd som förut.
-export function buildRun(worldIdx, nodeIdx, node, roster, rnd = Math.random, army = null, mini = null) {
+export function buildRun(worldIdx, nodeIdx, node, roster, rnd = Math.random, army = null, mini = null, kinds = null) {
   const info = node.rec != null ? node : nodeInfo(worldIdx, nodeIdx), rec = info.rec, ease = info.ease ?? 1;
   const inWorld = roster.filter((e) => e.world === worldIdx || e.world === -1);
   const byTier = (t) => { const c = inWorld.filter((e) => e.tier === t); return c.length ? c.flatMap((e) => Array(e.often || 1).fill(e)) : roster.filter((e) => e.tier === t); };      // often = fler lotter (enemies-space.js)
@@ -101,7 +113,7 @@ export function buildRun(worldIdx, nodeIdx, node, roster, rnd = Math.random, arm
   const fights = tiers.map((t, i) => enemyStats(rec, ease, t, defs[i]));
   const md = mini && miniDef(worldIdx, nodeIdx, node, roster);
   if (md && rnd() < (mini.chance ?? K.miniboss.chance)) { const last = fights.length - 1; fights[last] = miniFight(rec, ease, tiers[last], md); }
-  return fights;
+  return kinds ? addKinds(fights, node, kinds) : fights;
 }
 
 // ---------- Minibossar (K.miniboss) ----------
@@ -125,7 +137,8 @@ export function newRun(hero, fights) {
   return { hero: { hp: hero.maxHp, maxHp: hero.maxHp, atk: hero.atk }, fights, fi: -1, enemy: null, streak: 0, gold: 0, xp: 0, kills: 0 };
 }
 export function startFight(run) {
-  run.fi++;
+  run.fi++; run.healed = 0;
+  if (run.fi > 0 && K.healWin > 0) { const h = run.hero; run.healed = Math.max(0, Math.min(h.maxHp - h.hp, Math.round(h.maxHp * K.healWin))); h.hp += run.healed; }      // vila mellan två fiender (v45)
   const f = run.fights[run.fi];
   run.enemy = { f, cd: f.every, members: Array.from({ length: f.n }, () => ({ hp: f.hpEach, maxHp: f.hpEach })) };
   return run.enemy;
@@ -161,16 +174,17 @@ export function afterHeroAttack(run, free = false) {
     if (f.mini) run.mini = { id: f.def.id, name: f.def.name, gold: f.miniGold };      // slagen miniboss: en rad på resultatskärmen
     return run.fi + 1 < run.fights.length ? 'next' : 'won';
   }
-  if (free) return 'ask';
+  if (free || !run.enemy.f.every) return 'ask';      // every 0: fienden slår bara vid fel svar (v45)
   return --run.enemy.cd <= 0 ? 'enemy' : 'ask';
 }
 // Fienden börjar slå: nedräkningen börjar om (gäller både fel svar och när nedräkningen gått ut).
 export function resetCountdown(run) { run.enemy.cd = run.enemy.f.every; }
 // Fiendens slag landar. Returnerar skadan. Hjälten är besegrad om hero.hp <= 0 efteråt.
 // min: minsta andel av hjältens fulla liv som slaget tar (fel ord i en mening, K.ex.slipMin). 0 = bara fiendens vanliga slag.
-export function enemyStrike(run, rnd = Math.random, min = 0) {
+// part: del av slaget (quick som slår av sig själv, ett fel ord i en mening).
+export function enemyStrike(run, rnd = Math.random, min = 0, part = 1) {
   const f = run.enemy.f, n = alive(run).length;
-  const dmg = Math.max(1, Math.round(f.atk * (1 + K.swarmAtk * (n - 1)) * (K.spreadLo + rnd() * K.spreadWidth)), Math.round(min * run.hero.maxHp));
+  const dmg = Math.max(1, Math.round(f.atk * part * (1 + K.swarmAtk * (n - 1)) * (K.spreadLo + rnd() * K.spreadWidth)), Math.round(min * run.hero.maxHp));
   run.hero.hp -= dmg;
   return dmg;
 }
@@ -301,6 +315,6 @@ export function playTurn(run, correct, weaponType, rnd = Math.random) {
     if (next !== 'enemy') return next;
   } else answerWrong(run);
   resetCountdown(run);
-  enemyStrike(run, rnd);
+  enemyStrike(run, rnd, 0, correct ? run.enemy.f.tick || 1 : 1);
   return defeated(run) ? 'lost' : 'ask';
 }
