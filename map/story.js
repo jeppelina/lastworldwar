@@ -316,8 +316,8 @@ window.MAP_STORY = function (A) {
     return (m._water = out);
   }
   const inView = (p, pad = 0) => { const b = viewBox(); return p.x > b.x0 + pad && p.x < b.x1 - pad && p.y > b.y0 + pad && p.y < b.y1 - pad; };
-  const CRIT = { forest: ['rabbit', 'Hop hop!'], desert: ['lizard', 'Zip!'], swamp: ['frog', 'Ribbit!'], ice: ['penguin', 'Wheee!'], volcano: ['newt', 'Hot, hot!'], sky: ['bird', 'Tweet!'] };
-  const SKYK = { forest: 'rain', swamp: 'rain', sky: 'rain', desert: 'dust', ice: 'snow', volcano: 'ash' };
+  const CRIT = { forest: ['rabbit', 'Hop hop!'], desert: ['lizard', 'Zip!'], swamp: ['frog', 'Ribbit!'], ice: ['penguin', 'Wheee!'], volcano: ['newt', 'Hot, hot!'], sky: ['bird', 'Tweet!'], broken: ['rabbit', 'Hop hop!'] };
+  const SKYK = { forest: 'rain', swamp: 'rain', sky: 'rain', desert: 'dust', ice: 'snow', volcano: 'ash', broken: 'dust' };
   // Ett nytt litet liv. kinds = det som går i den här världen just nu, med vikter. Samma sak två gånger i rad undviks.
   function spawn(t) {
     const k = view.world, w = A.worlds[k], m = A.getWorld(k), opts = [['critter', 3], ['weather', 2], ['cart', 1.4], ['peek', 1.6]];

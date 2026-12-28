@@ -157,6 +157,30 @@
       }
     },
 
+    // The Broken Islands: bitar av alla världar i en mörk violett rymd.
+    broken: {
+      floating: true,
+      liq: ['#160d33', '#21154a', '#2e1f62'], foam: '#6a54b8', glint: '#8ff0ff', under: '#0e0824',
+      shore: ['#8a78b8', '#6a5a98'], ground: ['#4e4a72', '#5c5a80', '#6c6c90', '#8482a4'],
+      high: ['#5a6a5c', '#6c8068', '#80967a', '#9cae90'], cliff: ['#4c3c7c', '#2c2050'],
+      path: ['#c8b8f0', '#9a88cc'], pathEdge: '#34265e',
+      speck: ['#8ff0ff', '#ffffff', '#b094f4'], speckRate: 0.012, wet: 0.5, mtn: 0.5, particle: 'sparkle',
+      deco: [{ s: 'tree', p: 0.22, cl: 1 }, { s: 'cactus', p: 0.05 }, { s: 'shroom', p: 0.08, cl: 1 }, { s: 'ice', p: 0.05 }, { s: 'ember', p: 0.03 }, { s: 'rock', p: 0.05 }, { s: 'shard', p: 0.03, on: 'liq' }],
+      sprites(mini) {
+        const leaf = { leaf: ['#24483c', '#34644a', '#4a8458', '#7cb478'], trunk: '#5c4a6a', trunkD: '#3a2e4e', o: O }, grey = { leaf: ['#3a3460', '#4e487a', '#686298', '#948cc4'], trunk: '#4a3e62', trunkD: '#2e2644', o: O };
+        const mt = { l: '#8a7cb4', m: '#665a92', d: '#3e3468', o: O, sl: '#d8d0ff', sd: '#9a90cc' }, sh = A(['..RRR..', '.RwRRR.', 'RRRRwRR', '..ccc..', '..ccd..'], { R: '#b8506c', w: '#f0dcf0', c: '#d8ccdc', d: '#9c90b0' });
+        const isle = A(['...gGGg....', '.gGGGGGGg..', 'gGGsSSiIIg.', '.pppPPPpp..', '..ppPPpp...', '...pPPp....', '....pP.....', '.....p.....'], { g: '#4a8458', G: '#6cb06c', s: '#f0d090', S: '#e0b86c', i: '#d4f0ff', I: '#a0d4f4', p: '#6a58a4', P: '#4a3a86' }, '#120a2a');
+        return {
+          tree: mini ? [PX.treeRound(leaf, 3), PX.treeRound(grey, 2)] : [PX.treeRound(leaf, 6), PX.treeRound(grey, 5), PX.treeRound(grey, 6)],
+          cactus: [mini ? cactusMini('#6a9a6a', '#3c5a4a') : cactus('#6a9a6a', '#3c5a4a')], shroom: [sh], ice: [PX.iceSpike({ l: '#a8d8f4', hi: '#ffffff', d: '#5a86c0', o: O }, mini ? 3 : 5, mini ? 5 : 9, 5)],
+          ember: [PX.iceSpike({ l: '#e87848', hi: '#ffd070', d: '#8a3428', o: O }, mini ? 3 : 4, mini ? 4 : 7, 8)],
+          rock: [PX.rock(['#3e3468', '#665a92', '#948ac0'], O, mini ? 2 : 3)], shard: [isle],
+          mountain: mini ? many(2, (i) => PX.mountain(mt, 16, 11, 3, 50 + i, 2)) : many(3, (i) => PX.mountain(mt, 34 + i * 6, 24 + i * 3, 7, 60 + i, 2)),
+          landmark: A(['....y....', '...yYy...', '....y....', '...kKk...', '..kKKKk..', '.kKwKwKk.', '.kKKKKKk.', 'kKKKKKKKk', 'kKKKKKKKk', 'KKkKKKkKK'], { y: '#ffe27a', Y: '#ffffff', k: '#3a2870', K: '#241650', w: '#8ff0ff' }, '#0c0620')
+        };
+      }
+    },
+
     // Kommande kontinenter: grå, okänd mark. Alltid höljd i dimma.
     mystery: {
       liq: ['#1f4e96', '#2c6fc0', '#4d9ae6'], foam: '#d8f1ff', glint: '#8cc8f7', under: '#173a6e',

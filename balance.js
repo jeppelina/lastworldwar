@@ -239,7 +239,11 @@
 //                    mekanik: The Babbling Cloud King (K.boss.king). Uppdragen finns nu också här (quests.js, home = 5) i stället för
 //                    ordmätaren: till Frost Mountains, Sentence Volcano och Mushroom Swamp. Åtta verb som aldrig haft bild (go, come,
 //                    hear, read, play, take, close, help) har fått en. Fiender, guld, xp och priser är oförändrade.
-export const version = 46;
+//   v47  2026-12-28  The Broken Islands öppnar (värld 7, isles.js, K.isles): inga nya ord. Varje ö väljer åtta av barnets egna ord, de
+//                    svagaste först, och två rätta svar på ön gör ett ord fritt. Stjärnorna och bossens dörr räknar fria ord. Fienderna är
+//                    de gamla som skuggor. Boss med egen mekanik: The Emperor's Shadow (K.boss.shadow), barnet slåss med orden i boken.
+//                    Rek 38 till 44, butiken säljer Shadow till Star. Övriga världar är oförändrade.
+export const version = 47;
 
 // ---------- Striden och belöningarna (formlerna står i rules.js) ----------
 export const K = {
@@ -326,7 +330,7 @@ export const K = {
   // respektive två material över hi. Ett fynd får kräva högst `reach` nivåer över hjältens (det visar då nivån det kräver).
   shop: {
     weaponFirst: true,
-    worlds: [{ lo: 0, hi: 1 }, { lo: 1, hi: 2 }, { lo: 2, hi: 3 }, { lo: 3, hi: 4 }, { lo: 4, hi: 6 }, { lo: 6, hi: 9 }],
+    worlds: [{ lo: 0, hi: 1 }, { lo: 1, hi: 2 }, { lo: 2, hi: 3 }, { lo: 3, hi: 4 }, { lo: 4, hi: 6 }, { lo: 6, hi: 9 }, { lo: 7, hi: 9 }],
     up1: 0.03, up2: 0.01, reach: 4,
     // Sorternas intåg (v20, förälderns önskemål 2026-11-16). Varje sort hör till en grupp i `fade`: [första världen, materialets
     // tak där, steg per värld]. Taket i värld k är tak + steg * (k - första) avrundat nedåt, högst världens hi. Butiken säljer sorten i
@@ -389,6 +393,10 @@ export const K = {
   // i ett uppdrag. Fienderna kommer från den gamla världen men är lika starka som banan som uppdraget hör till.
   quest: { on: true, waves: [1, 2, 2] },
   gate: { boss: { share: 0.5, tier: 2, also: { 1: [{ world: 0, tier: 3, n: 10 }], 4: [{ world: 3, tier: 2, n: 0, young: 32 }] } }, node: { on: true, share: 0.5, tier: 1, at: [4, 7], from: 1 } },
+  // The Broken Islands (v47, isles.js): öarnas ord kommer ur barnets bok. n = ord per ö (young = yngre läget), free = rätta svar på ön som gör
+  // ett ord fritt, full = så många ger full glans. Stjärnor: half av orden fria, alla fria, alla med full glans. boss = andel fria ord som
+  // väcker skuggan. talk = andel av frågorna som är meningsövningar, old = chans att ett annat gammalt ord frågas i stället för öns.
+  isles: { n: 8, young: 6, free: 2, full: 3, per: 2, half: 0.5, boss: 0.8, talk: 0.35, old: 0.15 },
   gym: { questions: 18, daily: 5, focus: 6, focusAsk: 3, other: 6 },   // focus (v32): så många ord som kan stiga tränas upp till focusAsk gånger per pass; var other:e fråga är ett annat ord eller en mening   // ordgymmet: frågor per pass, och dagsbonus (fiendeguld på hjältens nivå) för första passet varje dag
   knownStart: 0,       // försprånget är borttaget (v13). Var 2,5 poäng för rätt svar vid första mötet. Gamla svar i loggen har sitt försprång sparat och spelas upp som förut.
   firstOptions: 4,     // antal kort vid en riskfri första fråga. Används bara när K.meet.on är false (annars möts nya ord som kort).
@@ -422,7 +430,7 @@ export const K = {
   // Bossfighter med ordstenar (bossar som har en egen mekanik, se game/boss/ och "Bossfight med ordstenar" i rules.js).
   // Förstriden före bossen är en vanlig strid och rörs inte. Tas ett id bort ur `on` blir den bossen en vanlig frågestrid igen.
   boss: {
-    on: ['glomsk', 'gatfull', 'frostina', 'stomper', 'askar'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35), The Iron Stomper (Sentence Volcano, v39), The Babbling Cloud King (Cloud Castle, v46)
+    on: ['glomsk', 'gatfull', 'frostina', 'stomper', 'askar', 'kejsarskugga'],   // The Forgetful Troll (Word Forest), The Riddle Sphinx (Sun Desert) och The Shivering Giant (Frost Mountains, v35), The Iron Stomper (Sentence Volcano, v39), The Babbling Cloud King (Cloud Castle, v46), The Emperor's Shadow (The Broken Islands, v47)
     stones: 8,                   // ordstenar: en per löst uppgift, alla tända är seger
     phases: [1 / 3, 2 / 3],      // andel tända stenar där fas 2 och fas 3 börjar (8 stenar: efter 2 och 5, alltså 2 + 3 + 3 uppgifter)
     wrong: 1.5,                  // fel svar: bossens slag är så här många gånger bossens skada (K.tier.atk.boss gäller som förut)
@@ -436,6 +444,7 @@ export const K = {
     giant: { wall: { full: [4, 6, 6], small: [3, 4, 4] }, max: 6 },      // isblock i muren per fas, och högsta antalet stjärnor i ett block
     stomper: { mid: 5, extra: { full: [0, 0, 1], small: [1, 0, 1] } },      // mid = längsta meningen i fas 2, extra = kort för mycket per fas (läsarens fas 1 har alltid tre val)
     king: { rounds: { full: [1, 1, 1], small: [1, 2, 1] }, answers: { full: 3, small: 2 } },      // rounds = meningar i rad per sten och fas (stämmer det?), answers = svar att välja på i fas 3
+    shadow: { hand: 3, dark: { full: 4, small: 3 }, chain: { full: 3, small: 2 }, cards: { full: 5, small: 4 }, gold: 2, stones: { full: 10, small: 8 } },      // hand = ord att välja på, dark = skuggbilder, chain = ord i rad i fas 3 bland cards kort, gold = stenar för ett ord på Gold
     review: 0.3,                 // andel av uppgifterna som hämtar sitt ord ur tidigare världar (repetition)
     talkMs: 2600,                // så länge står en replik från bossen kvar (går att trycka bort)
   },
@@ -508,6 +517,7 @@ export const nodes = {
     frostbergen:     [20, 21, 22, null, 22, 23, 23, null, 24, 24, 25, 25, 26],      // v35: två banor till (The Frozen Lake och The Warm Cabin), medan bara nod 0 hade sparade framsteg
     meningsvulkanen: [26, 27, 27, 28, null, 28, 29, null, 30, 30, 31, 32],
     molnslottet:     [32, 33, 34, 34, null, 35, 36, null, 36, 37, 38],
+    trasigaoarna:    [38, 39, 40, null, 40, 41, null, 42, 42, 43, 44],
   },
   ease: {
     ordskogen: [0.45, 0.5, 0.55, null, 0.6, 0.68, null, 0.76, 0.84, 0.92, 1],
@@ -517,8 +527,9 @@ export const nodes = {
     frostbergen:     [1.2, 1.2, 1.15, null, 1.1],
     meningsvulkanen: [1.2, 1.2, 1.15, 1.1],
     molnslottet:     [1.2, 1.2, 1.15, 1.1],
+    trasigaoarna:    [1.2, 1.2, 1.15, null, 1.1],
   },
-  bossGearTier: [0, 1, 2, 3, 4, 6],      // väntad utrustning vid varje boss (bara simulatorns spärrkarta)
+  bossGearTier: [0, 1, 2, 3, 4, 6, 8],      // väntad utrustning vid varje boss (bara simulatorns spärrkarta)
 };
 
 // Äldre kurvor, för nivåskyddet när en kurva byts (levelKeepGrant i catalog.js). Ändra aldrig en rad här.

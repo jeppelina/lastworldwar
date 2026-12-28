@@ -84,6 +84,7 @@ export class Quiz {
       if (hasPic) this.own = this.own.filter(keep); this.earlier = this.earlier.filter((i) => !!i.pic); this.sentences = [];
     }
     this.newCap = o.newCap || K.newPerRun || 99; this.newSeen = 0; this.intro = new Set();      // tak för nya ord per omgång, och de nya ord som redan har kommit upp
+    this.gain = {};      // ljusen som öns ord har fått i den här striden (isles.js), lights = ljusen sedan tidigare
     this.asked = 0; this.lastNew = -9; this.requeue = []; this.last = null; this.log = [];
     this.pk = K.pick || {}; this.cnt = {}; this.miss = {};                    // frågor och fel per ord i den här striden
   }
@@ -105,7 +106,7 @@ export class Quiz {
     const pf = F === 'make_picture' || F === 'place_it';
     // Meningsbanorna (v39, node.talk, värld 5): Vem är det?, Gör bilden och, för den som inte läser, bildkorten kommer mycket oftare.
     if (this.extra && this.node.type === 'level') { const t = this.talkTask(F); if (t) { this.lastPic = this.asked; return t; } }
-    if (this.extra && this.node.type === 'level' && (pf || (!F && this.asked > 2 && this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < K.ex.pics.share))) { const t = picTask(this, pf ? F : null); if (t) { this.lastPic = this.asked; return t; } }
+    if (this.extra && this.node.type === 'level' && !(this.node.isle && !pf) && (pf || (!F && this.asked > 2 && this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < K.ex.pics.share))) { const t = picTask(this, pf ? F : null); if (t) { this.lastPic = this.asked; return t; } }
     if (this.extra && this.node.blocks && (F === 'ice_block' || (K.ex.on && this.asked > 2 && this.asked - (this.lastIce || 0) >= K.ex.ice.gap && Math.random() < K.ex.ice.share))) { const t = this.iceTask(); if (t) { this.lastIce = this.asked; return t; } }
     if (this.sentences.length && ((fs && this.reading) || (this.asked > 2 && Math.random() < 0.45 * (this.less ? this.readShare : 1)))) {
       let list = this.sentences.filter((x) => x !== this.lastSentence).length ? this.sentences.filter((x) => x !== this.lastSentence) : this.sentences;
@@ -121,6 +122,10 @@ export class Quiz {
     }
     const met = (i) => !!this.book[i.id], fresh = this.own.filter((i) => !met(i)), known = this.own.filter(met);
     if (fresh.length && (this.newSeen < this.newCap || !known.length) && (this.asked - this.lastNew >= 2 || !known.length)) { this.lastNew = this.asked; this.newSeen++; this.intro.add(fresh[0].id); return this.task(fresh[0]); }   // nya ord ett i taget, med gamla emellan
+    if (this.lights && Math.random() >= K.isles.old) {      // en ö: dess egna ord först, de med minst ljus
+      const l = known.filter((i) => i !== this.last && this.room(i) && this.dark(i.id)).map((i) => [(this.lights[i.id] || 0) + (this.cnt[i.id] || 0) * 0.5 + Math.random() * 0.9, i]).sort((a, b) => a[0] - b[0]);
+      if (l.length) return this.task(l[0][1]);
+    }
     const due = this.earlier.filter((i) => isDue(this.book[i.id], this.day) && i !== this.last && this.room(i));
     if (due.length && Math.random() < 0.4) return this.task(pick(due));                                                             // gamla ord som vill repeteras
     const pool = known.filter((i) => i !== this.last && this.room(i));
@@ -134,6 +139,7 @@ export class Quiz {
   }
   // talk: andelar för who (Vem är det?), pics (Gör bilden, Placera) och cards (bildkorten). På andra banor kommer who_is ibland, när orden är mötta.
   talkTask(F) {
+    if (this.node.isle && !F) { if (this.asked <= 2 || Math.random() > K.isles.talk) return null; for (const f of shuffle(this.reads() ? [whoTask, picTask, askTask] : [whoTask, picTask, askTask, cardTask])) { const t = f(this); if (t) return t; } return null; }      // en ö: övningarna ur värld 5 och 6 i blandning
     const T = K.ex.talk; if (F) return F === 'who_is' ? whoTask(this) : F === 'build_cards' ? cardTask(this) : askTask(this, F);
     if (this.asked <= 2) return null;
     if (!this.node.talk) return this.asked - (this.lastPic || 0) >= K.ex.pics.gap && Math.random() < T.elsewhere ? whoTask(this) : null;
@@ -271,6 +277,7 @@ export class Quiz {
       if (!right) { const n = this.miss[task.item.id] = (this.miss[task.item.id] || 0) + 1;
         if (this.meetOn && n === (this.pk.reteachAfter || 99)) this.requeue.push({ item: task.item, at: this.asked, gap: 1, reteach: true });      // missat två gånger: möt-kortet igen
         else this.requeue.push({ item: task.item, at: this.asked }); }
+      if (right && !helped) this.light(task.item.id);
       const lt = as || task.type;
       this.log.push(task.helped ? { id: task.item.id, type: lt, right, free: !!task.free, helped: true } : { id: task.item.id, type: lt, right, free: !!task.free });
       if (this.onAnswer) this.onAnswer(task, right, up);
@@ -281,10 +288,15 @@ export class Quiz {
     this.save();
   }
 
+  // Ett ljus till ett av öns ord (isles.js).
+  // Ordet kan få ett ljus till: inte fullt, och högst K.isles.per ljus i samma strid, så att sista ljuset kräver ett återbesök.
+  dark(id) { return (this.lights[id] || 0) < K.isles.full && (this.gain[id] || 0) < K.isles.per; }
+  light(id) { if (!this.lights || !this.own.some((i) => i.id === id) || !this.dark(id)) return; const n = this.lights[id] = (this.lights[id] || 0) + 1; this.gain[id] = (this.gain[id] || 0) + 1; if (this.onLight) this.onLight(this.byId[id], n); }
+
   // En mening utan fel ger poäng till de mötta innehållsorden i den (v38). De bokförs som K.ex.creditAs, en äldre typ med
   // vikt 1, så att en äldre klient räknar samma ordbok ur samma rader. onWord(ord, up) ger xp när ett ord når en ny nivå.
   credit(s) {
-    for (const id of [...this.usesOf(s), ...(s.also || [])]) { if (!this.book[id]) continue; const up = record(this.book, id, true, K.ex.creditAs, this.day); this.log.push({ id, type: K.ex.creditAs, right: true, free: false, sentence: s.id }); if (this.onWord) this.onWord(this.byId[id], up); }
+    for (const id of [...this.usesOf(s), ...(s.also || [])]) { if (!this.book[id]) continue; const up = record(this.book, id, true, K.ex.creditAs, this.day); this.light(id); this.log.push({ id, type: K.ex.creditAs, right: true, free: false, sentence: s.id }); if (this.onWord) this.onWord(this.byId[id], up); }
   }
 
   // ----- ritning -----

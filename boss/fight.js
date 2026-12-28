@@ -46,7 +46,7 @@ export class BossFight {
   // bt: striden (Battle i battle.js), efter att R.startFight har startat bosstriden. spec: bossens manus.
   // o: { kept (stenar som står kvar från förra försöket), young, data (bossens innehållsfil), svShow(nyckel) -> visa svensk stödrad?, tempo }
   constructor(bt, spec, o = {}) {
-    this.bt = bt; this.spec = spec; this.o = o; this.b = R.startBoss(bt.run, o.kept || 0, !!o.young);
+    this.bt = bt; this.spec = spec; this.o = o; this.b = R.startBoss(bt.run, o.kept || 0, !!o.young, spec.stones || null);
     this.tempo = o.tempo ?? 1; this.started = false; this.talk = 0; this.lineNo = 0; this.mouth = 0; this.defeated = 0; this.pending = 0; this.blow = null; this.last = null;
     this.retry = null; this.resume = null; this.missed = []; this.timers = new Set(); this.auto = null; this.asked = 0;
     const quiz = bt.$('.quiz'); quiz.className = 'quiz boss b-' + spec.id;
@@ -205,5 +205,5 @@ export class BossFight {
     bt.finish(false);
   }
   // Det resultatskärmen behöver utöver stridens vanliga resultat.
-  summary() { return { id: this.spec.id, title: this.spec.title, cheer: this.spec.cheer, lose: this.spec.lines.lose, missed: this.missed.slice(0, 6) }; }
+  summary() { return { id: this.spec.id, title: this.spec.title, did: this.spec.did, cheer: this.spec.cheer, lose: this.spec.lines.lose, missed: this.missed.slice(0, 6) }; }
 }

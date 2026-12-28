@@ -333,12 +333,25 @@
       sides.push(p);
     });
     const seed = 100 + k * 13;
+    // The Broken Islands (w.isles: en biom per nod): varje nod står på en egen ö med sin gamla världs mark, och tomrummet går emellan.
+    // Punkten hör till närmaste nod, och nära gränsen mellan två noder är det tomt. Stigen blir en bro där (nf).
+    let isle = null;
+    if (w.isles) {
+      const nm = [...new Set([w.biome, ...w.isles])], bi = new Uint8Array(W * H), cut = new Float32Array(W * H), P = pts.map((p, i) => ({ ...p, b: nm.indexOf(w.isles[i]) })).concat(sides.map((p, j) => ({ ...p, b: nm.indexOf(w.isles[w.side[j].after]) })));
+      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+        const wx = x + (PX.fbm(x / 20, y / 20, seed + 61, 2) - 0.5) * 34, wy = y + (PX.fbm(x / 20, y / 20, seed + 62, 2) - 0.5) * 34; let a = 1e9, b = 1e9;
+        for (const p of P) { const d = Math.hypot(wx - p.x, (wy - p.y) * 1.25); if (d < a) { b = a; a = d; bi[i] = p.b; } else if (d < b) b = d; }
+        cut[i] = b - a;
+      }
+      samples.forEach((q) => { q.nf = true; }); isle = { names: nm, bi, sea: w.biome, cut };
+    }
     const ter = buildTerrain({
-      W, H, seed, mode: 'world', names: [w.biome], samples,
+      W, H, seed, mode: 'world', names: isle ? isle.names : [w.biome], bi: isle ? isle.bi : null, sea: isle ? isle.sea : null, samples,
       plazas: pts.map((p, i) => ({ x: p.x, y: p.y + 1, r: w.nodes[i].type === 'boss' ? 13 : w.nodes[i].type === 'level' ? 8 : 9 })).concat(sides.map((p) => ({ x: p.x, y: p.y + 1, r: 9 }))),
       clear: pts.map((p, i) => ({ x: p.x, y: p.y - 6, r: w.nodes[i].type === 'boss' ? 17 : 11 })).concat(sides.map((p) => ({ x: p.x, y: p.y - 6, r: 12 }))),
-      height: (x, y) => {
+      height: (x, y, i) => {
         const e = Math.min(x, y, W - 1 - x, H - 1 - y);
+        if (isle) return 0.5 + Math.min((e - 6) / 12, (isle.cut[i] - 11) / 12, 0.4) + (PX.fbm(x / 16, y / 16, seed, 3) - 0.5) * 0.7;
         let h = 0.5 + Math.min((e - 8) / 14, 0.4) + (PX.fbm(x / 24, y / 24, seed, 3) - 0.5) * 1.2;
         const lk = PX.fbm(x / 40, y / 40, seed + 3, 2);
         if (lk < B.wet) h -= (B.wet - lk) * 10;
@@ -676,6 +689,9 @@
           const bw = 28, x0 = p.x - (bw >> 1); ctx.fillStyle = '#1b1630'; rect(x0 - 1, ly + 11, bw + 2, 7); let sum = 0;
           for (let m = 3; m >= 0; m--) { const a = Math.round(bw * sum / inf.n); sum += inf.mats[m]; const b = Math.round(bw * sum / inf.n); if (b > a) { ctx.fillStyle = MATS[m]; rect(x0 + a, ly + 12, b - a, 5); } }
         }
+        if (!boss && inf.free && inf.free.n && st === 'done') {      // The Broken Islands: fria ord
+          const bw = 28, x0 = p.x - (bw >> 1); ctx.fillStyle = '#1b1630'; rect(x0 - 1, ly + 11, bw + 2, 7); ctx.fillStyle = '#4a3a86'; rect(x0, ly + 12, bw, 5); ctx.fillStyle = '#8ff0ff'; rect(x0, ly + 12, Math.round(bw * inf.free.free / inf.free.n), 5);
+        }
         if (inf.mile && st !== 'done') {      // milstolpe: banan öppnar när alla banor före har en stjärna
           const g = inf.mile, bw = 46, x0 = p.x - (bw >> 1), yy = ly + 13, gt = PX.text(g.have + '/' + g.need, '#ffffff', '#1b1630');
           ctx.fillStyle = '#1b1630'; rect(x0 - 2, yy - 2, bw + 4, 16); ctx.fillStyle = '#ffd84a'; rect(x0 - 1, yy - 1, bw + 2, 14); ctx.fillStyle = '#2a2046'; rect(x0, yy, bw, 12);
@@ -779,13 +795,13 @@
     el.querySelector('.stars').innerHTML = isStar(nd) ? [0, 1, 2].map((s) => icon(s < (d && !isSide ? starsAt(w, i) : d) ? 'star' : 'starOff')).join('') : 'No stars here';
     const notes = [];
     if (locked) notes.push(closed || 'Locked. Finish the levels before this one.');
-    else if (shut && !(gate.reqs && gate.reqs.length > 1)) notes.push(gate.text, ...(gate.quest ? [] : ['Make more words ' + gate.tier + ' to wake the boss.']));
+    else if (shut && !(gate.reqs && gate.reqs.length > 1)) notes.push(gate.text, ...(gate.quest || gate.free ? [] : ['Make more words ' + gate.tier + ' to wake the boss.']));
     else if (shut) notes.push('The boss sleeps. To wake it:');
     else {
       if (inf && inf.f < 1) notes.push('Too easy now: small reward.');
-      if (d && inf && inf.mats) { notes.push(inf.next); if (inf.left > 0 && wi && wi.best === i) notes.push('Best place to practise now!'); }
+      if (d && inf && (inf.mats || inf.free)) { notes.push(inf.next); if (inf.left > 0 && wi && wi.best === i) notes.push('Best place to practise now!'); }
       else if (d && !(inf && inf.f < 1)) notes.push(isStar(nd) && inf && inf.left === 0 ? 'Done. All words here are learned!' : 'Done. Play again for more stars and gold.');
-      if (d && inf && inf.lowName) {        // nästa mål efter tre stjärnor: alla ord Gold, då får stoppet en medalj
+      if (d && inf && inf.lowName && !(inf.free && inf.free.stars < 3)) {        // nästa mål efter tre stjärnor: alla ord Gold, då får stoppet en medalj
         if (inf.medal) notes.push(inf.low >= 3 ? 'Gold medal! Every word here is Gold.' : 'Gold medal! (Some words need practice again: ' + inf.toGold.join(', ') + '.)');
         else if (inf.left === 0) notes.push('Weakest word here: ' + inf.lowName + '. Make every word Gold for a medal!' + (inf.toGold.length ? ' Not Gold yet: ' + inf.toGold.join(', ') + '.' : ''));
       }
@@ -793,6 +809,7 @@
     }
     const note = el.querySelector('.note'); note.textContent = ''; notes.forEach((tx) => { const ln = document.createElement('div'); ln.textContent = tx; note.appendChild(ln); });
     if (d && inf && inf.mats && !locked) { const b = document.createElement('div'); b.className = 'mats'; b.innerHTML = inf.mats.map((x, m) => (x ? `<i style="flex:${x};background:${MATS[m]}">${x}${x / inf.n < 0.2 ? '' : ' ' + ['Wood', 'Iron', 'Steel', 'Gold'][m]}</i>` : '')).reverse().join(''); note.prepend(b); }
+    if (d && inf && inf.free && inf.free.n && !locked) { const f = inf.free, b = document.createElement('div'); b.className = 'mats'; b.innerHTML = (f.free ? `<i style="flex:${f.free};background:#8ff0ff">${f.free} free</i>` : '') + (f.free < f.n ? `<i style="flex:${f.n - f.free};background:#4a3a86;color:#fff">${f.n - f.free}</i>` : ''); note.prepend(b); }
     if (gate && !d && !locked && gate.reqs && gate.reqs.length > 1) {      // bossens krav, ett per rad med nivåns färg (v32)
       const box = document.createElement('div'); box.className = 'reqs';
       for (const r of gate.reqs) { const ok = r.ok, ln = document.createElement('div'); ln.className = 'req' + (ok ? ' ok' : '');

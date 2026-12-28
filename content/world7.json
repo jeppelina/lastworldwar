@@ -1,0 +1,102 @@
+{
+ "schema": 1,
+ "world": "trasigaoarna",
+ "title": "The Broken Islands",
+ "locale": {
+  "target": "en-US",
+  "support": "sv-SE"
+ },
+ "about": "Världen har inga egna ord. Öarna väljer ur barnets bok, se game/isles.js.",
+ "items": [],
+ "sentences": [],
+ "nodes": [
+  {
+   "n": 1,
+   "type": "level",
+   "name": "The Leaf Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 2,
+   "type": "level",
+   "name": "The Sand Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 3,
+   "type": "level",
+   "name": "The Mushroom Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 4,
+   "type": "chest",
+   "name": "Drifting Chest",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 5,
+   "type": "level",
+   "name": "The Ice Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 6,
+   "type": "level",
+   "name": "The Fire Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 7,
+   "type": "mini",
+   "name": "The Rope Bridge",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 8,
+   "type": "level",
+   "name": "The Cloud Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 9,
+   "type": "level",
+   "name": "The Twin Islands",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 10,
+   "type": "level",
+   "name": "The Dark Island",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  },
+  {
+   "n": 11,
+   "type": "boss",
+   "name": "The Emperor's Shadow",
+   "introduce": [],
+   "phrases": [],
+   "sentences": []
+  }
+ ]
+}

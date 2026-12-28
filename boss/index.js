@@ -7,6 +7,7 @@ import { SPHINX } from './sphinx.js';
 import { GIANT } from './giant.js';
 import { STOMP } from './stomper.js';
 import { KINGB } from './king.js';
+import { SHADOWB } from './shadow.js';
 import { WITCH } from './witch.js';
 
 export const BOSSES = {
@@ -15,6 +16,7 @@ export const BOSSES = {
   frostina: { spec: GIANT, data: null },
   stomper: { spec: STOMP, data: null },
   askar: { spec: KINGB, data: null },
+  kejsarskugga: { spec: SHADOWB, data: null },
 };
 export const bossFiles = () => [...new Set(Object.values(BOSSES).map((b) => b.data).filter(Boolean))];
 // bt: striden. def: bossens post i ROSTER. o: { kept, young, data: { fil: innehåll }, svShow, tempo }. null om bossen saknar mekanik.

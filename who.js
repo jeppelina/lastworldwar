@@ -102,7 +102,7 @@ const recent = [];
 export const whoReady = (q, s) => !!q.book[s.from] && s.uses.every((id) => q.byId[id] && q.book[id]);
 export function whoTask(q) {
   const used = q.whoSeen || (q.whoSeen = {}), list = WHOTASKS.filter((s) => whoReady(q, s)); if (!list.length) return null;
-  const rate = (s) => (used[s.id] || 0) * 20 + (recent.includes(s.id) ? 6 : 0) - (q.node.talk && s.stop === q.node.n ? 5 : 0) + Math.random() * 3 - s.uses.reduce((n, id) => n + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
+  const rate = (s) => (used[s.id] || 0) * 20 + (recent.includes(s.id) ? 6 : 0) - (q.node.talk && !q.node.isle && s.stop === q.node.n ? 5 : 0) - (q.lights ? q.own.filter((i) => s.uses.includes(i.id) && q.dark(i.id)).length * 6 : 0) + Math.random() * 3 - s.uses.reduce((n, id) => n + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
   const s = list.map((s) => ({ s, v: rate(s) })).sort((a, b) => a.v - b.v)[0].s; used[s.id] = (used[s.id] || 0) + 1; recent.push(s.id); if (recent.length > 12) recent.shift();
   const silent = q.reading && !q.less && s.uses.every((id) => tierOf(q.book[id]) >= 2) && Math.random() < K.ex.pics.silent;
   return { sentence: { ...s, audio: 's/' + s.id }, type: 'who_is', silent };

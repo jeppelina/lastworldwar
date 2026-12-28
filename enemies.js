@@ -1605,5 +1605,7 @@ export const VARIANT_OF = {};
 // Rymdmonstren i Sentence Volcano och världens boss (enemies-space.js, v39). Draken (punktum) finns kvar som bild men är inte boss längre.
 for (const e of ROSTER_SPACE) ROSTER.push(e);
 { const i = ROSTER.findIndex((e) => e.id === 'punktum'); if (i >= 0) ROSTER.splice(i, 1, STOMPER); else ROSTER.push(STOMPER); }
+// The Broken Islands (värld 7): bossen är kejsarens skugga. I striden ritas den av boss/shadow-layer.js, här står en enkel reservfigur.
+ROSTER.push(E('kejsarskugga', "The Emperor's Shadow", 6, 'boss', 110, 120, (g, t) => { const c = R('#33225c'), e = R('#ff5a7a'), w = Math.sin(t * 2) * 3; g.begin(); g.poly([[-44 + w, 0], [-24, -84], [-12, -100], [0, -118], [12, -100], [24, -84], [44 + w, 0]], c); g.end(); g.begin(); g.rect(-9, -92, 6, 3, e, 5); g.rect(3, -92, 6, 3, e, 5); g.end({ outline: false }); }));
 for (const v of ROSTER_VARIANTS) { const i = ROSTER.findIndex((e) => e.id === v.of); if (i >= 0 && !ROSTER.some((e) => e.id === v.id)) { ROSTER.splice(i + 1, 0, v); VARIANT_OF[v.id] = v.of; } }
 export const BY_ID = Object.fromEntries(ROSTER.map((e) => [e.id, e]));

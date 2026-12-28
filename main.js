@@ -18,6 +18,7 @@ import { MINI, miniFor } from './minigames/index.js';
 import { usable, esc } from './minigames/shared.js';
 import { makeBoss, bossFiles, showFor } from './boss/index.js';
 import * as QS from './quests.js';
+import * as IS from './isles.js';
 import * as GOAL from './goal.js';
 import * as SK from './skills.js';
 import * as SFX from './skillfx.js';
@@ -89,11 +90,11 @@ const adopt = (p) => {
     else if (e.type === 'unlock' && pl.world) open[pl.world] = pl.open !== false;
     else if (e.type === 'quest' && pl.q) quests[pl.q] = 1;
     else if (e.type === 'medal' && pl.key) medals[pl.key] = pl;
-    else if (e.type === 'lstory' && pl.world) { const kk = pl.world + ':' + pl.node, o = lstory[kk] || (lstory[kk] = { n: 0, dn: 0 }); o.n++; o.dn = o.day === pl.day ? o.dn + 1 : 1; o.day = pl.day; }
+    else if (e.type === 'lstory' && pl.world) { const kk = pl.world + ':' + pl.node, o = lstory[kk] || (lstory[kk] = { n: 0, dn: 0 }); o.n++; o.dn = o.day === pl.day ? o.dn + 1 : 1; o.day = pl.day; if (pl.story) { const t = lstory['s:' + pl.story] || (lstory['s:' + pl.story] = { n: 0 }); t.n++; } }
   }
   // En ordnivå som redan har gett xp räknas som nådd, även om svaren som ledde dit aldrig sparades (strid som avbröts).
   for (const k of Object.keys(paid)) { const m = /^w:(.+):(\d+)$/.exec(k); if (m && book[m[1]]) book[m[1]].mt = Math.max(book[m[1]].mt || 0, +m[2]); }
-  p.words = book; p.paid = paid; p.open = open; p.young = young; p.pages = pages; p.medals = medals; p.lstory = lstory; p.quests = quests;
+  p.words = book; p.paid = paid; p.open = open; p.young = young; p.pages = pages; p.medals = medals; p.lstory = lstory; p.quests = quests; p.isles = IS.fold(evs);
   if (look && look.skin) p.look = look; p.reading = prefs ? prefs.reading !== false : true;
   if (prefs && prefs.name) p.name = prefs.name;                 // namnet följer med mellan enheter (ligger i hushållets skyddade data, inte i koden)
   levelKeep(p, evs);
@@ -267,8 +268,26 @@ function enterMap(jump) {
 const THIN = {};
 const wordShare = (p = P) => (p && p.young ? K.young.thin : K.wordShare ?? 1);
 // K.words (v33): småorden övas inte som egna ord, och den som inte är i ung-läget får högst K.words.max nya ord per bana.
-function contentFor(k, p = P) { const c = CONTENT[k], sh = wordShare(p), W = K.words || {}; if (!c) return null; const young = !!(p && p.young), key = k + '|' + sh + '|' + young;
+function contentFor(k, p = P) { if (IS.isIsle(k)) return isleContent(p); const c = CONTENT[k], sh = wordShare(p), W = K.words || {}; if (!c) return null; const young = !!(p && p.young), key = k + '|' + sh + '|' + young;
   return THIN[key] || (THIN[key] = drillContent(young ? youngContent(c, sh) : sh < 1 ? thinContent(c, sh) : c, { max: young ? 0 : W.max || 0, skip: W.skip || [] })); }
+// ---------- The Broken Islands (värld 7, isles.js): öarna tar sina ord ur barnets bok ----------
+const OLD = () => Object.keys(CONTENT).map(Number).filter((j) => !IS.isIsle(j)).sort((a, b) => a - b);
+const isleLit = (i, p = P) => ((p.isles || {}).lit || {})[IS.WORLD_ID + ':' + i] || {};
+const isleItems = (p) => { const by = {}; for (const j of OLD()) for (const it of contentFor(j, p).items) by[it.id] = by[it.id] || it; for (const q of Object.keys(p.quests || {})) for (const j of OLD()) for (const it of CONTENT[j].items) if (p.words && p.words[it.id] && !by[it.id]) by[it.id] = it; return by; };
+let ISC = null;
+function isleContent(p) {
+  const base = CONTENT[IS.WORLD]; if (!base || !p) return null; const w = (p.isles || {}).words || {}, key = pid(p) + JSON.stringify(w) + OLD().length + !!p.young;
+  if (!ISC || ISC.key !== key) ISC = { key, c: IS.build(base, p.isles || { words: {} }, isleItems(p), OLD().flatMap((j) => CONTENT[j].sentences)) };
+  return ISC.c;
+}
+// Öns ord väljs första gången barnet spelar ön, och är sedan desamma. Orden ska ha bild och räknas för barnet.
+function openIsle(i, p = P) {
+  const stop = IS.WORLD_ID + ':' + i, spec = IS.ISLES[i], o = p.isles || (p.isles = { words: {}, lit: {} }); if (!spec || o.words[stop]) return;
+  const seen = new Set(), worlds = OLD().map((j) => contentFor(j, p).items.filter((it) => it.pic && it.pos !== 'phrase' && !it.noDrill && counts(it, p) && !seen.has(it.id) && seen.add(it.id)));
+  o.words[stop] = IS.pickWords(spec, worlds, p.words || {}, dayNum(), IS.size(p.young), new Set(Object.values(o.words).flat()));
+  sync.record(pid(p), 'isle', { stop, words: o.words[stop], bv: BV }, { once: 'isle:' + stop }); save();
+}
+const isleState = (i, p = P) => IS.state(nodeWords(IS.WORLD, i, p).map((it) => it.id), isleLit(i, p));
 const SKIP = new Set((K.words && K.words.skip) || []);
 const counts = (it, p) => !it.combo && !SKIP.has(it.id) && (p.reading !== false || (!!it.pic && !it.newPic));   // den som inte läser möter nästan bara ord med bild, så bara de räknas. Fraserna med ritad bild (combo) och ord som fått bild senare (newPic) räknas inte, så att ingens stjärnor eller mätare ändras
 // Orden som en bana inför (det är dem barnet övar mest när banan spelas om).
@@ -314,14 +333,17 @@ function checkMedals(p = P) {
   });
   return got;
 }
-const unlearned = (k, i, p = P) => nodeWords(k, i, p).filter((it) => tierOf((p.words || {})[it.id]) < STEEL).length;
+// Orden som är kvar att träna på banan: under Steel, eller på en ö de som inte är fria.
+const weakAt = (k, i, p = P) => { const L = IS.isIsle(k) ? isleLit(i, p) : null; return nodeWords(k, i, p).filter((it) => (L ? (L[it.id] || 0) < K.isles.free : tierOf((p.words || {})[it.id]) < STEEL)); };
+const unlearned = (k, i, p = P) => weakAt(k, i, p).length;
 // Stjärnor (v43): samma sak på kartan, i rutan, på resultatet och i kraven. 0 = klarad men orden sitter inte än, 1 = hälften av
 // orden Iron (det milstolparna kräver), 2 = hälften Steel (det bossen kräver av världen), 3 = nio av tio Steel. null = banan har inga ord.
 const stopMats = (k, i, p = P) => { const m = [0, 0, 0, 0]; for (const it of nodeWords(k, i, p)) m[Math.max(0, Math.min(3, tierOf((p.words || {})[it.id])))]++; return m; };      // antal ord på Wood (och omötta), Iron, Steel, Gold eller mer
 const STAR = [[1, 0.5], [STEEL, 0.5], [STEEL, 0.9]];
-function stopStars(k, i, p = P) { const m = stopMats(k, i, p), n = m.reduce((a, b) => a + b, 0); if (!n) return null; let s = 0; for (const [tier, share] of STAR) { if (m.slice(tier).reduce((a, b) => a + b, 0) < Math.ceil(share * n - 1e-9)) break; s++; } return s; }
+function stopStars(k, i, p = P) { if (IS.isIsle(k)) { const st = isleState(i, p); return st.n ? st.stars : null; } const m = stopMats(k, i, p), n = m.reduce((a, b) => a + b, 0); if (!n) return null; let s = 0; for (const [tier, share] of STAR) { if (m.slice(tier).reduce((a, b) => a + b, 0) < Math.ceil(share * n - 1e-9)) break; s++; } return s; }
 // Vad som fattas till nästa stjärna: { more, tier }, eller null när alla tre är tagna.
 function nextStar(k, i, p = P) { const s = stopStars(k, i, p); if (s == null || s > 2) return null; const m = stopMats(k, i, p), n = m.reduce((a, b) => a + b, 0), [tier, share] = STAR[s]; return { more: Math.ceil(share * n - 1e-9) - m.slice(tier).reduce((a, b) => a + b, 0), tier: TIERS[tier].name }; }
+const nextLine = (k, i, p = P) => (IS.isIsle(k) ? IS.nextText(isleState(i, p)) : nextStarText(nextStar(k, i, p)));
 const nextStarText = (x) => (x ? `${x.more} more ${x.tier} ${x.more === 1 ? 'word' : 'words'} for the next star.` : 'All three stars!');
 // Värdet i kartans done-lista: måste vara minst 1 för en klarad bana (0 = inte klarad). Kartan ritar inf.stars.
 const wordStars = (k, i, fallback, p = P) => { const s = stopStars(k, i, p); return s == null ? fallback : Math.max(1, s); };
@@ -341,7 +363,7 @@ const isDone = (k, i, p = P) => !!((p.done || {})[R.WORLD_IDS[k]] || [])[i];
 // Den klarade banan i världen med flest ord som inte är inlärda (under Steel). -1 om ingen finns.
 // En bana är klar för i dag när alla dess svaga ord redan frågats minst K.pick.ringDone gånger i dag (balans v27):
 // fler varv samma dag ger då lite, så ringen pekar vidare i stället för på samma bana om och om igen.
-const doneToday = (k, i, p = P) => { const n = K.pick && K.pick.ringDone, d = dayNum(); if (!n) return false; const weak = nodeWords(k, i, p).filter((it) => tierOf((p.words || {})[it.id]) < STEEL); return weak.length > 0 && weak.every((it) => { const r = (p.words || {})[it.id]; return r && r.qday === d && r.qn >= n; }); };
+const doneToday = (k, i, p = P) => { const n = K.pick && K.pick.ringDone, d = dayNum(); if (!n) return false; const weak = weakAt(k, i, p); return weak.length > 0 && weak.every((it) => { const r = (p.words || {})[it.id]; return r && r.qday === d && r.qn >= n; }); };
 function practiceNode(k, p = P) { const ms = milestone(k, p); if (ms && ms.now && !ms.ok) return ms.missing[0];      // står barnet vid en låst milstolpe: banan som saknar stjärna
   const c = contentFor(k, p); let best = -1, bn = 0; if (c) c.nodes.forEach((nd, i) => { if (nd.type !== 'level' || !isDone(k, i, p) || doneToday(k, i, p)) return; const u = unlearned(k, i, p); if (u > bn) { bn = u; best = i; } }); return best; }
 // Samma sak, men letar bakåt i tidigare världar om den här inte har någon. Returnerar [värld, nod] eller null.
@@ -363,6 +385,10 @@ function bossGate(k, p = P) {
     const also = alsoReqs(k, p), miss = also.find((r) => !r.ok);
     return { quest: true, n, have, need: n, left: n - have, tier: '', forced, best: -1, mainOk: ok, gym: miss ? miss.gymWorld : -1, open: forced || (ok && !miss), reqs: [{ world: k + 1, tier: 'quests', color: '#ffd84a', have, need: n, ok, main: true }, ...also] };
   }
+  if (IS.isIsle(k)) {      // The Broken Islands: fria ord på alla öar väcker skuggan. Öar som inte är öppnade räknas med sin fulla storlek.
+    if (!CONTENT[k]) return null; const sts = Object.keys(IS.ISLES).map((i) => isleState(+i, p)), n = sts.reduce((a, s) => a + (s.n || IS.size(p.young)), 0), have = sts.reduce((a, s) => a + s.free, 0), need = IS.bossNeed(n), forced = !!(p.open && p.open[R.WORLD_IDS[k]]), best = practiceNode(k, p), ok = have >= need;
+    return { free: true, n, have, need, left: Math.max(0, need - have), tier: 'Free', forced, best, mainOk: ok, gym: -1, open: forced || ok, reqs: [{ kind: 'free', world: k + 1, tier: 'free', color: '#8ff0ff', have, need, ok, main: true }] };
+  }
   const G = K.gate && K.gate.boss, c = contentFor(k, p); if (!G || !c) return null;
   const items = c.items.filter((it) => counts(it, p)), n = items.length, have = countAt(p.words || {}, items, G.tier);
   const need = Math.min(p.young ? K.young.bossMax || Infinity : Infinity, Math.ceil((p.young ? K.young.bossShare : G.share) * n - 1e-9)), forced = !!(p.open && p.open[R.WORLD_IDS[k]]), best = practiceNode(k, p);
@@ -376,7 +402,7 @@ function bossGate(k, p = P) {
 // Kraven i ord, ett per rad: "World 1 Gold words: 4 of 10".
 const reqLine = (r) => `World ${r.world} ${r.tier} words: ${Math.min(r.have, r.need)} of ${r.need}` + (r.ok ? ' ✔' : '');
 const withText = (g) => (g ? { ...g, text: meterText(g) } : null);
-const meterText = (g) => (g.quest ? (g.open ? 'The boss is awake!' : !g.mainOk ? `Find the lost things first: ${g.have} of ${g.n}.` : g.reqs.filter((r) => !r.main).map(reqLine).join('. ') + '.') : g.reqs && g.reqs.length > 1 ? (g.open ? 'The boss is awake! ' : 'To wake the boss: ') + g.reqs.map(reqLine).join('. ') + '.'
+const meterText = (g) => (g.free ? (g.open ? 'The boss is awake!' : `Free words: ${g.have} of ${g.need}.`) : g.quest ? (g.open ? 'The boss is awake!' : !g.mainOk ? `Find the lost things first: ${g.have} of ${g.n}.` : g.reqs.filter((r) => !r.main).map(reqLine).join('. ') + '.') : g.reqs && g.reqs.length > 1 ? (g.open ? 'The boss is awake! ' : 'To wake the boss: ') + g.reqs.map(reqLine).join('. ') + '.'
   : g.left > 0 ? `${g.have} of ${g.need} Steel words. Make ${g.left} more to wake the boss.` : 'The boss is awake!');
 const meterHTML = (g) => `<div class="meter"><i style="width:${Math.min(100, Math.round(100 * g.have / Math.max(1, g.need)))}%"></i></div>`;
 // ---------- Målet (goal.js): starka ord väcker bossen. Mätaren på kartan, sidan bakom den, resultatet och boken läser samma sak. ----------
@@ -384,14 +410,14 @@ function goalOf(k, p = P) {
   const w = MAP && MAP.worlds[k], bi = w ? w.nodes.findIndex((nd) => nd.type === 'boss') : -1; if (bi < 0 || isDone(k, bi, p)) return null;
   const g = bossGate(k, p); if (!g) return null;
   const foe = roster().find((e) => e.world === k && e.tier === 'boss');
-  const ms = milestone(k, p), reqs = (ms && !ms.ok ? [{ kind: 'star', world: k, no: ms.no, node: ms.i, have: ms.have, need: ms.need, ok: false }] : []).concat((g.reqs || []).map((r) => ({ kind: r.main && g.quest ? 'quest' : r.tierI === STEEL ? 'strong' : 'gold', world: r.world - 1, have: r.have, need: r.need, ok: r.ok })));
+  const ms = milestone(k, p), reqs = (ms && !ms.ok ? [{ kind: 'star', world: k, no: ms.no, node: ms.i, have: ms.have, need: ms.need, ok: false }] : []).concat((g.reqs || []).map((r) => ({ kind: r.kind ? r.kind : r.main && g.quest ? 'quest' : r.tierI === STEEL ? 'strong' : 'gold', world: r.world - 1, have: r.have, need: r.need, ok: r.ok })));
   // Banorna som visas: i den värld där det första ouppfyllda ordkravet finns, annars världen själv.
   const wk = (ms && !ms.ok ? { world: k } : reqs.find((r) => !r.ok && r.kind !== 'quest') || { world: k }).world, ww = MAP.worlds[wk], book = p.words || {}, best = practiceNode(wk, p), miss = wk === k && ms && !ms.ok ? ms.missing : [], done = (p.done || {})[ww.id] || [], cur = ww.nodes.findIndex((nd, i) => !done[i]);
   let no = 0;
   const stops = ww.nodes.map((nd, i) => { if (nd.type !== 'level') return null; no++;
-    const words = nodeWords(wk, i, p).map((it) => { const r = book[it.id], s = !!r && tierOf(r) >= STEEL; return { it, met: !!r, strong: s, tier: r ? Math.max(0, Math.min(3, tierOf(r))) : 0 }; });
-    return { i, no, name: nd.name, done: !!done[i], locked: !done[i] && (i !== cur || !!(wk === k && ms && ms.now && !ms.ok && ms.i === i)), stars: stopStars(wk, i, p) || 0, mats: stopMats(wk, i, p), next: nextStarText(nextStar(wk, i, p)), miss: miss.includes(i) && !!done[i], best: i === best, strong: words.filter((x) => x.strong).length, n: words.length, words }; }).filter(Boolean);
-  return { k, mile: ms, bossNode: bi, name: foe ? foe.name : w.nodes[bi].name, foe: foe ? foe.id : '', open: g.open, forced: g.forced, reqs, world: wk, worldName: ww.name, stops, quest: !!(g.quest && questNow()) };
+    const L = IS.isIsle(wk) ? isleLit(i, p) : null, words = nodeWords(wk, i, p).map((it) => { const r = book[it.id], s = L ? (L[it.id] || 0) >= K.isles.free : !!r && tierOf(r) >= STEEL; return { it, met: !!r, strong: s, tier: r ? Math.max(0, Math.min(3, tierOf(r))) : 0, lit: L ? Math.min(K.isles.full, L[it.id] || 0) : null }; });
+    return { i, no, name: nd.name, done: !!done[i], locked: !done[i] && (i !== cur || !!(wk === k && ms && ms.now && !ms.ok && ms.i === i)), stars: stopStars(wk, i, p) || 0, mats: stopMats(wk, i, p), free: L ? isleState(i, p) : null, next: nextLine(wk, i, p), miss: miss.includes(i) && !!done[i], best: i === best, strong: words.filter((x) => x.strong).length, n: words.length, words }; }).filter(Boolean);
+  return { k, mile: ms, bossNode: bi, name: foe ? foe.name : w.nodes[bi].name, foe: foe ? foe.id : '', open: g.open, forced: g.forced, reqs, world: wk, worldName: ww.name, isle: IS.isIsle(wk), stops, quest: !!(g.quest && questNow()) };
 }
 function openGoal(k) {
   const g = P && goalOf(k); if (!g) return; if (MAP) MAP.closeCard(); if (screen !== 'map') enterMap(false);
@@ -404,7 +430,7 @@ function goalOnce() {
   const k = curWorldIdx(), g = goalOf(k); if (!g) return; const gate = g.mile && g.mile.now && !g.mile.ok;
   if (!gate && (g.open || MAP.curNode(MAP.worlds[k]) !== g.bossNode)) return;
   const key = gate ? k + ':' + g.mile.i : k; P.goalTold = P.goalTold || {}; if (P.goalTold[key]) return;
-  setTimeout(() => { if (screen !== 'map' || storyOn || !$('goal').hidden || !$('quest').hidden || !$('result').hidden) return; P.goalTold[key] = 1; save(); openGoal(k); play(gate ? 'audio/goal-gate.mp3' : 'audio/goal-how.mp3'); }, 2200);
+  setTimeout(() => { if (screen !== 'map' || storyOn || !$('goal').hidden || !$('quest').hidden || !$('result').hidden) return; P.goalTold[key] = 1; save(); openGoal(k); play(gate ? 'audio/goal-gate.mp3' : IS.isIsle(k) ? 'audio/goal-free.mp3' : 'audio/goal-how.mp3'); }, 2200);
 }
 // Kravet som en omgång i värld wk arbetar på (annars det första ouppfyllda), och dess läge just nu.
 const goalReq = (g, wk) => g.reqs.find((r) => r.kind === 'star' && r.world === wk) || g.reqs.find((r) => r.world === wk && !['quest', 'star'].includes(r.kind)) || GOAL.mainReq(g);
@@ -427,8 +453,8 @@ function pushMapInfo() {
         if (nd.type === 'chest') return { gold: R.chestGold(info.rec) };
         if (nd.type === 'mini') return miniInfo(w, nd, i);
         return { rec: info.rec, f: R.rewardFactor(P.level, info.rec), bonus: done[i] ? 0 : R.levelBonus({ type: nd.type, rec: info.rec }, true, true), left: hasC && nd.type === 'level' ? unlearned(k, i) : null, n: hasC && nd.type === 'level' ? nodeWords(k, i).length : null,
-          weak: hasC && nd.type === 'level' ? nodeWords(k, i).filter((it) => tierOf((P.words || {})[it.id]) < STEEL).slice(0, 8).map((it) => it.en) : null,
-          ...(hasC && nd.type === 'level' && nodeWords(k, i).length ? { ...stopLevel(k, i), stars: stopStars(k, i), mats: stopMats(k, i), next: nextStarText(nextStar(k, i)) } : {}), mile: ms && ms.i === i ? { have: ms.have, need: ms.need, ok: ms.ok } : null, medal: !!(P.medals || {})[`medal:${w.id}:${i}`] };
+          weak: hasC && nd.type === 'level' ? weakAt(k, i).slice(0, 8).map((it) => it.en) : null,
+          ...(hasC && nd.type === 'level' && nodeWords(k, i).length ? { ...stopLevel(k, i), stars: stopStars(k, i), mats: IS.isIsle(k) ? null : stopMats(k, i), free: IS.isIsle(k) ? isleState(i) : null, next: nextLine(k, i) } : {}), mile: ms && ms.i === i ? { have: ms.have, need: ms.need, ok: ms.ok } : null, medal: !!(P.medals || {})[`medal:${w.id}:${i}`] };
       }),
     };
   });
@@ -504,10 +530,11 @@ function startBattle(k, i, node, w) {
   P.words = P.words || {};
   node = { ...node, ...R.nodeInfo(w.id, i) };                // banans rekommenderade nivå och lättnad (balance.js)
   if (node.quest) Object.assign(node, R.nodeInfo(node.quest.home, node.quest.after - 1), { waves: K.quest.waves });      // ett uppdrag: lika svårt som banan det hör till
+  if (IS.isIsle(k) && node.type === 'level') { openIsle(i); const st = isleState(i); node.home = IS.ISLES[i].home; node.gloom = 1 - st.free / Math.max(1, st.n); }      // fiender och bakgrund från öns värld, mörkare ju fler ord som är fångna
   goal0 = { k: curWorldIdx(), r: goalNow(curWorldIdx(), k) };
   run = { level: P.level, stats: heroStats(P), words: 0, wordXp: 0, sparks: P.sparks ? P.sparks.earned : 0 };
   const C = node.quest ? questContent(k, i, node.questWords) : contentFor(k);                                   // världar med innehållsfil har byggd pedagogik, övriga kör enkla frågor tills vidare
-  const quiz = C ? new Quiz({ sfx, newCap: P.young ? K.newPerRunYoung : K.newPerRun, content: C, prior: Object.keys(CONTENT).filter((j) => +j < k).flatMap((j) => contentFor(+j).items).concat(questItems(k)), nodeIdx: i, book: P.words, day: dayNum(), reading: P.reading !== false, readShare: K.readShare, bareShare: K.bareShare, play, save,
+  const quiz = C ? new Quiz({ sfx, newCap: P.young ? K.newPerRunYoung : K.newPerRun, content: C, prior: Object.keys(CONTENT).filter((j) => +j < k).flatMap((j) => contentFor(+j).items).concat(questItems(k)), nodeIdx: i, book: P.words, lights: IS.isIsle(k) && node.type === 'level' ? { ...isleLit(i) } : null, onLight: (it, n) => { if (n === K.isles.free && battle) battle.note(`${it.en} is free!`, '#8ff0ff'); }, day: dayNum(), reading: P.reading !== false, readShare: K.readShare, bareShare: K.bareShare, play, save,
     onAnswer: (t, right, up) => { if (!t.item) { sync.record(pid(P), 'answer', { word: 's:' + t.sentence.id, exercise: t.type, correct: right && !t.slips, stage: w.id + ':' + i, ms: t.ms, chosen: t.slips ? 'slips:' + t.slips : null }); return; }      // en mening: antal felsteg sparas
       // t.ex = bossuppgiftens eget namn, eller 'meet' för ett möt-kort (då är ms tiden kortet stod uppe). Ett svar som fick hjälp av boken står med 'book' i chosen.
       const chosen = t.helped ? ('book' + (right || !t.chosen ? '' : ':' + t.chosen)).slice(0, 64) : right ? null : t.chosen;
@@ -603,10 +630,12 @@ const loadStories = () => (LSD = LSD || fetch('content/listen-stories.json').the
 function maybeStory(r, k, i, node, w, then) {
   if (!r.win || r.gaveUp || !CONTENT[k] || !(K.listen && K.listen.on)) return then();
   loadStories().then((data) => {
-    const list = data ? data.stories.filter((s) => s.world === k + 1 && s.stop === i + 1) : [];
+    const isle = IS.isIsle(k) && node.type === 'level' ? IS.ISLES[i] : null, met0 = (id) => !!(P.words || {})[id];      // på en ö: en gammal berättelse ur öns värld, den som passar barnets svagaste ord bäst
+    const old = isle ? data && data.stories.filter((s) => (isle.mix ? s.world <= OLD().length : s.world === isle.home + 1)).map((s) => { const g = [...new Set(s.lines.join(' ').match(/\{([^}]+)\}/g) || [])].map((x) => x.slice(1, -1).split('|')[0]); return { s, v: g.filter((id) => !met0(id)).length * 10 + g.reduce((a, id) => a + Math.max(0, tierOf((P.words || {})[id])), 0) / Math.max(1, g.length) + (((P.lstory || {})['s:' + s.id] || {}).n || 0) * 5 }; }).sort((a, b) => a.v - b.v).map((x) => x.s) : null;
+    const list = old || (data ? data.stories.filter((s) => s.world === k + 1 && s.stop === i + 1) : []);
     const key = w.id + ':' + i, last = (P.lstory || {})[key];
     if (!list.length || (last && last.day === today() && last.dn >= (K.listen.perDay || 1) && !r.force)) return then();      // högst perDay berättelser per stopp och dag
-    const story = list[(last ? last.n : 0) % list.length], items = {};
+    const story = list[old ? 0 : (last ? last.n : 0) % list.length], items = {};
     for (let j = k; j >= 0; j--) { const c = contentFor(j); if (c) for (const it of c.items) items[it.id] = items[it.id] || it; }      // världens egen kopia först: ett lånat ord (yngre läget) räknas där men inte i värld 1
     const book = P.words || (P.words = {}), here = new Set((contentFor(k).nodes || []).slice(0, i + 1).flatMap((nd) => nd ? [...(nd.introduce || []), ...(nd.phrases || [])] : [])), met = (it) => (!!book[it.id] || here.has(it.id)) && counts(it, P), log = battle && battle.quiz ? battle.quiz.log : null, day = dayNum();
     let gold = 0;
@@ -634,6 +663,7 @@ function endBattle(r, k, i, node, w) {
   const rw = R.reward(r, node, first, st.level, !!CONTENT[k]), log = battle && battle.quiz ? battle.quiz.log : [];
   closeStopPage();                                            // striden tog slut medan boken var öppen (ska inte kunna hända, men då stängs den)
   for (let c = 0; c < log.length; c += 30) sync.record(pid(P), 'words', { day: dayNum(), a: logRows(log.slice(c, c + 30)) });
+  const lit = battle && battle.quiz && battle.quiz.gain; if (lit && Object.keys(lit).length) { sync.record(pid(P), 'light', { stop: w.id + ':' + i, a: lit, bv: BV }); IS.addLight(P.isles, w.id + ':' + i, lit); battle.quiz.gain = {}; }      // ljusen på ön, också efter en förlust
   // Boss med ordstenar: efter en förlust står en del av stenarna kvar till nästa försök (K.boss.keep). Efter en seger börjar raden om.
   const bs = r.boss && r.boss.id ? r.boss : null;
   if (r.boss) { P.bossKeep = P.bossKeep || {}; if (!r.win && r.boss.keep > 0) P.bossKeep[w.id] = r.boss.keep; else delete P.bossKeep[w.id]; }
@@ -651,10 +681,10 @@ function endBattle(r, k, i, node, w) {
   const target = r.win ? null : practiceTarget(k), canPractice = target && !(target[0] === k && target[1] === i), under = !r.win && P.level < node.rec, pushy = canPractice && (under || (LOSSES[w.id + ':' + i] || 0) >= 2);
   // Boss med ordstenar: stenraden, och vid förlust bossens replik, stenarna som står kvar och orden som är värda att öva.
   const stoneRow = bs ? `<span class="stones rstones">${Array.from({ length: bs.stones }, (_, j) => `<i class="${j < bs.lit ? 'lit' : ''}"></i>`).join('')}</span>` : '';
-  const bossTop = !bs ? '' : r.win ? `You helped ${node.name}.\n${stoneRow}` :
+  const bossTop = !bs ? '' : r.win ? `${bs.did || 'You helped'} ${node.name}.\n${stoneRow}` :
     `<span class="bquote">"${esc(bs.lose[0])}"<small>${esc(bs.lose[1])}</small></span>${stoneRow}You lit ${bs.lit} of ${bs.stones} stones.` + (bs.keep ? ` <b>${bs.keep} ${bs.keep === 1 ? 'stays' : 'stay'} lit</b> for next time.` : '') + '\n';
   const missed = bs && !r.win ? bs.missed || [] : [];
-  el.querySelector('.lines').innerHTML = (bs ? bossTop : found ? `<span class="qfound">${found.map((x) => `<span>${pic(x)}<b>${esc(x.en)}</b></span>`).join('')}</span>` : r.win ? `You won at ${node.name}.\n` + (nW ? `${GOAL.matBar(stopMats(k, i))}<b class="grow">${nextStarText(nextStar(k, i))}</b>\n` : '') : `You reached fight ${Math.min(r.kills + 1, r.fights)} of ${r.fights}.\n`) +
+  el.querySelector('.lines').innerHTML = (bs ? bossTop : found ? `<span class="qfound">${found.map((x) => `<span>${pic(x)}<b>${esc(x.en)}</b></span>`).join('')}</span>` : r.win ? `You won at ${node.name}.\n` + (nW ? `${IS.isIsle(k) ? GOAL.freeBar(isleState(i)) : GOAL.matBar(stopMats(k, i))}<b class="grow">${nextLine(k, i)}</b>\n` : '') : `You reached fight ${Math.min(r.kills + 1, r.fights)} of ${r.fights}.\n`) +
     `<b>+${fmt(rw.gold + (st.words ? st.wordGold || 0 : 0))} gold</b>   <b>+${fmt(rw.xp + (st.words ? st.wordXp || 0 : 0))} XP</b>` +      // en rad med summan (lugnare skärm, 2026-11-17)
     (st.words ? `\n<b class="grow">${st.words} ${st.words === 1 ? 'word' : 'words'} got stronger</b>` : '') +
     (rw.factor < 1 ? '\nToo easy now: small reward.' : '') +
@@ -820,7 +850,7 @@ function openGear(tab) { gSel = null; pSel = null; pConfirm = false; if (typeof 
 async function paintGearBg() {
   const c = $('gear-bg'); c.width = W; c.height = H; const ctx = c.getContext('2d');
   try {
-    const BD = await import('./backdrops.js'), biome = ['forest', 'desert', 'swamp', 'ice', 'volcano', 'cloud'][MAP ? Math.max(0, MAP.curWorld()) : 0] || 'forest';
+    const BD = await import('./backdrops.js'), biome = ['forest', 'desert', 'swamp', 'ice', 'volcano', 'cloud', 'cloud'][MAP ? Math.max(0, MAP.curWorld()) : 0] || 'forest';
     const b = new G(192, 108); BD.drawBackdrop(b, biome, 192, 108, 86, 3);
     const full = document.createElement('canvas'); full.width = 192; full.height = 108; b.paint(full.getContext('2d'));
     ctx.drawImage(full, 30, 24, W, H, 0, 0, W, H);                 // utsnitt med marken under hjältens fötter
@@ -909,7 +939,7 @@ function powersStage() {
 async function paintPowersBg() {
   const c = $('pw-bg'); if (c.width !== SW) { c.width = SW; c.height = SH; } const ctx = c.getContext('2d'), k = MAP ? Math.max(0, MAP.curWorld()) : 0;
   if (c.dataset.k === String(k)) return; c.dataset.k = String(k);
-  try { const BD = await import('./backdrops.js'), b = new G(SW, SH); BD.drawBackdrop(b, ['forest', 'desert', 'swamp', 'ice', 'volcano', 'cloud'][k] || 'forest', SW, SH, GROUND, 3 + k * 100); b.paint(ctx); }
+  try { const BD = await import('./backdrops.js'), b = new G(SW, SH); BD.drawBackdrop(b, ['forest', 'desert', 'swamp', 'ice', 'volcano', 'cloud', 'cloud'][k] || 'forest', SW, SH, GROUND, 3 + k * 100); b.paint(ctx); }
   catch (e) { ctx.fillStyle = '#343b6b'; ctx.fillRect(0, 0, SW, SH); ctx.fillStyle = '#2a4a3a'; ctx.fillRect(0, GROUND - 3, SW, SH); }
 }
 // Stegens ikoner ritas på barnets egen hjälte (skill-icons.js), en gång per utseende.
@@ -1121,8 +1151,8 @@ function openBook() { bSel = null; show('book'); renderBook(); }
 // k = världen vars gym barnet står i: där tränas den världens ord. I en värld utan ordlista tränas alla mötta ord.
 function startGym(k) {
   if (battle) { battle.destroy(); battle = null; }
-  const book = P.words || (P.words = {}), src = CONTENT[k] ? [P.young && CONTENT[k].borrow ? contentFor(k) : CONTENT[k]] : Object.values(CONTENT), items = src.flatMap((c) => c.items).filter((it) => book[it.id] && counts(it, P));      // borrow: yngre lägets ordlista har ord ur tidigare världar
-  const sentences = P.reading === false ? [] : MAP ? MAP.worlds.flatMap((w, j) => (CONTENT[j] && (!CONTENT[k] || j === k) ? CONTENT[j].sentences.filter((s) => ((P.done || {})[w.id] || [])[s.node - 1] && s.tiles.length <= 6) : [])) : [];
+  const book = P.words || (P.words = {}), src = CONTENT[k] && CONTENT[k].items.length ? [P.young && CONTENT[k].borrow ? contentFor(k) : CONTENT[k]] : Object.values(CONTENT), items = src.flatMap((c) => c.items).filter((it) => book[it.id] && counts(it, P));      // borrow: yngre lägets ordlista har ord ur tidigare världar
+  const sentences = P.reading === false ? [] : MAP ? MAP.worlds.flatMap((w, j) => (CONTENT[j] && (!CONTENT[k] || !CONTENT[k].items.length || j === k) ? CONTENT[j].sentences.filter((s) => ((P.done || {})[w.id] || [])[s.node - 1] && s.tiles.length <= 6) : [])) : [];
   const lv0 = P.level, before = heroStats(P), day = dayNum();
   run = { level: P.level, stats: before, words: 0, wordXp: 0 };
   openGym({
@@ -1357,7 +1387,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
 (async function () {
   const art = await loadArt();
   words = (await (await fetch('audio/words.json')).json()).words;
-  for (const n of [1, 2, 3, 4, 5, 6]) try { const c = await (await fetch(`content/world${n}.json`)).json(); c.items = c.items.filter((it) => it.isolated !== false); CONTENT[n - 1] = c; } catch (e) { console.error(`world${n}.json`, e); }
+  for (const n of [1, 2, 3, 4, 5, 6, 7]) try { const c = await (await fetch(`content/world${n}.json`)).json(); c.items = c.items.filter((it) => it.isolated !== false); CONTENT[n - 1] = c; } catch (e) { console.error(`world${n}.json`, e); }
   for (const f of bossFiles()) try { BOSSDATA[f] = await (await fetch(f)).json(); } catch (e) { console.error(f, e); }      // saknas filen klarar sig bossen utan (se boss/sphinx.js)
   checkUpdate(); preloadPics();
   armyPool().then((a) => { ARMY = a; });                              // kejsarens armé (berättelsen): släpps in i banorna av ST.armyFor

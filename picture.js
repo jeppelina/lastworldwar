@@ -24,7 +24,7 @@ const recent = [], REST = 14;
 export function picTask(q, only = null) {
   const used = q.picSeen || (q.picSeen = {}), own = new Set(q.own.map((i) => i.id));
   const list = PICTASKS.filter((s) => (!only || (only === 'place_it') === !!s.spot) && picReady(q, s)); if (!list.length) return null;
-  const rate = (s) => (used[s.id] || 0) * 20 + (recent.includes(s.id) ? 6 : 0) - (s.stop && q.node.talk && s.stop === q.node.n ? 5 : 0) + Math.random() * 3 - s.uses.reduce((n, id) => n + (own.has(id) ? 3 : 0) + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
+  const rate = (s) => (used[s.id] || 0) * 20 + (recent.includes(s.id) ? 6 : 0) - (s.stop && q.node.talk && !q.node.isle && s.stop === q.node.n ? 5 : 0) - (q.lights ? q.own.filter((i) => s.uses.includes(i.id) && q.dark(i.id)).length * 6 : 0) + Math.random() * 3 - s.uses.reduce((n, id) => n + (own.has(id) ? 3 : 0) + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
   for (const { s } of list.map((s) => ({ s, v: rate(s) })).sort((a, b) => a.v - b.v)) {
     const t = { sentence: { ...s, audio: 's/' + s.id }, type: s.spot ? 'place_it' : 'make_picture' };
     if (!s.spot) { t.field = fieldFor(q, s); if (!t.field) continue; }

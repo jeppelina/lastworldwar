@@ -14,7 +14,8 @@ import * as MB from './miniboss.js';
 // Skärmskakningen är dämpad sedan 2026-11-17 (spelet kändes för intensivt): 0.4 av vapnets eget värde.
 const CALM_SHAKE = 0.4;
 
-const BIOMES = ['forest', 'desert', 'swamp', 'ice', 'volcano', 'cloud'];
+import { shadowOf, paintGloom } from './isle-art.js';
+const BIOMES = ['forest', 'desert', 'swamp', 'ice', 'volcano', 'cloud'], ISLES = 6;      // värld 7: varje ö är en bit av en gammal värld (node.home)
 const SHADOW = ramp('#1d1b2e'), WHITE = ramp('#ffffff'), DUST = ramp('#cdbb9a'), SPARK = ramp('#ffd84a'), RED = ramp('#e2473d');
 const lerp = (a, b, p) => a + (b - a) * Math.max(0, Math.min(1, p));
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
@@ -43,6 +44,8 @@ export const roster = () => ROSTER;
 const KIND = { heavy: { icon: '💥', title: 'HEAVY HITTER', line: 'One mistake hurts a lot!' }, tank: { icon: '🛡️', title: 'TANK', line: 'It has lots of life!' }, quick: { icon: '⚡', title: 'QUICK', line: 'It attacks again and again!' } };
 const EMBER = ramp('#ff4a3a'), STEEL = ramp('#9fb0c6'), WIND = ramp('#dff3ff'), LIFE = ramp('#63e08a');
 export const buildRun = (worldIdx, nodeIdx, node, army = null, mini = null) => R.buildRun(worldIdx, nodeIdx, node, ROSTER, Math.random, army, mini, Math.random);      // sista slumpen: fiendesorterna (v45)
+// The Broken Islands: gamla fiender som skuggor (isle-art.js). Bossen har sin egen figur.
+const shade = (o, fights) => { if (o.worldIdx === ISLES) for (const f of fights) if (f.tier !== 'boss') f.def = shadowOf(f.def); return fights; };
 // Minibossar i vanliga banor med sannolikheten i balance.js. o.mini === false stänger av dem. För prov i webbläsaren:
 // globalThis.LV_MINI = 1 ger en miniboss i varje bana som kan ha en (bara i minnet, sparas aldrig).
 const miniOdds = (o) => (o.mini === false || !R.K.miniboss ? null : typeof globalThis.LV_MINI === 'number' ? { chance: globalThis.LV_MINI } : {});
@@ -268,7 +271,7 @@ export class Battle {
     Object.assign(this, o); this.el = el;
     this.gear = Object.fromEntries(Object.entries(o.profile.eq).filter(([, id]) => id && BY_ID[id]).map(([k, id]) => [k, BY_ID[id]]));      // okända id (nyare klient) hoppas över
     // run = regeltillståndet (liv, strid, rad, guld, xp). Scenen lägger bara till det som behövs för att rita.
-    this.run = R.newRun(heroStats(o.profile), buildRun(o.worldIdx, o.nodeIdx, o.node, o.army || null, miniOdds(o)));
+    this.run = R.newRun(heroStats(o.profile), shade(o, buildRun(o.worldIdx === ISLES && o.node.home != null ? o.node.home : o.worldIdx, o.nodeIdx, o.node, o.worldIdx === ISLES ? null : o.army || null, miniOdds(o))));
     this.hero = Object.assign(this.run.hero, { flashUntil: 0, hurtAt: -9 });
     this.fx = []; this.anim = null; this.phase = 'intro'; this.shake = 0;
     this.q = R.newQuiz(); this.target = null; this.over = false; this.bf = null;
@@ -334,10 +337,10 @@ export class Battle {
     // ungefär lika stor på skärmen. En enhet som inte hinner med går ner ett steg (se slow i frame).
     this.S = Math.max(1, Math.min(H > 108 ? 2 : 3, SLOW.max)); bg.width = W; bg.height = H; fg.width = W * this.S; fg.height = H * this.S;
     this.g = new Sharp(W, H, this.S); this.ctx = fg.getContext('2d');
-    const b = new G(W, H), biome = BIOMES[this.worldIdx] || 'forest';
+    const b = new G(W, H), biome = this.biome = BIOMES[this.worldIdx === ISLES ? this.node.home ?? 5 : this.worldIdx] || 'forest';
     if (BD) { try { BD.drawBackdrop(b, biome, W, H, this.groundY, this.worldIdx * 100 + this.nodeIdx * 7 + this.run.fi); } catch (e) { console.error(e); } }
     else { b.begin(); b.rect(0, 0, W, this.groundY, ramp('#7fb7e6'), 3); b.rect(0, this.groundY - 3, W, H, ramp('#5aa257'), 3); b.end({ outline: false, edge: false }); }
-    b.paint(bg.getContext('2d'));
+    b.paint(bg.getContext('2d')); if (this.worldIdx === ISLES) paintGloom(bg.getContext('2d'), W, H, this.groundY, this.nodeIdx + this.run.fi * 3, this.node.gloom ?? 1);
     this.bf = f.tier === 'boss' && this.bossFor && this.quiz && R.stoneBoss(d) ? this.bossFor(this, d) : null;      // boss med egen mekanik
     // En boss med eget lager i dubbel upplösning (spec.hd) och film när den kommer (spec.film): bara The Iron Stomper än så länge.
     this.hd = null; this.show = !this.bf && f.tier === 'boss' && this.showFor ? this.showFor(d) : null;      // show: egen grafik till en vanlig frågestrid
@@ -621,7 +624,7 @@ export class Battle {
     const cn = this.cine, cp = cn ? Math.min(1, (now - cn.t0) / cn.spec.dur) : 0;      // minibossens film och hur långt den har kommit
     if (cn && cn.spec.shake) this.shake = Math.max(this.shake, cn.spec.shake(cp) || 0);
     const sh = this.shake > 0.7 ? Math.round((Math.random() - 0.5) * this.shake * CALM_SHAKE) : 0; this.shake *= 0.8;
-    if (BD && BD.drawAmbient && !this.hd) { try { BD.drawAmbient(g, BIOMES[this.worldIdx] || 'forest', W, H, groundY, now); } catch (e) {} }
+    if (BD && BD.drawAmbient && !this.hd) { try { BD.drawAmbient(g, this.biome, W, H, groundY, now); } catch (e) {} }
     // hjältens läge
     const lk = this.lk;
     if (lk && this.bf && this.bf.defeated && !this.cheered && !this.anim) this.cheer();      // en hjälpt boss: segerposen medan bossen säger sin sista replik

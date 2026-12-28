@@ -20,11 +20,11 @@ export const clip = (en) => `audio/s/${slug(en)}.mp3`;
 
 // ---------- urvalet ----------
 const met = (q, id) => !!q.book[id] && !!q.byId[id];
-export const askReady = (q, s) => s.stop <= q.node.n && met(q, s.from) && s.uses.every((id) => met(q, id));
-const seen = [], REST = 14;
+export const askReady = (q, s) => (q.node.isle || s.stop <= q.node.n) && met(q, s.from) && s.uses.every((id) => met(q, id));
+const seen = [], REST = 14, mine = (q, s) => (q.lights ? q.own.filter((i) => s.uses.includes(i.id) && q.dark(i.id)).length * 6 : 0);      // på en ö: helst öns egna ord
 function best(q, list, own) {      // helst banans egna uppgifter och svaga ord, och inte en som nyss har varit
   const used = q.askSeen || (q.askSeen = {});
-  const rate = (s) => (used[s.id] || 0) * 20 + (seen.includes(s.id) ? 6 : 0) - (s.stop === own ? 5 : 0) + Math.random() * 4 - s.uses.reduce((n, id) => n + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
+  const rate = (s) => (used[s.id] || 0) * 20 + (seen.includes(s.id) ? 6 : 0) - (s.stop === own && !q.node.isle ? 5 : 0) - mine(q, s) + Math.random() * 4 - s.uses.reduce((n, id) => n + (isDue(q.book[id], q.day) ? 1.5 : 0) + Math.max(0, 3 - tierOf(q.book[id])), 0) / s.uses.length;
   const s = list.map((s) => ({ s, v: rate(s) })).sort((a, b) => a.v - b.v)[0].s; used[s.id] = (used[s.id] || 0) + 1; seen.push(s.id); if (seen.length > REST) seen.shift(); return s;
 }
 const small = (q) => !q.reading || !!q.young;

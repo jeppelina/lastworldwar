@@ -208,8 +208,9 @@ export function result(run, win) {
 export const stoneBoss = (def) => !!(K.boss && def && (K.boss.on || []).includes(def.id));
 export const bossStoneCount = (young) => (young && K.young && K.young.bossStones ? K.young.bossStones : K.boss.stones);
 // kept = stenar som stod kvar från förra försöket (aldrig alla). Anropas efter startFight för bosstriden.
-export function startBoss(run, kept = 0, young = false) {
-  const stones = bossStoneCount(young);
+// Stenarna kan vara fler hos en boss: skuggans Gold-ord tänder två (K.boss.shadow.stones).
+export function startBoss(run, kept = 0, young = false, own = null) {
+  const stones = own ? (young ? own.small : own.full) : bossStoneCount(young);
   run.boss = { stones, lit: Math.max(0, Math.min(stones - 1, Math.floor(kept) || 0)), wrong: 0 };
   run.boss.kept = run.boss.lit;
   return run.boss;

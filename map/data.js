@@ -138,6 +138,25 @@ window.GAME_DATA = {
         ['boss', 'The Babbling Cloud King', 'Stop the nonsense!', 300]
       ],
       side: [{ id: 's2', after: 1, node: ['mini', 'Word Gym', 'Train your words', 0, { game: 'gym', level: 1 }] }, { id: 's1', after: 8, node: ['mini', 'The Play Room', "Spark Pairs or Owl's Echo", 0, { game: ['pairs', 'echo'], level: 2 }] }, { id: 's3', after: 0, node: ['shop', 'Cloud Kiosk', 'Fire to Star gear', 0] }]
+    },
+    {
+      id: 'trasigaoarna', name: 'The Broken Islands', biome: 'broken',
+      stage: 'Your own words', theme: 'Free the words in your book',
+      isles: ['forest', 'desert', 'swamp', 'broken', 'ice', 'volcano', 'broken', 'sky', 'forest', 'broken', 'broken'],      // öarnas mark på kartan, en per nod
+      nodes: [
+        ['level', 'The Leaf Island', 'Your words from Word Forest', 30],
+        ['level', 'The Sand Island', 'Your words from Sun Desert', 30],
+        ['level', 'The Mushroom Island', 'Your words from Mushroom Swamp', 32],
+        ['chest', 'Drifting Chest', 'A chest full of gold', 140],
+        ['level', 'The Ice Island', 'Your words from Frost Mountains', 32],
+        ['level', 'The Fire Island', 'Your words from Sentence Volcano', 34],
+        ['mini', 'The Rope Bridge', 'Mend the Path', 0, { game: 'path', level: 3 }],
+        ['level', 'The Cloud Island', 'Your words from Cloud Castle', 34],
+        ['level', 'The Twin Islands', 'Your words from every world', 36],
+        ['level', 'The Dark Island', 'Your words from every world', 36],
+        ['boss', 'The Emperor\'s Shadow', 'Your book fights!', 400]
+      ],
+      side: [{ id: 's2', after: 1, node: ['mini', 'Word Gym', 'Train your words', 0, { game: 'gym', level: 1 }] }, { id: 's1', after: 8, node: ['mini', 'The Play Room', "Spark Pairs or Owl's Echo", 0, { game: ['pairs', 'echo'], level: 2 }] }, { id: 's3', after: 0, node: ['shop', 'Island Kiosk', 'Shadow to Star gear', 0] }]
     }
   ],
 
