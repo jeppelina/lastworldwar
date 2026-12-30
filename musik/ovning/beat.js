@@ -156,12 +156,16 @@ export const MOT = {
 // på samma platta, högst fang sekunder bort. Sedan dras barnets vanliga förskjutning bort (medianen av avvikelserna), så att
 // plattans fördröjning inte blir barnets fel. Ett slag är träffat när resten ligger inom marg. Rätt är tre fjärdedelar
 // av slagen och högst ett tryck för mycket (docs/musik/balans-strid.md).
-export function bedom(mal, tryck, { marg = 0.18, fang = 0.3 } = {}) {
+export function bedom(mal, tryck, { marg = 0.18, fang = 0.3, vid = 0 } = {}) {
+  // Med vid mäts först en grov förskjutning: medianen av avståndet från varje slag till närmaste tryck på samma platta, högst
+  // vid sekunder bort. Slagen paras sedan runt den. Då räcker fång också när ljudet släpar mer än fång (en högtalare utan sladd).
+  const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length >= 3 ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; };
+  const grov = !vid ? 0 : med(mal.map((m) => { let b = null; for (const x of tryck) if (x.d === m.d && Math.abs(x.t - m.t) <= vid && (b === null || Math.abs(x.t - m.t) < Math.abs(b))) b = x.t - m.t; return b; }).filter((x) => x !== null));
   const ledig = tryck.map(() => true), avv = mal.map((m) => {
-    let b = -1, bd = fang + 1e-9; tryck.forEach((x, i) => { const d = Math.abs(x.t - m.t); if (ledig[i] && x.d === m.d && d < bd) { b = i; bd = d; } });
+    let b = -1, bd = fang + 1e-9; tryck.forEach((x, i) => { const d = Math.abs(x.t - grov - m.t); if (ledig[i] && x.d === m.d && d < bd) { b = i; bd = d; } });
     if (b < 0) return null; ledig[b] = false; return tryck[b].t - m.t;
   });
-  const s = avv.filter((x) => x !== null).sort((a, b) => a - b), skift = s.length >= 3 ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0;
+  const skift = med(avv.filter((x) => x !== null));
   const hit = avv.map((x) => x !== null && Math.abs(x - skift) <= marg + 1e-9), traff = hit.filter(Boolean).length, n = mal.length, extra = ledig.filter(Boolean).length;
   return { traff, n, extra, skift, hit, andel: n ? traff / n : 0, ok: n > 0 && traff >= Math.ceil(0.75 * n - 1e-9) && extra <= 1 };
 }
@@ -279,7 +283,7 @@ const fram = (ui, p) => { if (ui.progress) ui.progress(p); };
 // bocken avslutar.
 function renderBord(task, ui) {
   const { n, rows, mal } = task, nu = kopia(task.start), dur = task.takt / n, kort = ui.el, senare = (f, s) => ui.quiz.later(f, s);
-  const root = el('div', 'bt bt-bord'), N = natet(rows, n, { tryck }), behov = Math.max(1, task.fritt ? task.minst - antal(task.start) : skillnad(task.start, mal).length);
+  const root = el('div', 'bt bt-bord'), N = natet(rows, n, { tryck }), behov = Math.max(1, task.fritt ? task.minst - antal(task.start) + raderI(task.start).filter((d) => !task.start[d].some(Boolean)).length : skillnad(task.start, mal).length);
   root.appendChild(N.el); kort.appendChild(root); forbered();
   if (task.fokus) N.rader[task.fokus].classList.add('fokus');
   let lage = 'eget', malKvar = 0, slutKvar = -1, visa = false, slips = 0, hand = null, klar = false, bock = null, sparr = 0;
@@ -309,7 +313,8 @@ function renderBord(task, ui) {
   const spelaMal = (varv, slow, blink) => { kort.classList.add('wait'); lage = 'mal'; malKvar = varv * n; visa = blink; slutKvar = -1; S.dur = dur * (slow ? 1.5 : 1); S.start(0.15); ui.sounding(0.15 + malKvar * S.dur); };
   // Hela kompet ett varv från ettan, sedan tystnar slingan.
   const sistaVarvet = (efter, k = 1) => { lage = 'eget'; slutKvar = n; S.dur = dur * k; S.start(efter); return efter + task.takt * k + 0.15; };
-  const del = () => 1 - Math.min(1, (task.fritt ? Math.max(0, task.minst - antal(nu)) : skillnad(nu, mal).length) / behov);
+  const tomma = (k) => raderI(k).filter((d) => !k[d].some(Boolean));          // rader utan slag: ett eget komp ska ha minst ett slag i varje
+  const del = () => 1 - Math.min(1, (task.fritt ? Math.max(0, task.minst - antal(nu)) + tomma(nu).length : skillnad(nu, mal).length) / behov);
   const ratt = () => { klar = true; rita(); peka(); root.classList.add('bt-ratt'); fram(ui, 1); ui.finish(task.meet ? { meet: true } : { right: true }, sistaVarvet(0.35)); };
   const facit = () => {
     const part = del(); klar = true; hand = null;
@@ -342,7 +347,8 @@ function renderBord(task, ui) {
   rita();
   if (task.fritt) {
     bock = el('button', 'bt-bock', '✓'); bock.type = 'button'; root.appendChild(bock); ui.noListen();
-    tap(bock, () => { if (!klar && egetOk(nu, task.minst)) ratt(); else if (!klar) nej(bock); });
+    // Ett nej visar vad som saknas: raden utan slag blinkar. Annars ser barnet full mätare och en bock som bara skakar.
+    tap(bock, () => { if (klar) return; if (egetOk(nu, task.minst)) return ratt(); nej(bock); for (const d of tomma(nu)) for (let c = 0; c < n; c++) N.blixt(d, c, 'blink', 0.8); });
   } else ui.listen((slow) => { if (!klar) spelaMal(1, slow, task.blink || task.skuggor || !!task.guide); });
   if (task.lyssna) { kort.classList.add('wait'); senare(() => spelaMal(task.lyssna, false, task.blink || !!task.guide), vantan(ui)); }
   else { peka(); senare(() => { if (!klar) S.start(0.1); }, vantan(ui)); }
@@ -453,27 +459,27 @@ function renderSpela(task, ui) {
   const { n, rows, mal } = task, dur = task.takt / n, kort = ui.el, senare = (f, s) => ui.quiz.later(f, s), ordning = slagI(mal);
   const root = el('div', 'bt bt-spela'), N = natet(rows, n), P = plattor(['kick', 'snare'], tryck);
   N.el.classList.add('bt-spar'); N.rita(mal); root.append(N.el, P.el); kort.appendChild(root); kort.classList.add('wait'); forbered();
-  const lucka = tatast(mal) * dur, marg = Math.min(task.marg, lucka / 3), fang = Math.min(0.35, lucka / 2);
+  const lucka = tatast(mal) * dur, marg = Math.min(task.marg, lucka / 3), fang = Math.min(0.35, lucka / 2), vid = Math.min(0.45, lucka * 0.9);
   let slut = false, bas = 0, vill = [], tryckta = [], utfall = null, forsok = 0, fac = false, cykel = 0, gi = 0;
   const utpekad = () => P.alla.forEach((b) => b.classList.remove('tapme'));
   // Möt-kortet: efter maskinens varv pekas plattorna ut en i taget, utan krav på takt.
   const pekaNasta = () => { utpekad(); N.markor(gi < ordning.length ? ordning[gi].c : -1); if (gi < ordning.length) P.p[ordning[gi].d].classList.add('tapme'); };
-  const klart = (right) => { slut = true; utpekad(); puls(ui, 0); if (right) { root.classList.add('bt-ratt'); fram(ui, 1); ui.finish({ right: true }, 0.2); } else ui.finish({ right: false, part: utfall.andel }, task.takt + 0.2); };
+  const klart = (right, u = utfall) => { slut = true; utpekad(); puls(ui, 0); if (right) { root.classList.add('bt-ratt'); fram(ui, 1); ui.finish({ right: true }, 0.2); } else ui.finish({ right: false, part: u ? u.andel : 0 }, task.takt + 0.2); };
   const S = new Slinga({ n, dur, now: klocka, later: senare, alive: () => root.isConnected,
     onStep(c, tid, nr) {
       let i = nr - bas; const da = (f) => senare(f, tid - klocka());
       if (task.guide && i === n) { S.stop(); da(() => { kort.classList.remove('wait'); pekaNasta(); }); return null; }
       if (i === 3 * n && !fac) {                                   // turen är slut: rätt, en tur till eller facit
-        if (!utfall) utfall = bedom(vill, tryckta, { marg, fang });
+        if (!utfall) utfall = bedom(vill, tryckta, { marg, fang, vid });
         if (utfall.ok) { S.stop(); da(() => klart(true)); return null; }
         bas = nr; i = 0;
-        if (forsok++ === 0) da(() => { ui.slip(); fram(ui, 0); }); else { fac = true; da(() => klart(false)); }
+        if (forsok++ === 0) da(() => { ui.slip(); fram(ui, 0); }); else { fac = true; const u = utfall; da(() => klart(false, u)); }      // utfallet följer med: en ny tur hinner annars nollställa det
       }
       if (fac && i === n) { S.stop(); da(() => N.markor(-1)); return null; }
       if (i === 0 && !fac && !task.guide) {                        // ett nytt varv börjar: här ligger slagen som ska träffas i turen
         const cy = ++cykel; tryckta = []; utfall = null; vill = [];
         for (let v = 1; v <= 2; v++) for (const x of ordning) vill.push({ d: x.d, c: x.c, v, t: tid + (v * n + x.c) * dur });
-        senare(() => { if (cy === cykel && !utfall && !slut) utfall = bedom(vill, tryckta, { marg, fang }); }, vill[vill.length - 1].t + fang + 0.02 - klocka());
+        senare(() => { if (cy === cykel && !utfall && !slut) utfall = bedom(vill, tryckta, { marg, fang, vid }); }, vill[vill.length - 1].t + fang + 0.02 - klocka());
         puls(ui, task.takt, tid);
       }
       const demo = i < n, ljud = demo ? rows.filter((d) => mal[d][c]) : [];
@@ -490,7 +496,7 @@ function renderSpela(task, ui) {
       if (x.demo && x.i === n - 1 && !x.fac && !task.guide) P.p[ordning[0].d].classList.add('tapme');       // här börjar man
       if (x.i === n + 1) utpekad();
     } });
-  const borja = () => { if (slut) return; bas = 0; fac = false; kort.classList.add('wait'); utpekad(); S.start(0.15); ui.sounding(0.15 + task.takt); };
+  const borja = () => { if (slut || fac) return; bas = 0; kort.classList.add('wait'); utpekad(); S.start(0.15); ui.sounding(0.15 + task.takt); };
   senare(borja, vantan(ui)); ui.listen(() => { if (!task.guide || gi === 0) borja(); });
   function tryck(d, b) {
     if (slut || task.done || kort.classList.contains('wait')) return;

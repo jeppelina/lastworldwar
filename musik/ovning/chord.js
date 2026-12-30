@@ -323,11 +323,11 @@ function byteTryck(task, ui) {
   const g = grind(task, ui), rad = task.rad, n = rad.length, platser = byten(rad); ui.el.classList.add('kol');
   const lampor = el('div', 'lampor'), ls = rad.map(() => { const i = el('i', 'lampa'); lampor.appendChild(i); return i; });
   const knapp = el('button', 'slagknapp', RAD.byte); knapp.type = 'button'; ui.el.append(lampor, knapp);
-  let t0 = 0, slag = task.slag, slips = 0, gang = 0, auto = false; const traffar = new Set();
+  let t0 = 0, slag = task.slag, slips = 0, gang = 0, auto = false, sistK = -1, sistT = 0; const traffar = new Set();
   const visa = (i) => ls.forEach((l, j) => l.classList.toggle('nu', j === i));
   const farger = () => ls.forEach((l, i) => { farga(l, rad[i]); l.classList.add('farg'); if (platser.includes(i)) l.classList.add('byt'); });
   const play = (slow, first) => {
-    if (!first) ui.quiz.stop(); const me = ++gang; traffar.clear(); ls.forEach((l) => l.classList.remove('nu', 'traff')); slag = task.slag * (slow ? 1.3 : 1);
+    if (!first) ui.quiz.stop(); const me = ++gang; traffar.clear(); sistK = -1; ls.forEach((l) => l.classList.remove('nu', 'traff')); slag = task.slag * (slow ? 1.3 : 1);
     ui.quiz.later(() => {
       t0 = lagg(rad.map((r, i) => ({ t: i * slag, ms: full(r), dur: slag * 0.95, vel: i % 2 ? 0.72 : 0.88 }))); pulsVid(ui, 60 / slag, t0);
       rad.forEach((_, i) => ui.quiz.later(() => { visa(i); if (task.guide && platser.includes(i)) { knapp.classList.add('tapme'); ls[i].classList.add('byt'); } }, 0.07 + i * slag));
@@ -350,8 +350,9 @@ function byteTryck(task, ui) {
     const t = klocka() - t0;
     if (task.guide) { if (!knapp.classList.contains('tapme')) return; knapp.classList.remove('tapme'); farger(); return ui.finish({ meet: true }, Math.max(0, Math.min(1.2, n * slag - t))); }
     const k = vilketByte(t, platser, slag);
+    if (k >= 0 && k === sistK && t - sistT < 0.3) return;        // ett studsande finger på samma byte är inget fel
     if (k < 0 || traffar.has(k)) return miss();
-    traffar.add(k); ls[platser[k]].classList.add('traff'); blinka(knapp, 'bra', 0.3); ui.progress(traffar.size / platser.length);
+    sistK = k; sistT = t; traffar.add(k); ls[platser[k]].classList.add('traff'); blinka(knapp, 'bra', 0.3); ui.progress(traffar.size / platser.length);
     if (traffar.size === platser.length) { farger(); ui.finish({ right: true }, Math.max(0, Math.min(1.2, n * slag - t))); }
   });
   ui.listen((slow) => { if (g.open) play(slow, false); });

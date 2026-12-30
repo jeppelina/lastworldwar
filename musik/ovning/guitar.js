@@ -339,7 +339,7 @@ addSort('strang', {
     const C = task.strangar, t = task.svar; let slips = 0;
     h.dim(ALLA.filter((s) => !C.includes(s))).only(C.map((s) => [s, 0]));
     // Lyssna först: en sträng låter utan att synas. Sedan trycker barnet på den sträng det tror att det var.
-    const play = (slow, first) => { q.stop(); R.las(); h.clear('fel'); const lead = first ? ui.lead : 0; q.later(() => dold(ui, h, t, 0, slow ? 1.7 : 1.1), lead); q.later(R.oppna, lead + 0.65); };
+    const play = (slow, first) => { if (!first) q.stop(); R.las(); h.clear('fel'); const lead = first ? ui.lead : 0; q.later(() => dold(ui, h, t, 0, slow ? 1.7 : 1.1), lead); q.later(R.oppna, lead + 0.65); };
     ui.listen((slow) => play(slow, false)); play(false, true);
     R.tryck((s) => {
       if (task.done) return;
@@ -401,7 +401,7 @@ addSort('band', {
     if (!ora) R.mal(rikt > 0 ? LJUS : MORK);
     // Startplatsen lyser och låter. På örats steg hörs sedan en ton till, som inte syns.
     const play = (slow, first) => {
-      q.stop(); R.las(); const lead = first ? ui.lead : 0, gap = slow ? 1.3 : 0.85;
+      if (!first) q.stop(); R.las(); const lead = first ? ui.lead : 0, gap = slow ? 1.3 : 0.85;
       q.later(() => {
         A.warm(h.inst, task.toner); const t0 = A.now() + 0.06;
         A.note(h.inst, tonAv(s, f0), { when: t0, dur: ora ? gap : 1.1, vel: 0.9 }); h.light(s, f0).ring(s, f0);
@@ -448,7 +448,7 @@ addSort('gtrhitta', {
     h.only(task.stod ? P : null);                                // utan stöd går alla platser att trycka på
     R.mal(ballSvg(tonAv(...lat)));
     // Tonen man letar efter hörs först (utan att synas), så att örat är med från början.
-    const play = (slow, first) => { q.stop(); R.las(); const lead = first ? ui.lead : 0; q.later(() => dold(ui, h, ...lat, slow ? 1.7 : 1.1), lead); q.later(R.oppna, lead + 0.65); };
+    const play = (slow, first) => { if (!first) q.stop(); R.las(); const lead = first ? ui.lead : 0; q.later(() => dold(ui, h, ...lat, slow ? 1.7 : 1.1), lead); q.later(R.oppna, lead + 0.65); };
     ui.listen((slow) => play(slow, false)); play(false, true);
     R.tryck((s, f) => {
       if (task.done) return; h.enable(false);
@@ -480,7 +480,7 @@ addSort('gtrharma', {
       ui.sounding((n - 1) * gap + dur); return (n - 1) * gap + dur;
     };
     const play = (slow, first) => {
-      q.stop(); R.las(); h.clear('lyser', 'tapme', 'fel'); const lead = first ? ui.lead : 0, total = (n - 1) * 0.7 * (slow ? 1.6 : 1) + 0.62 * (slow ? 1.6 : 1);
+      if (!first) q.stop(); R.las(); h.clear('lyser', 'tapme', 'fel'); const lead = first ? ui.lead : 0, total = (n - 1) * 0.7 * (slow ? 1.6 : 1) + 0.62 * (slow ? 1.6 : 1);
       q.later(() => sound(slow), lead); q.later(() => { at = 0; h.mark(...seq[0], 'tapme'); R.oppna(); }, lead + total + 0.1);
     };
     ui.listen((slow) => play(slow, false)); play(false, true);

@@ -287,7 +287,7 @@ export class EarQuiz {
     const finish = (res) => { task.done = true; speak.classList.remove('sounding'); cb(res); };
     const locked = () => task.done || cards.classList.contains('wait');
 
-    if (task.pads) return this.renderEcho(task, els, total, play, finish, cards);
+    if (task.pads) return this.renderEcho(task, els, total, play, finish, cards, speak);
     if (task.order) return this.renderOrder(task, els, play, finish, cards, locked, (f) => { onOpen = f; });
     if (task.meet) {
       // Möt-kortet: lyssna, sedan blinkar rätt kort och ett tryck ger ett gratis slag. Kortet låter en gång till när man trycker.
@@ -343,10 +343,14 @@ export class EarQuiz {
   }
 
   // Härma: plattorna spelar, sedan trycker barnet i samma ordning. Första felet är gratis (lyssna igen), det andra är fel svar.
-  renderEcho(task, els, total, play, finish, cards) {
+  renderEcho(task, els, total, play, finish, cards, speak) {
     let at = 0, open = false, slips = 0;
     const openUp = (after) => { open = false; cards.classList.add('wait'); this.later(() => { open = true; at = 0; cards.classList.remove('wait'); els[task.seq[0]].classList.add('tapme'); }, after); };       // första plattan är alltid utpekad
     openUp(total + 0.1);
+    // Lyssna igen: play släcker alla väntande tider, också den som öppnar plattorna. Därför läggs öppningen om här.
+    // Annars låser ett tryck på högtalaren under första uppspelningen plattorna för gott. Barnet börjar om från första plattan.
+    const igen = (slow) => { if (task.done) return; els.forEach((e) => e.classList.remove('tapme')); openUp(play(slow, false) + 0.1); };
+    speak.querySelector('.again').onclick = () => igen(false); speak.querySelector('.slow').onclick = () => igen(true);
     els.forEach((b, i) => {
       b.onclick = () => {
         if (task.done || !open) return;

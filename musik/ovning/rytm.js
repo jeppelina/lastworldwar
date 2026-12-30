@@ -446,15 +446,17 @@ addSort('ekotakt', {
   render(task, ui) {
     const L = (fn, s) => ui.quiz.later(fn, s), ib = task.puls, mal = slagAv(task.rutor);
     const rot = el('div', 'rt rt-trum rt-eko'), rem = remsa(8), pad = platta(), kula = el('i', 'rt-kula dold'); rem.el.classList.add('rt-tva'); rot.append(rem.el, pad.el); ui.el.appendChild(rot);
-    let slag = [], tider = [], svar = 0, fel = 0, robot = false, tur = false;
+    let slag = [], tider = [], svar = 0, fel = 0, varv = 0, robot = false, tur = false;
     varm(KLICK, 'tick', TRUMMA);
-    // Pulsen över k slag från t0, med ett ljusare klick först i varje takt.
-    const pulsen = (t0, k) => { for (let i = 0; i < k; i++) trum(i % 4 === 0 ? 'tick' : KLICK, { when: t0 + i * ib, vel: i % 4 === 0 ? 1.2 : 1.4 }); };
+    // Pulsen över k slag från t0, med ett ljusare klick först i varje takt. Varje klick läggs på ljudklockan en kvarts
+    // sekund i förväg (genast = false), så att pulsen kommer i gång också om ljudet vaknar mitt i rundan.
+    const klick = (i, t) => trum(i % 4 === 0 ? 'tick' : KLICK, { when: t, vel: i % 4 === 0 ? 1.2 : 1.4 });
+    const pulsen = (t0, k, genast = true) => { for (let i = 0; i < k; i++) { const t = t0 + i * ib; if (genast) klick(i, t); else L(() => klick(i, t), efter(t - 0.25)); } };
     const runda = () => {
-      ui.quiz.stop(); slag = []; rem.tomDu(); rem.tomMal(); rem.mal.appendChild(kula); tur = false; pad.peka(false); rot.classList.remove('tur');
-      const t0 = start(0.3), fraga = t0 + IN * ib; svar = fraga + 4 * ib; tider = mal.map((p) => svar + p * ib); pulsen(t0, IN + 8); pulsVid(ui, task.bpm, t0);
+      ui.quiz.stop(); slag = []; rem.tomDu(); rem.tomMal(); rem.mal.appendChild(kula); tur = false; pad.peka(false); rot.classList.remove('tur'); varv++;
+      const t0 = start(0.45), fraga = t0 + IN * ib; svar = fraga + 4 * ib; tider = mal.map((p) => svar + p * ib); pulsen(t0, IN + 8, false); pulsVid(ui, task.bpm, t0);
       for (let i = 0; i < IN; i++) L(() => blixt(rem.el, 'rakna'), efter(t0 + i * ib));
-      mal.forEach((p) => { const t = fraga + p * ib; trum(TRUMMA, { when: t }); L(() => { pad.slar(); blixt(rem.malPrick(p), 'tand'); }, efter(t)); });
+      mal.forEach((p) => { const t = fraga + p * ib; L(() => trum(TRUMMA, { when: t }), efter(t - 0.25)); L(() => { pad.slar(); blixt(rem.malPrick(p), 'tand'); }, efter(t)); });
       for (let i = 0; i < 8; i++) L(() => { if (ui.progress) ui.progress((i + 1) / 8); }, efter(fraga + i * ib));
       kula.classList.remove('dold'); kula.style.transition = 'none'; kula.style.left = rem.x(0);          // kulan visar var i de två takterna man är
       L(() => { kula.style.transition = `left ${8 * ib}s linear`; kula.style.left = (8.25 / 8) * 100 + '%'; }, efter(fraga));
@@ -465,7 +467,7 @@ addSort('ekotakt', {
     };
     const dom = () => {
       tur = false; rot.classList.remove('tur'); pad.peka(false); if (ui.pulse) ui.pulse(0);
-      if (task.guide) { if (slag.length >= 2) return ui.finish({ meet: true }); L(runda, 0.9); return; }
+      if (task.guide) { if (slag.length >= 2 || varv >= 3) return ui.finish({ meet: true }); L(runda, 0.9); return; }      // efter tre varv går kortet vidare ändå
       const r = bedomTakt(tider, slag, { tol: task.tol, kvot: 0.75, extra: 0, saknas: 0, spann: [svar - ib / 2, svar + 4 * ib] });
       mal.forEach((p, i) => rem.malPrick(4 + p, r.hit[i] ? 'traff' : 'miss'));                    // facit: här låg svarets slag
       if (r.ok) return ui.finish({ right: true });
@@ -475,9 +477,10 @@ addSort('ekotakt', {
       ui.finish({ right: false, part: r.andel }, 0.4 + 6 * ib);
     };
     tap(pad.el, (e) => {
-      if (task.done || !tur) return;
-      const t = hors(stamp(e)); if (slag.length && t - slag[slag.length - 1] < 0.06) return;
-      trum(TRUMMA); pad.ner(); pad.peka(false); slag.push(t); rem.duPrick(4 + (t - svar) / ib);
+      if (task.done) return;
+      const t = hors(stamp(e)); trum(TRUMMA); pad.ner();              // trumman svarar alltid på ett tryck, också när det inte är barnets tur
+      if (!tur || (slag.length && t - slag[slag.length - 1] < 0.06)) return;
+      pad.peka(false); slag.push(t); rem.duPrick(4 + (t - svar) / ib);
     });
     ui.listen(() => runda()); L(runda, ui.lead);
     task.auto = () => { robot = true; tider.forEach((t) => { if (!task.done && t - hors() > 0.03) L(() => pad.el.click(), efter(t)); }); };
