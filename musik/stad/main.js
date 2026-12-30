@@ -32,16 +32,25 @@ const Q = new URLSearchParams(location.search), DEMO = Q.has('demo'), ALL = DEMO
 const $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLocaleString('sv-SE'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Tre spelare i en fast ordning, samma som i det engelska spelet. Namnen står aldrig i koden: de kommer ur loggen (gemensam.js).
 const S = JSON.parse(localStorage.getItem(KEY) || 'null') || { profiles: [0, 1, 2].map((i) => ({ name: '', look: { ...LOOKS[i] } })) };
+// Den fjärde platsen är provspelaren Demo, som i det engelska spelet: bakom ett lösenord, med allt öppet, och med i synken (m4).
+if (!ALL && S.profiles.length < 4) S.profiles.push({ name: 'Demo', look: { skin: '#e9b48c', hair: '#17171d', style: 'undercut' } });
+if (!ALL) S.profiles[3].demo = true; const BARN = S.profiles.slice(0, 3);
 S.profiles.forEach(B.init); if (DEMO) { S.profiles[0].name ||= DEMONAMN; S.profiles[0].egen = true; }
 // Varje bana räknas som klarad, också banor som har kommit till sedan sparfilen gjordes.
 if (ALL) for (const p of S.profiles) { for (const v of VARLDAR) p.done[v.id] = v.banor.map((_, i) => Math.max(1, (p.done[v.id] || [])[i] || 0)); if (p.oppnad !== 2) { p.oppnad = 2; p.xp = Math.max(p.xp, 42 * B.LVL); p.gold = Math.max(p.gold, DEMO ? 30000 : 9000); } }      // ?alla: allt öppet, för den som vill titta runt
+// Fyller på Demo när den väljs: alla banor klarade, hög nivå och gott om guld. Två enheter som fyller på samtidigt ger dubbelt, så det rättas också neråt.
+function demoFyll(p) {
+  for (const v of VARLDAR) p.done[v.id] = v.banor.map((_, i) => Math.max(1, (p.done[v.id] || [])[i] || 0));
+  if (p.xp < 42 * B.LVL || p.xp > 60 * B.LVL) p.xp = 42 * B.LVL; if (p.gold < 5000 || p.gold > 60000) p.gold = 30000;
+}
 let P = null, MAP = null, screen = 'who', battle = null, quiz = null, auto = false, toastT;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* fullt eller avstängt: spelet går ändå */ } if (redo && screen !== 'battle') sand(); };
 // Synken: sand() skriver det som är nytt till loggen, tagEmot() läser in loggen (aldrig mitt i en strid). Av vid ?alla och när en robot spelar.
 let redo = false; const START = new URL('../../start/', import.meta.url).href;
 function sand() { if (!redo || ALL || auto) return; let n = 0; S.profiles.forEach((p, i) => { n += skicka(D.sync, i, p); }); if (n) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* se save */ } }
 function tagEmot() {
-  S.profiles.forEach((p, i) => { const s = D.spelare(i); p.kant = DEMO ? '' : s.namn; if (!ALL) hamta(D.sync, i, p); if (!p.egen) p.look = { ...s.look }; }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* se save */ }
+  if (!ALL) hamta(D.sync, 3, S.profiles[3]);
+  BARN.forEach((p, i) => { const s = D.spelare(i); p.kant = DEMO ? '' : s.namn; if (!ALL) hamta(D.sync, i, p); if (!p.egen) p.look = { ...s.look }; }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* se save */ }
 }
 const nameOf = (p) => p.kant || p.name || `${T('player')} ${S.profiles.indexOf(p) + 1}`;
 
@@ -83,13 +92,14 @@ setInterval(() => {
 // ---------- Vem spelar ----------
 function renderWho() {
   const list = $('who-list'); list.innerHTML = ''; stages.length = 0; stage($('gear-hero'), () => [P, gSel]);
-  const finns = D.aktiva(), visa = DEMO ? [S.profiles[0]] : ALL || !finns.length ? S.profiles : finns.map((i) => S.profiles[i]);      // bara spelare som finns
+  const finns = D.aktiva(), barn = DEMO ? [BARN[0]] : ALL || !finns.length ? BARN : finns.map((i) => BARN[i]), visa = !ALL && D.demoSyns() ? [...barn, S.profiles[3]] : barn;      // bara spelare som finns
   for (const p of visa) {
     const b = document.createElement('button'), c = document.createElement('canvas'), sm = document.createElement('small'); stage(c, () => [p], true);
     sm.textContent = `${T('level')} ${B.levelOf(p)}`; b.append(c, nameOf(p), sm);
-    b.onclick = () => { A.unlock(); P = p; enterMap(true); introFilm(here()); }; list.append(b);
+    if (p.demo) { const las = document.createElement('i'); b.className = 'demo'; las.className = 'lock'; las.textContent = '🔒'; sm.textContent = T('alltoppet'); b.append(las); }
+    b.onclick = () => { if (p.demo) { if (!D.lasUppDemo(T('demoord'), () => toast(T('felord')))) return; demoFyll(p); save(); } A.unlock(); P = p; enterMap(true); if (!p.demo) introFilm(here()); }; list.append(b);
   }
-  if (visa.length < 3 && !DEMO) { const b = document.createElement('button'), i = document.createElement('i'); b.className = 'ny'; i.textContent = '+'; b.append(i, T('nyspelare')); b.onclick = () => { sand(); D.sync.push(); location.href = START + '?ny=musik'; }; list.append(b); }
+  if (barn.length < 3 && !DEMO) { const b = document.createElement('button'), i = document.createElement('i'); b.className = 'ny'; i.textContent = '+'; b.append(i, T('nyspelare')); b.onclick = () => { sand(); D.sync.push(); location.href = START + '?ny=musik'; }; list.append(b); }
 }
 
 // ---------- Karta ----------
@@ -119,7 +129,7 @@ function renderBar() {
   $('me-name').textContent = nameOf(P); $('me-lw').textContent = T('level'); $('me-level').textContent = B.levelOf(P); $('me-xp').style.width = 100 * (P.xp % B.LVL) / B.LVL + '%';
   const cv = (id, w, h, draw) => { const c = $(id), g = new Sharp(w, h, 3); c.width = w * 3; c.height = h * 3; draw(g); g.paint(c.getContext('2d')); };
   cv('b-gear-c', 24, 24, (g) => { fitInstrument(g, instOf(B.wornOf(P)), 24); });
-  cv('b-who-c', 40, 24, (g) => S.profiles.forEach((p, i) => { g.push(i * 12 - 15, 2, 0, 0.55); hero(g, p); g.pop(); }));
+  cv('b-who-c', 40, 24, (g) => BARN.forEach((p, i) => { g.push(i * 12 - 15, 2, 0, 0.55); hero(g, p); g.pop(); }));
 }
 
 // ---------- Strid ----------
@@ -239,14 +249,14 @@ $('b-gear').onclick = openGear; $('b-hem').querySelector('span').textContent = T
 const hem = (mer = '') => { sand(); D.sync.push(); location.href = START + mer; }; let bortTitel = () => {};
 function titel(p) {
   const el = document.createElement('div'); el.id = 'titel'; el.innerHTML = `<h1>${T('title')}. ${T('sub')}</h1><button class="spela">▶ ${T('play')}</button><button class="hem">◀ ${T('games')}</button>`; document.body.append(el);
-  const finns = D.aktiva().map((i) => S.profiles[i]), alla = finns.length ? finns : S.profiles;
+  const finns = D.aktiva().map((i) => BARN[i]), alla = finns.length ? finns : BARN;
   const b = buhne(el, musiktitel({ hjaltar: alla.map((q) => ({ q, jag: !p || q === p })), rita: (g, h, t) => hero(g, h.q, null, { t }) })); bortTitel = () => { b.stop(); el.remove(); bortTitel = () => {}; };
-  el.querySelector('.hem').onclick = () => hem(); el.querySelector('.spela').onclick = () => { bortTitel(); A.unlock(); D.helskarm(); const q = p || (alla.length === 1 ? alla[0] : null); if (!q) return; P = q; enterMap(true); introFilm(here()); };
+  el.querySelector('.hem').onclick = () => hem(); el.querySelector('.spela').onclick = () => { bortTitel(); A.unlock(); D.helskarm(); const q = p || (alla.length === 1 && !D.demoSyns() ? alla[0] : null); if (!q) return; P = q; enterMap(true); introFilm(here()); };
 }
 {
   await D.borja(); tagEmot(); redo = true; renderWho(); let vantar = false;
   const nytt = () => { if (battle || quiz || filmen) { vantar = true; return; } vantar = false; tagEmot(); if (screen === 'who') renderWho(); else if (P && MAP) { if (screen === 'map') syncMap(false); else if (screen === 'gear') renderGear(); else if (screen === 'shop') renderShop(); } };
-  D.sync.subscribe((c) => { if (c.reason === 'remote' && (!c.profiles || c.profiles.some((x) => /^[mp][123]$/.test(x)))) nytt(); });
+  D.sync.subscribe((c) => { if (c.reason === 'remote' && (!c.profiles || c.profiles.some((x) => /^(p[123]|m[1234])$/.test(x)))) nytt(); });
   setInterval(() => { if (vantar) nytt(); }, 2000); document.addEventListener('visibilitychange', () => { if (document.hidden) { sand(); D.sync.push(); } });
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); D.vakta(() => !battle && !filmen);
   const n = +Q.get('p'); if (location.protocol === 'https:' && !ALL && !D.aktiva().length) hem('?ny=musik'); else if (!ALL) { titel(n >= 1 && n <= 3 ? S.profiles[n - 1] : null); history.replaceState(null, '', location.pathname); }

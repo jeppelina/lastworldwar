@@ -31,6 +31,17 @@ export function skapa({ namn, look, laser }) {
   sync.record(PID[i], 'look', look); sync.record(PID[i], 'prefs', { reading: laser, name: namn, young: !laser }); if (!sync.status().signedIn) try { localStorage.setItem(SKAPAD, '1'); } catch { /* går ändå */ } return i;
 }
 
+// ---------- Demo ----------
+// Provspelaren med allt öppet, den fjärde platsen i båda spelen. Samma lås som i det engelska spelets main.js: den syns bara för ett
+// konto, eller där den redan är upplåst, och den som har låst upp den i det ena spelet kommer in i det andra. Lösenordet står inte i koden.
+const DEMO_HASH = '287abcb6', demoHash = (s) => { let x = 2166136261 >>> 0; for (const c of 'lv-demo|' + s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } for (let i = 0; i < 4000; i++) { x ^= x >>> 13; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 16; } return x.toString(16); };
+const demoOppen = () => { try { return sessionStorage.getItem('lv-demo') === '1'; } catch { return false; } };
+export const demoSyns = () => { const s = sync.status(); return s.signedIn || s.needsLogin || demoOppen(); };
+export function lasUppDemo(fraga, felord = () => {}) {
+  if (demoOppen()) return true; const ord = prompt(fraga); if (ord == null) return false; if (demoHash(ord) !== DEMO_HASH) { felord(); return false; }
+  try { sessionStorage.setItem('lv-demo', '1'); } catch { /* går ändå */ } return true;
+}
+
 // ---------- Föräldrarutan ----------
 const FEL = { 'invalid-credentials': 'Fel e-post eller lösenord.', 'not-member': 'Kontot gick inte att öppna just nu. Prova igen om en stund.', network: 'Inget nät just nu.', 'other-household': 'Enheten har redan ett annat kontos spelare. Logga in med det kontot.', 'has-players': 'Det kontot har redan egna spelare. Ta bort spelarna på den här enheten först, och logga sedan in.',
   exists: 'Det finns redan ett konto med den e-posten. Logga in i stället.', weak: 'Lösenordet är för enkelt. Välj ett längre.', 'bad-email': 'Kontrollera e-postadressen.', 'no-mail': 'Bekräftelsemejlet kunde inte skickas, så kontot blev inte skapat.', closed: 'Det går inte att skapa konton just nu.', busy: 'För många försök. Vänta några minuter.' };

@@ -1,5 +1,5 @@
 // Musikspelets framsteg i samma händelselogg som det engelska spelet (game/sync.js), så att de följer med mellan enheter.
-// Spelarna heter m1, m2 och m3 i loggen. Det engelska spelet läser bara p1 till p4 och ser dem aldrig.
+// Spelarna heter m1, m2 och m3 i loggen, och provspelaren Demo m4. Det engelska spelet läser bara p1 till p4 och ser dem aldrig.
 //
 // Läget P (bag.js, ear.js) ändras fritt medan barnet spelar. Efter varje strid, köp och byte räknar andringar() ut vad som är
 // nytt sedan sist och det skrivs som en eller flera händelser av typen 'musik'. ihop() spelar upp dem i ordning och ger läget
@@ -8,7 +8,7 @@
 // Rena funktioner utan DOM: synk.test.mjs.
 import * as B from './bag.js';
 
-export const SPELARE = ['m1', 'm2', 'm3'], TYP = 'musik';
+export const SPELARE = ['m1', 'm2', 'm3', 'm4'], TYP = 'musik';
 const STOR = 1200;                                     // tecken per händelse (databasen tar emot högst 2048 byte)
 const kopia = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))), lika = (a, b) => JSON.stringify(a) === JSON.stringify(b), arObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 export const tomt = () => B.init({ seed: '' });
