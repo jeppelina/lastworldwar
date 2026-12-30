@@ -16,6 +16,7 @@ import { BUNKERFOES } from './bunker-monster.js';
 import { NATFOES } from './nat-monster.js';
 import { TORNFOES } from './torn-monster.js';
 import { OKENFOES } from './oken-monster.js';
+import { FILMER2 } from './film-scener2.js';
 import { NOTFARG, box, not, svep, duk, fjarran, trad, bage, damm, hjalte, skak, clamp, ease, lerp, del } from './film.js';
 
 const { sin, cos, PI, max, min, floor, round, abs, sqrt } = Math;
@@ -27,10 +28,10 @@ const BRED = 46, BAND = [
   { look: LOOKS[2], kit: kitOf({ klader: { type: 'nit', ti: 2 }, huvud: { type: 'phones', ti: 2 } }), inst: { type: 'trummor', ti: 2 } },
   { look: LOOKS[0], kit: kitOf({ klader: { type: 'kappa', ti: 3 } }), inst: { type: 'trumpet', ti: 3 } },
 ];
-const TRAN = [0.05, 0.22, 0.36, 0.62, 0.79, 0.97], BLOM = Array.from({ length: 46 }, (_, i) => [hash(i, 21), hash(i, 22), floor(hash(i, 23) * 6)]);
-const gatan = (x) => { const w = x.W + BRED; return { w, hel: cityBackdrop(w, x.H, x.gy, 'gata', 4, true), dod: cityBackdrop(w, x.H, x.gy, 'gata', 4), a: duk(w, x.H), b: duk(w, x.H) }; };
-const melodi = [[0, 72], [0.5, 76], [1, 79], [1.5, 76], [2, 81], [2.75, 79], [3, 76], [4, 74], [4.5, 77], [5, 81], [5.5, 77], [6, 83], [6.75, 81], [7, 79], [8, 84]], ackord = [[0, [48, 55, 64]], [2, [53, 57, 65]], [4, [50, 57, 65]], [6, [55, 59, 65]], [8, [48, 55, 64]]];
-const blommor = (g, w, gy, liv, t) => { for (const [u, v, c] of BLOM) { const X = u * w, Y = gy - 4 + v * 5, q = liv(X); if (q > 0.35) { g.begin(); g.line(X, Y, X + sin(t * 2 + X) * 0.6, Y - 4, R('#4fae4a'), 3); g.ell(X + sin(t * 2 + X) * 0.6, Y - 5, 1.7 * q, 1.7 * q, R(NOTFARG[c]), false, null, 4); g.end({ outline: false }); } } };
+export const TRAN = [0.05, 0.22, 0.36, 0.62, 0.79, 0.97], BLOM = Array.from({ length: 46 }, (_, i) => [hash(i, 21), hash(i, 22), floor(hash(i, 23) * 6)]);
+export const gatan = (x) => { const w = x.W + BRED; return { w, hel: cityBackdrop(w, x.H, x.gy, 'gata', 4, true), dod: cityBackdrop(w, x.H, x.gy, 'gata', 4), a: duk(w, x.H), b: duk(w, x.H) }; };
+export const melodi = [[0, 72], [0.5, 76], [1, 79], [1.5, 76], [2, 81], [2.75, 79], [3, 76], [4, 74], [4.5, 77], [5, 81], [5.5, 77], [6, 83], [6.75, 81], [7, 79], [8, 84]], ackord = [[0, [48, 55, 64]], [2, [53, 57, 65]], [4, [50, 57, 65]], [6, [55, 59, 65]], [8, [48, 55, 64]]];
+export const blommor = (g, w, gy, liv, t) => { for (const [u, v, c] of BLOM) { const X = u * w, Y = gy - 4 + v * 5, q = liv(X); if (q > 0.35) { g.begin(); g.line(X, Y, X + sin(t * 2 + X) * 0.6, Y - 4, R('#4fae4a'), 3); g.ell(X + sin(t * 2 + X) * 0.6, Y - 5, 1.7 * q, 1.7 * q, R(NOTFARG[c]), false, null, 4); g.end({ outline: false }); } } };
 // Bandet på gatan. bort: 0 till 1, hur långt de har sprungit åt vänster.
 const bandet = (g, w, gy, t, p, bort = 0) => BAND.forEach((m, i) => { const e = ease(del(bort, i * 0.12, 0.7 + i * 0.12)), X = lerp(w * (0.3 + i * 0.17), -60, e), Y = gy + 6 + i % 2 * 3 - (e > 0 && e < 1 ? abs(sin(t * 13 + i)) * 4 : 0); g.push(X - 38.5 * 0.66, Y - 61 * 0.66, 0, 0.66); drawMusician(g, m.look, m.kit, m.inst, { t: t + i, p }); g.pop(); });
 
@@ -208,4 +209,4 @@ const TORNET = [
       hjalte(x, lerp(-30, X, ease(del(t, 0.1, 1.9))), gy + 7 - (t < 1.9 ? abs(sin(t * 9)) * 3 : 0), 1.05, { p: t > 2.3 ? 0.2 + (t * 1.7 % 1) * 0.5 : null }); if (t > 2.4) for (let i = 0; i < 18; i++) { const v = ((t - 2.4) * 0.45 + i / 18) % 1; if (t - 2.4 > i / 9) not(f, X + sin(v * 7 + i * 2) * (10 + v * 46), gy - 40 - v * 74, NOTFARG[i % 6], i % 3 === 0, clamp(v * 6) * (1 - v * 0.7)); }
     } },
 ];
-export const FILMER = { staden: { scener: PROLOG }, oken: { scener: OKEN }, bunkern: { scener: BUNKERN }, natet: { scener: NATET }, tornet: { scener: TORNET } };
+export const FILMER = { staden: { scener: PROLOG }, oken: { scener: OKEN }, bunkern: { scener: BUNKERN }, natet: { scener: NATET }, tornet: { scener: TORNET }, ...FILMER2 };

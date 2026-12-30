@@ -105,5 +105,5 @@
   R(8, 0, 9, 5, '#2a2046'); R(10, 1, 3, 1, '#ff4fa0'); R(12, 1, 1, 3, '#ff4fa0'); R(9, 3, 2, 1, '#ff4fa0'); R(12, 5, 1, 1, '#6a6580'); R(14, 2, 2, 2, '#4ff0ff');
   p.outline(O); const lit = PX.spr(p, { ax: 13, ay: 21 });
   const stall = { lit, dark: Object.assign({}, lit, { cv: PX.tint(lit.cv, '#14102a', 0.6) }) };
-  window.MAP_STALLS = { city: stall, scrap: stall, bunker: stall, neon: stall, storm: stall };
+  window.MAP_STALLS = { city: stall, scrap: stall, bunker: stall, neon: stall, storm: stall, sjunk: stall, frost: stall, rot: stall, tivoli: stall, borg: stall };
 })();

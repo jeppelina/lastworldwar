@@ -67,13 +67,18 @@ function saga(id) {                                                             
   if (talar) { try { talar.stop(); } catch { /* redan slut */ } } talar = null; if (!id || lang !== 'sv') return; 
   klipp(id).then((r) => { if (!r || nu !== saga.n || !filmen) return; const ctx = A.context(); talar = ctx.createBufferSource(); talar.buffer = r; talar.connect(A.output() || ctx.destination); talar.start(ctx.currentTime + 0.25); });
 }
-async function visaFilm(k) {
-  const V = VARLDAR[k], F = V && FILMER[V.id]; if (!F || filmen) return; filmen = () => {}; if (lang === 'sv') F.scener.forEach((s) => klipp(s.id));
+async function visaFilm(k) {                                                    // k = världens plats, eller en films namn ('slutet')
+  const V = VARLDAR[k], F = FILMER[V ? V.id : k]; if (!F || filmen) return; filmen = () => {}; if (lang === 'sv') F.scener.forEach((s) => klipp(s.id));
   for (let i = 0; i < 8 && !A.ready(); i++) await new Promise((r) => setTimeout(r, 100));                             // ljudet vaknar strax efter trycket
   const w = B.wornOf(P); filmen = playFilm(document.body, F, { hero: { look: look(P), kit: kitOf(w), inst: instOf(w) }, voice: saga, A, lang, onDone() { filmen = null; saga(null); } });
 }
 function introFilm(k) {
   const V = VARLDAR[k]; if (P.intro === true || !P.intro) P.intro = P.intro ? { staden: 1 } : {}; if (!V || P.intro[V.id] || auto) return; P.intro[V.id] = 1; save(); visaFilm(k);
+}
+// Filmen efter en slutboss: nästa världs intro, eller slutfilmen efter den sista världen. Provspelaren ser den varje gång.
+function efterBossen(k) {
+  if (k < VARLDAR.length - 1) { if (P.demo || DEMO) visaFilm(k + 1); else if (here() > k) introFilm(k + 1); return; }
+  if (auto || (!P.demo && !DEMO && P.intro && P.intro.slutet)) return; if (P.intro === true || !P.intro) P.intro = { staden: 1 }; P.intro.slutet = 1; save(); visaFilm('slutet');
 }
 const sfx = (kind) => { if (kind === 'wrong' || kind === 'win') A.fx(kind); };        // 'good' är tyst med flit: det plinget krockar med tonerna i frågorna
 
@@ -131,7 +136,7 @@ let vyn = null;
 async function openTradar() {
   A.unlock(); let O, M; try { O = await ovningar(); M = await import('./tradvy.js'); } catch (e) { console.warn('trådvyn', e); return toast(T('intehamtad')); }
   show('tradar'); if (vyn) return vyn.rita();
-  vyn = M.tradVy($('tradar'), { hem: () => enterMap(false), spela: (k, i) => startBattle(i, MAP.worlds[k].nodes[i], null, k), A, EarQuiz: O.EarQuiz, TRADAR: O.TRADAR, SORTS: O.SORTS, prewarm });
+  vyn = M.tradVy($('tradar'), { hem: () => enterMap(false), spela: (k, i) => startBattle(i, MAP.worlds[k].nodes[i], null, k), film: visaFilm, A, EarQuiz: O.EarQuiz, TRADAR: O.TRADAR, SORTS: O.SORTS, prewarm });
 }
 function renderBar() {
   $('b-trad').hidden = !(P.demo || DEMO); $('b-trad').onclick = openTradar;
@@ -162,7 +167,7 @@ async function startBattle(i, node, prov, k = 0) {                              
     console.warn('banan gick inte att hämta', e); toast(T('intehamtad')); if (screen === 'result' || !$('result').hidden) enterMap(false);
     if (omgang > 1) fetch(new URL('../../version.json', import.meta.url), { cache: 'no-store' }).then((r) => { if (r.ok) { save(); location.reload(); } }).catch(() => {}); return;
   }
-  const V = VARLDAR[k], L = V.banor[i], level = { ...(prov || nivaAv(L.bana, (await ovningar()).level)), kind: L.kind, land: V.land, final: !prov && L.bana.final }, lv = B.levelOf(P), worn = B.wornOf(P); prewarm(Object.keys(level.types), 250);
+  const V = VARLDAR[k], L = V.banor[i], level = { ...(prov || nivaAv(L.bana, (await ovningar()).level)), kind: L.kind, land: V.land, band: !prov && L.band, final: !prov && L.bana.final }, lv = B.levelOf(P), worn = B.wornOf(P); prewarm(Object.keys(level.types), 250);
   if (battle) battle.destroy(); show('battle');
   const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear;
   quiz = new EarQuiz({ level, state: lage, save: prova ? () => { for (const x in lage) if (!LAGE.includes(x)) P.ear[x] = lage[x]; save(); } : save }); const mine = quiz;
@@ -177,7 +182,7 @@ function dialog(cls, title, stars, lines, acts) {
 }
 function endBattle(r, i, node, k) {
   quiz.stop(); const lv0 = B.levelOf(P), st0 = B.stats(lv0, B.wornOf(P)), V = VARLDAR[k], got = B.settle(P, k, i, r); sand(); const lv1 = B.levelOf(P), up = lv1 > lv0, boss = !!V.banor[i].boss; B.shelf(P); save();
-  const toMap = () => { enterMap(false); if (r.win && MAP) { MAP.finish(k, i, doneOf(i, k)); pushMap(); if (boss && here() > k) setTimeout(() => screen === 'map' && introFilm(k + 1), 3500); } };
+  const toMap = () => { enterMap(false); if (r.win && MAP) { MAP.finish(k, i, doneOf(i, k)); pushMap(); if (boss) setTimeout(() => screen === 'map' && efterBossen(k), 3500); } };
   if (r.gaveUp) return toMap(); sfx(r.win ? 'win' : 'wrong');
   const go = (fn) => () => (up ? levelUp(lv0, st0, fn) : fn());
   dialog((r.win ? 'win' : 'lose') + (boss && r.win ? ' boss' : ''), T(r.win ? (boss ? V.won : 'won') : 'lost'), r.win ? [0, 1, 2].map((s) => (s < r.stars ? '★' : '<i>★</i>')).join('') : '',

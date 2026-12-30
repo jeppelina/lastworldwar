@@ -16,6 +16,12 @@ import { bunkerBackdrop, bunkerAmbient } from './bunker.js';
 import { natBackdrop, natAmbient } from './nat.js';
 import { tornBackdrop, tornAmbient } from './torn.js';
 import { okenBackdrop, okenAmbient } from './oken.js';
+import { pip, alma, ulv, kaja, tagg } from './figurer.js';
+import { sjunkBackdrop, sjunkAmbient } from './sjunk.js';
+import { frostBackdrop, frostAmbient } from './frost.js';
+import { rotBackdrop, rotAmbient } from './rot.js';
+import { tivoliBackdrop, tivoliAmbient } from './tivoli.js';
+import { borgBackdrop, borgAmbient } from './borg.js';
 import { ruleOf, sparSlag } from './bag.js';
 import { T, spellName } from './text.js';
 import { knapp } from './knappar.js';
@@ -26,7 +32,9 @@ const SPEED = [1, 1.15];                                                  // sol
 // Skadan för en uppgift med tyngd 1, 2 och 3. Tiden är ungefär 1, 2 och 3,5, så en lång uppgift lönar sig nästan lika bra per minut.
 export const TYNGD = [1, 1, 1.7, 2.5];
 export const tyngd = (t) => TYNGD[Math.max(1, Math.min(3, Math.round((t && t.weight) || 1)))];
-export const LAND = { stad: [cityBackdrop, cityAmbient], oken: [okenBackdrop, okenAmbient], bunker: [bunkerBackdrop, bunkerAmbient], nat: [natBackdrop, natAmbient], torn: [tornBackdrop, tornAmbient] };      // världens bakgrund och det som rör sig i den (level.land)
+// Vännerna i sista striden: ritning, plats från hjälten, storlek och pose, i den ordning de kommer.
+const BANDET = [[pip, -26, 0.8, { sken: 4, glad: true }], [alma, 26, 0.62, { spelar: true }], [ulv, -46, 0.62, { spelar: true }], [kaja, 46, 0.62, { spelar: true }], [(g, t, p) => tagg(g, t, p, { mask: false }), 66, 0.56, {}]];
+export const LAND = { stad: [cityBackdrop, cityAmbient], oken: [okenBackdrop, okenAmbient], bunker: [bunkerBackdrop, bunkerAmbient], nat: [natBackdrop, natAmbient], torn: [tornBackdrop, tornAmbient], sjunk: [sjunkBackdrop, sjunkAmbient], frost: [frostBackdrop, frostAmbient], rot: [rotBackdrop, rotAmbient], tivoli: [tivoliBackdrop, tivoliAmbient], borg: [borgBackdrop, borgAmbient] };      // världens bakgrund och det som rör sig i den (level.land)
 const WHITE = ramp('#ffffff'), NOTE = { 'Free hit!': 'free' };
 
 export class CityBattle extends Battle {
@@ -122,6 +130,7 @@ export class CityBattle extends Battle {
   spellArgs() { const P = this.live, h = this.enemy.f.def.h; return { a: this.muzzle || [this.heroX + 20, this.groundY - 30], b: [P.x, this.groundY - h * 0.5], gy: this.groundY, W: this.W, H: this.H, t: this.fnow, ti: this.inst.ti, type: this.inst.type }; }
   drawBehind(g) {
     const now = this.fnow, P = this.live, a = this.anim, H = this.hero;
+    if (this.level.band) this.vanner(g, now);
     if (P) drawSpell(g, P.spell.id, P.spell.solo, P.q, this.spellArgs(), 'back');
     if (this.dead && Math.floor((now - this.dead) * 12) % 2) return;
     const guard = a && a.who === 'enemy' && a.guard ? this.guardPose(a.guard, Math.min(1, (now - a.t0) / a.dur)) : {}, hurt = Math.max(0, 1 - (now - H.hurtAt) / 0.25);
@@ -129,6 +138,14 @@ export class CityBattle extends Battle {
     if (P && P.u < P.tm.end) { const { D, s0, end } = P.tm, u = P.u; p = !P.spell.solo || u < s0 ? u / D : u > end - 0.3 * D ? 1 - (end - u) / D : PLAY[this.inst.type].hits[0] + ((u - s0) % 0.42) / 0.42 * 0.34; }
     g.push(Math.round(this.heroX - 38.5 + (guard.dx || 0) - hurt * 5), Math.round(this.groundY - 61 + (guard.dy || 0))); g.flash = now < H.flashUntil;
     this.muzzle = drawMusician(g, this.profile.look, this.kit, this.inst, { t: now, p, noShadow: true }); g.flash = false; g.pop();
+  }
+  // Sista striden: vännerna från de andra världarna hoppar in bakom hjälten, en i taget medan kejsaren tappar liv (banan har band: true).
+  vanner(g, now) {
+    if (this.run.fi < this.run.fights.length - 1) return; const tot = this.bossMax ??= Math.max(1, this.kvar()), n = 1 + Math.floor((1 - this.kvar() / tot) * 5.5); this.komna ||= [];
+    BANDET.forEach(([rita, x, k, pose], i) => {
+      if (i >= n) return; const t0 = (this.komna[i] ??= now + 0.6), u = Math.min(1, Math.max(0, (now - t0) / 0.7)); if (u <= 0) return;
+      g.push(Math.round(this.heroX + x - (1 - u) * 90), Math.round(this.groundY - 6 - Math.sin(u * Math.PI) * 30 - (u >= 1 ? Math.abs(Math.sin(now * 3 + i)) * 1.5 : 0)), 0, k); rita(g, now + i, { attack: 0, hurt: 0, ...pose }); g.pop();
+    });
   }
   drawFront(g) {
     if (this.load > 0 && this.phase === 'ask' && this.muzzle) this.drawLoad(g);
@@ -144,6 +161,17 @@ export class CityBattle extends Battle {
   hookPaint() { const g = this.g; if (g.v1) return; g.v1 = true; const paint = g.paint.bind(g); g.paint = (ctx) => { this.safe(() => this.drawFront(g)); paint(ctx); }; }
   // En fiende, med det som kraften gör med den. Vilken medlem det är syns på tiden (battle.js lägger till m.ph).
   drawFoe(f, g, t, pose) {
+    const k = f.tier === 'boss' ? this.krymp(f.h) : 1; if (k > 0.99) return this.gung(f, g, t, pose); g.push(0, 0, 0, k); try { this.gung(f, g, t, pose); } finally { g.pop(); }
+  }
+  // På en liggande telefon är scenen så låg att bilden beskärs upptill, och en stor boss hamnar med huvudet bakom livmätaren. Då ritas den mindre.
+  krymp(h) {
+    const nu = performance.now(); if (nu > (this.matt || 0)) {
+      this.matt = nu + 400; const sc = this.$('.scene').getBoundingClientRect(), s = Math.max(sc.width / this.W, sc.height / this.H), hud = this.$('.hud').getBoundingClientRect().height;
+      this.syns = sc.height ? this.groundY - Math.max(0, this.H - sc.height / s) - hud * 0.75 / s : h;
+    }
+    const mal = Math.max(0.6, Math.min(1, this.syns / h)); return (this.kr = this.kr === undefined ? mal : this.kr + (mal - this.kr) * 0.1);
+  }
+  gung(f, g, t, pose) {
     if (this.puls) { const q = this.takt(); g.push(0, -q.p * 2.2); this.monster(f, g, t, { ...pose, puls: q }); return g.pop(); }      // under en taktuppgift studsar alla i takt
     this.monster(f, g, t, pose);
   }

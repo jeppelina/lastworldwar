@@ -95,7 +95,7 @@
   // Allt som inte är ett vanligt skript här: map.js hämtas som text, orden byts mot svenska (sv.js) och sedan körs den.
   (async function () {
     const G = '../../../map/', v = '';
-    for (const src of ['data.js', G + 'sprites.js', G + 'biomes.js', 'landskap.js', 'sv.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + v; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
+    for (const src of ['data.js', G + 'sprites.js', G + 'biomes.js', 'landskap.js', ...['sjunk', 'frost', 'rot', 'tivoli', 'borg'].map((l) => `land-${l}.js`), 'sv.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + v; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
     let code = await (await fetch(G + 'map.js' + v)).text();
     if (new URLSearchParams(location.search).get('lang') === 'en') document.getElementById('back').textContent = '\u25C0 Map';
     else for (const [a, b] of window.MAP_SV) { if (!code.includes(a)) console.warn('kartans text saknas: ' + a); code = code.split(a).join(b); }

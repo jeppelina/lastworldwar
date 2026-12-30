@@ -9,7 +9,7 @@ export const FARG = ['#ff6aa8', '#ffb03a', '#a6dd52', '#45d3ff', '#a98bff', '#4f
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; };
 const knapp = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
 
-export function tradVy(root, { hem, spela, A, EarQuiz, TRADAR, SORTS, prewarm }) {
+export function tradVy(root, { hem, spela, film, A, EarQuiz, TRADAR, SORTS, prewarm }) {
   // Var varje frågesteg lärs ut, och i hur många banor det övas igen.
   const var_ = {}, igen = {}, perTrad = {}, tradAv = {};
   TRADAR.forEach((t) => t.steg.forEach((r) => { tradAv[r.sort] ??= t.id; }));
@@ -67,7 +67,7 @@ export function tradVy(root, { hem, spela, A, EarQuiz, TRADAR, SORTS, prewarm })
   // ---------- En värld ----------
   function ritaVarld() {
     const V = PLAN[vy.v]; $('h2').textContent = `${vy.v + 1}. ${V.namn}`;
-    const val = el('div', 'tv-val'); PLAN.forEach((W, v) => { const b = knapp(v === vy.v ? 'on' : '', '', () => till({ typ: 'varld', v })); b.style.setProperty('--f', FARG[v % FARG.length]); b.append(el('b', '', v + 1), ` ${W.namn}`); val.append(b); if (v === vy.v) setTimeout(() => b.scrollIntoView({ block: 'nearest', inline: 'center' }), 0); }); inne.append(val, el('p', 'tv-text', `${V.amne}. ${V.tema}.`));
+    const val = el('div', 'tv-val'); PLAN.forEach((W, v) => { const b = knapp(v === vy.v ? 'on' : '', '', () => till({ typ: 'varld', v })); b.style.setProperty('--f', FARG[v % FARG.length]); b.append(el('b', '', v + 1), ` ${W.namn}`); val.append(b); if (v === vy.v) setTimeout(() => b.scrollIntoView({ block: 'nearest', inline: 'center' }), 0); }); inne.append(val, el('p', 'tv-text', `${V.amne}. ${V.tema}.`)); const filmer = el('div', 'tv-filmer'); filmer.append(knapp('btn', '▶ Se filmen', () => { stang(); film(vy.v); })); if (vy.v === PLAN.length - 1) filmer.append(knapp('btn', '▶ Se slutfilmen', () => { stang(); film('slutet'); })); inne.append(filmer);
     V.banor.forEach((L, i) => {
       if (!L) return; const kort = el('div', 'bana' + (L.boss || L.mitt ? ' boss' : '')); kort.style.setProperty('--f', FARG[vy.v % FARG.length]);
       const h = el('div', 'topp'); h.append(el('b', '', L.namn), el('small', '', L.boss ? 'Slutboss' : L.mitt ? 'Boss mitt i världen' : ''), knapp('btn', '▶ Spela banan', () => { stang(); spela(vy.v, i); })); kort.append(h);

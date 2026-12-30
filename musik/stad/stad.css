@@ -32,6 +32,7 @@
 .film p { position:absolute; left:50%; bottom:max(2.6cqh, env(safe-area-inset-bottom)); transform:translateX(-50%); width:max-content; max-width:88%; margin:0; padding:.45em .9em; border-radius:.7em; background:#15131fd8; color:#fff; font-weight:700; font-size:clamp(9px, 3.9cqh, 30px); line-height:1.2; text-align:center; text-wrap:balance; }
 .film h2 { position:absolute; left:0; right:0; top:9cqh; margin:0; text-align:center; font-weight:900; font-size:14cqh; letter-spacing:.02em; color:#ffd84a; text-shadow:0 .04em 0 #a85a1a, 0 .08em 0 #5a2a1a, 0 .12em .2em #000a; opacity:0; transform:scale(1.5); transition:opacity .3s, transform .45s cubic-bezier(.2,1.5,.4,1); }
 .film h2.vanster { left:4cqw; text-align:left; font-size:min(12cqh, 8.6cqw); }
+@media (orientation:portrait) { .film canvas { object-fit:contain; } .film h2, .film h2.vanster { left:0; right:0; top:12cqh; text-align:center; font-size:12cqw; } }      /* stående telefon: hela bilden i mitten i stället för utdragen */
 .film h2.on { opacity:1; transform:none; }
 .film .mork { position:absolute; inset:0; background:#0c0a18; opacity:0; transition:opacity .3s; pointer-events:none; animation:filmin .5s; } .film.byter .mork { opacity:1; } @keyframes filmin { from { opacity:1; } }
 .film > i { position:absolute; right:3cqw; bottom:4cqh; font-style:normal; font-size:clamp(9px, 4.6cqh, 30px); color:#fff; opacity:0; transition:opacity .4s; } .film > i.on { opacity:.85; }
@@ -63,3 +64,4 @@
 .tv-ord { position:relative; height:52px; } .tv-prov .word { bottom:2px; }
 @media (max-height: 500px) { #tradar.provar header, #tradar.provar .tv-inne { display:none; } #tradar.provar .tv-prov { flex:1; display:flex; flex-direction:column; } .tv-prov .quiz { flex:1; height:auto; } .tv-ord { height:46px; } }
 @media (max-width: 600px) { #tradar header { flex-wrap:wrap; } #tradar header h2 { order:3; flex-basis:100%; } #tradar .steg { flex-wrap:wrap; } #tradar .steg .txt { flex-basis:60%; } #tradar .steg .var { order:5; max-width:none; margin-left:36px; } #tradar .steg .var.ingen { padding-left:0; } #tradar .bana .btn { white-space:nowrap; } }
+.tv-filmer { display:flex; gap:10px; margin:0 0 14px; }
