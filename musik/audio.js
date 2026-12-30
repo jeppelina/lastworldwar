@@ -52,6 +52,17 @@ export const ready = () => !!ctx && ctx.state === 'running';
 export const now = () => (ctx ? ctx.currentTime : 0);
 export const context = () => ctx;
 export const output = () => master;       // hit kopplas annat ljud (rösten), så att volym och tyst läge gäller det också
+// Varje tryck väcker ljudet om det har somnat. En platta stänger av ljudet vid skärmlås, samtal och appbyte, och släpper
+// bara fram det igen från ett tryck (och kartan är en egen ram, så trycket där räknas inte här). Ibland säger ljudet
+// att det går fast klockan står still: då stängs det av och slås på igen (2026-12-30).
+let vaktTid = -1, vaktNar = 0;
+function vakna() {
+  if (!ctx) return;
+  if (ctx.state !== 'running') { ctx.resume().catch(() => {}); vaktNar = 0; return; }
+  const n = performance.now();
+  if (vaktNar && n - vaktNar > 400 && n - vaktNar < 30000 && ctx.currentTime === vaktTid) { ctx.suspend().catch(() => {}); ctx.resume().catch(() => {}); }
+  vaktTid = ctx.currentTime; vaktNar = n;
+}
 // Måste anropas från ett tryck: webbläsaren släpper inte fram ljud annars.
 export function unlock() {
   if (!ctx) {
@@ -65,6 +76,7 @@ export function unlock() {
     ir.copyToChannel(S.room(ctx.sampleRate, 1.3, 5), 0); ir.copyToChannel(S.room(ctx.sampleRate, 1.3, 6), 1); conv.buffer = ir;
     send = ctx.createGain(); send.gain.value = 1; send.connect(conv); conv.connect(master);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume(); });
+    for (const typ of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(typ, vakna, true);
     loadChosen();
   }
   if (ctx.state !== 'running') ctx.resume();      // också efter ett samtal eller appbyte ('interrupted' i Safari)
