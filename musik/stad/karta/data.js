@@ -2,7 +2,7 @@
 // VIKTIGT, precis som där: lägg aldrig till, ta bort eller flytta en nod i `nodes`. Platsen i listan är det som sparas.
 // Vad varje bana övar på, dess monster och bakgrund står i ../banor.js, i samma ordning.
 window.GAME_DATA = {
-  continent: { name: 'Musikriket', subtitle: 'Musik: från toner till låtar' },
+  continent: { name: 'Musiken styr allt', subtitle: 'Musikens sista chans' },
   coming: [{ name: 'Värld 6' }, { name: 'Värld 7' }],
   worlds: [
     {

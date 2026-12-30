@@ -22,7 +22,7 @@ window.MAP_SV = [
   ["'Done. All words here are learned!' : 'Done. Play again for more stars and gold.'", "'Klar!' : 'Klar. Spela igen för fler stjärnor.'"],
   ["'Beat the boss to open the next world.' : 'You are here.'", "'Vinn över bossen för att klara världen.' : 'Du är här.'"],
   ["locked ? 'Locked' : nd.type === 'chest' ? 'Open' : d ? 'Play again' : 'Play'", "locked ? 'Låst' : nd.type === 'chest' ? 'Öppna' : d ? 'Spela igen' : 'Spela'"],
-  ["'You finished all of ' + D.continent.name + '!' : w.name + ' is done! ' + worlds[k + 1].name + ' is open.'", "'Du har klarat hela ' + D.continent.name + '!' : w.name + ' är fri! Nästa värld: ' + worlds[k + 1].name + '.'"],
+  ["'You finished all of ' + D.continent.name + '!' : w.name + ' is done! ' + worlds[k + 1].name + ' is open.'", "'Du har klarat ' + D.continent.name + '!' : w.name + ' är fri! Nästa värld: ' + worlds[k + 1].name + '.'"],
   ["': en ny kontinent som kommer senare.'", "' kommer senare.'"],
   ["' is locked. Finish ' + worlds[best - 1].name + ' first.'", "' är låst. Klara ' + worlds[best - 1].name + ' först.'"],
 ];

@@ -233,7 +233,7 @@ $('b-gear').onclick = openGear; $('b-who').onclick = () => { if (Q.has('p') || P
 // Trycket på knappen behövs: utan det får sidan inte spela ljud på en iPad.
 const PUBLIK = location.protocol === 'https:', hem = () => { sand(); D.sync.push(); location.href = START; };
 function titel(p) {
-  const el = document.createElement('div'); el.id = 'titel'; el.innerHTML = `<h1>${T('title')}</h1><button class="spela">▶ ${T('play')}</button><button class="hem">◀ ${T('games')}</button>`; document.body.append(el);
+  const el = document.createElement('div'); el.id = 'titel'; el.innerHTML = `<h1>${T('title')}. ${T('sub')}</h1><button class="spela">▶ ${T('play')}</button><button class="hem">◀ ${T('games')}</button>`; document.body.append(el);
   const alla = D.aktiva().map((i) => S.profiles[i]); if (!alla.includes(p)) alla.push(p);
   const b = buhne(el, musiktitel({ hjaltar: alla.map((q) => ({ q, jag: q === p })), rita: (g, h, t) => hero(g, h.q, null, { t }) }));
   el.querySelector('.hem').onclick = hem; el.querySelector('.spela').onclick = () => { b.stop(); el.remove(); A.unlock(); D.helskarm(); P = p; enterMap(true); introFilm(here()); };

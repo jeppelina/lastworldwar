@@ -12,11 +12,11 @@ const { sin, cos, PI, max, min, round, floor, ceil, sqrt } = Math, KLAR = { outl
 
 // ---------- Pixelbokstäver ----------
 const F = {
-  A: '.###.#...##...#######...##...##...#', B: '####.#...##...#####.#...##...#####.', D: '####.#...##...##...##...##...#####.', E: '######....#....####.#....#....#####', F: '######....#....####.#....#....#....',
+  A: '.###.#...##...#######...##...##...#', B: '####.#...##...#####.#...##...#####.', C: '.#####....#....#....#....#.....####', D: '####.#...##...##...##...##...#####.', E: '######....#....####.#....#....#####', F: '######....#....####.#....#....#....',
   H: '#...##...##...#######...##...##...#', I: '###...#....#....#....#....#...###..', J: '..###...#....#....#.#..#.#..#..##..', K: '#...##..#.#.#..##...#.#..#..#.#...#', L: '#....#....#....#....#....#....#####',
   M: '#...###.###.#.##.#.##...##...##...#', N: '#...###..###..##.#.##..###..###...#', O: '.###.#...##...##...##...##...#.###.', P: '####.#...##...#####.#....#....#....', R: '####.#...##...#####.#.#..#..#.#...#',
   S: '.#####....#.....###.....#....#####.', T: '#####..#....#....#....#....#....#..', U: '#...##...##...##...##...##...#.###.', V: '#...##...##...##...##...#.#.#...#..', W: '#...##...##...##.#.##.#.###.###...#',
-  '?': '.###.#...#....#...#...#.........#..', 'Ö': '#...#......###.#...##...##...#.###.', 'Ä': '#...#......###.#...#######...##...#', ' ': '',
+  Y: '#...##...#.#.#...#....#....#....#..', '?': '.###.#...#....#...#...#.........#..', 'Ö': '#...#......###.#...##...##...#.###.', 'Ä': '#...#......###.#...#######...##...#', ' ': '',
 };
 const BRED = (c) => (c === 'I' ? 4 : c === ' ' ? 4 : 6), vidd = (s) => [...s].reduce((n, c) => n + BRED(c), -1);
 // En rad i metall: mörk skugga, ljus överkant, mörk underkant och ett blänk som sveper förbi. c = storlek på varje ruta.
@@ -117,7 +117,7 @@ export function lucka(cv, sort, s) {
     g.clear(); g.R.set(bg.R); g.L.set(bg.L); let topp = null;
     if (sort !== 'ord') { topp = stormtorn(g, round(W * 0.87), H, H / 62, t); g.begin(); skyline(g, W, H, H * 0.34, 9, '#0b0819', '#ffc65a', t, '#4a1a58'); for (let i = 0; i < 9; i++) { const v = mod(t * 0.16 + i / 9, 1), x = lerp(hash(i, 3) * W * 0.8, topp[0], v * v), y = lerp(H - 6, topp[1], v) - sin(v * PI) * 5; if (v > 0.06 && v < 0.94) ton(g, x, y, i % 2 ? '#ff6aa8' : '#4ff0ff'); } g.end(KLAR); }
     else { g.begin(); for (let i = 0; i < 9; i++) { const y = H - mod(hash(i, 22) * H + t * (2 + hash(i, 21) * 3), H), x = hash(i, 23) * W; spark(g, x, y, sin(t * 2 + i) > 0.5 && i % 3 === 0 ? 1 : 0); } g.end(KLAR); }
-    const cx = round(W * 0.42), y = 3; if (sort === 'ord') { rad(g, 'THE LAST', cx, y, 1, t, GULD, { still: true }); rad(g, 'WORLD WAR', cx, y + 10, 1, t + 1, GULD, { still: true }); } else rad(g, 'MUSIKRIKET', cx, y + 4, 1, t, ROSA, { still: true });
+    const cx = round(W * 0.42), y = 3; if (sort === 'ord') { rad(g, 'THE LAST', cx, y, 1, t, GULD, { still: true }); rad(g, 'WORLD WAR', cx, y + 10, 1, t + 1, GULD, { still: true }); } else { rad(g, 'MUSIKEN', cx, y, 1, t, ROSA, { still: true }); rad(g, 'STYR ALLT', cx, y + 10, 1, t + 1, ROSA, { still: true }); }
     g.paint(c); if (topp) glow(c, topp[0], topp[1], 6 + sin(t * 3), '255,70,150', 0.25); else glow(c, round(W * 0.87), H - 4 - 32 * H / 38, 5 + sin(t * 2), '255,60,40', 0.22);
   };
 }
@@ -140,10 +140,11 @@ export function musiktitel({ hjaltar, rita }) {
       const { W, H, hy, tx } = st; g.R.set(st.bg.R); g.L.set(st.bg.L); st.slag = (t * 1.4) % 1;
       g.begin(); for (let i = 0; i < 46; i++) { const x = floor(hash(i, 1) * W), y = floor(hash(i, 2) ** 1.4 * hy * 0.7), tw = sin(t * (0.8 + hash(i, 3) * 2) + i * 1.7); if (tw > -0.4) g.set(x, y, R('#ffffff'), tw > 0.5 ? 4 : 1); } for (let j = 0; j < 4; j++) cloud(g, mod(hash(j, 7) * (W + 90) + t * (1.2 + j * 0.6), W + 90) - 45, round(hy * (0.5 + 0.09 * j)), 34 + j * 12, 4 + j, ['#3a1c5a', '#220f40', '#8a2c5c'], j); g.end(KLAR);
       stormtorn(g, round(W * (st.hog ? 0.16 : 0.1)), hy + 8, 0.8, t);
-      g.push(tx, hy + (st.hog ? 34 : 42), 0, 0.92); drawEmperor(g, t * 0.8, { sil: true, menace: 0.6 + 0.4 * sin(t * 0.45) }); g.pop(); const topp = st.topp = g.anchor.shard || [tx - 36, hy - 40]; st.ogon = g.anchor.eyes; over(g, st.fr);
+      g.push(tx, hy + (st.hog ? 34 : 54), 0, 0.92); drawEmperor(g, t * 0.8, { sil: true, menace: 0.6 + 0.4 * sin(t * 0.45) }); g.pop(); const topp = st.topp = g.anchor.shard || [tx - 36, hy - 40]; st.ogon = g.anchor.eyes; over(g, st.fr);
       // Musiken virvlar upp ur staden och in i stjärnan i hans hand
       g.begin(); for (let i = 0; i < 34; i++) { const v = mod(t * (0.07 + hash(i, 1) * 0.05) + hash(i, 2), 1), r = (1 - v) * (W * 0.5), a = v * 7 + i * 1.9, x = topp[0] + cos(a) * r * 0.9 - (1 - v) * W * 0.12, y = lerp(hy + 14, topp[1], ease(v)) + sin(a) * r * 0.12; if (v < 0.05 || v > 0.97) continue; const col = ['#ffd84a', '#ff6aa8', '#4ff0ff', '#c08aff'][i % 4]; if (i % 3 && v < 0.86) ton(g, x, y, col); else g.set(round(x), round(y), R(col), 4); } g.end(KLAR);
-      const c = st.hog ? 1 : 2; if (st.hog && W >= 128) rad(g, 'MUSIK', W / 2, 22, 3, t, ROSA), rad(g, 'RIKET', W / 2, 48, 3, t, ROSA); else if (st.hog) rad(g, 'MUSIK', W / 2, 22, 3, t, ROSA), rad(g, 'RIKET', W / 2, 48, 3, t, ROSA); else rad(g, 'MUSIKRIKET', round(W * 0.45), round(H * 0.085), c + (W > 200 ? 1 : 0), t, ROSA);
+      const cx = st.hog ? round(W / 2) : max(54, round(W * 0.36 - 9)), y = st.hog ? 24 : 4;
+      rad(g, 'MUSIKEN', cx, y, 2, t, ROSA); rad(g, 'STYR ALLT', cx, y + 17, 2, t, ROSA); rad(g, 'MUSIKENS SISTA CHANS', W / 2, st.ky + (st.hog ? 12 : 7), 1, t, GULD, { still: true });
       st.platser.forEach(([x, y], i) => { f.push(x - 38.5 * st.k, y - 63 * st.k, 0, st.k); rita(f, hjaltar[i], t + i * 0.4, i); f.pop(); });
     },
     sken(c, st, t) { const p = st.topp; glow(c, p[0], p[1], 24 + sin(t * 1.3) * 3, '255,40,130', 0.13); glow(c, p[0], p[1], 8, '255,200,220', 0.3); if (st.ogon) glow(c, st.ogon[0], st.ogon[1], 11 + sin(t * 1.7) * 2, '255,70,60', 0.22); },
