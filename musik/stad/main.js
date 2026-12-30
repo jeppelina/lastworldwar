@@ -209,7 +209,7 @@ function renderGear() {
 // ---------- Butik: hyllan till höger, hjälten i strid till vänster så att både utseende och kraft syns ----------
 let sSel = null, sAsk = null, F = null, sg = null, sbd = null, sk = 0;
 function openShop(k = 0) { sSel = sAsk = null; if (k !== sk) sbd = null; sk = k; B.shelf(P); P.shelf.seen = true; save(); show('shop'); renderShop(); if (MAP) pushMap(); }
-function shopPlay(n = 0) { const w = B.wornOf(P, sSel); F = fight({ inst: instOf(w), kit: kitOf(w), spell: { id: w.instrument ? w.instrument.spell : 'strale', solo: n % 3 === 2 }, look: look(P), foe: sk ? OKENFOES.stankan : FOES.glufsen, wait: 0.7 }); F.n = n; F.t0 = performance.now() / 1000; }
+function shopPlay(n = 0) { const w = B.wornOf(P, sSel); F = fight({ inst: instOf(w), kit: kitOf(w), spell: { id: w.instrument ? w.instrument.spell : 'strale', solo: n % 3 === 2 }, look: look(P), foe: sk ? VARJE_FOE.stankan : FOES.glufsen, wait: 0.7 }); F.n = n; F.t0 = performance.now() / 1000; }
 function shopTick(t) {
   const c = $('shop-hero'), b = $('shop-bg'); if (!sg) { sg = new Sharp(SW, SH, 4); c.width = SW * 4; c.height = SH * 4; b.width = SW; b.height = SH; } const [back, amb] = LAND[VARLDAR[sk].land]; sbd ??= back(SW, SH, GY, sk ? 'mack' : 'gata', 4);
   if (!F || t - F.t0 > F.loop) shopPlay(F ? F.n + 1 : 0); amb(b.getContext('2d'), sbd, SW, SH, GY, t); b.style.filter = `brightness(${(0.8 - F.dim(t - F.t0) * 0.5).toFixed(2)})`; sg.clear(); F.draw(sg, Math.max(0, t - F.t0)); sg.paint(c.getContext('2d'));
