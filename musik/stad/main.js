@@ -105,7 +105,9 @@ function renderWho() {
 // ---------- Karta ----------
 const doneOf = (i, k = 0) => B.doneOf(P, k, i), shopOpen = (k = 0) => !!doneOf(0, k), clear = (k) => B.clear(P, k);
 const here = () => { const k = VARLDAR.findIndex((_, i) => !clear(i)); return k < 0 ? VARLDAR.length - 1 : k; };      // världen som spelaren är i nu: den första som inte är klar
-let alla = null; const ovningar = () => (alla ??= import('../ovning/alla.js'));            // alla övningstrådar. Läses in i bakgrunden på kartan.
+// Går hämtningen fel (nätet hackade) glöms försöket, så att nästa tryck hämtar på nytt. Adressen får ett nummer vid omförsök, för en
+// webbläsare kan minnas att en modul misslyckades.
+let alla = null, omgang = 0; const ovningar = () => (alla ??= import('../ovning/alla.js' + (omgang ? '?' + omgang : '')).catch((e) => { alla = null; omgang++; throw e; }));            // alla övningstrådar. Läses in i bakgrunden på kartan.
 window.GAME = {
   mapReady(m) { MAP = m; if (P) syncMap(true); },
   play(k, i, node) {
@@ -123,7 +125,7 @@ function pushMap() {
   VARLDAR.forEach((V, k) => { worlds[V.id].side = [{ shop: { sells: `${T('gear').toLowerCase()} i ${tierName(B.tierAt(lv)).toLowerCase()}`, fresh: shopOpen(k) && (B.shelf(P), !P.shelf.seen) } }]; });
   MAP.setInfo({ level: lv, free: 0, worlds }); MAP.updateHud(); renderBar(); save();
 }
-function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V, k) => [V.id, B.karta(P, k)])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar(); }
+function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V, k) => [V.id, B.karta(P, k)])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar().catch(() => {}); }
 function enterMap(jump) { if (quiz) quiz.stop(); if (battle) battle.destroy(); battle = quiz = null; $('result').hidden = true; show('map'); renderBar(); if (!$('map-frame').src) $('map-frame').src = 'karta/index.html' + (lang === 'en' ? '?lang=en' : ''); else if (MAP) syncMap(jump); }
 function renderBar() {
   $('me-name').textContent = nameOf(P); $('me-lw').textContent = T('level'); $('me-level').textContent = B.levelOf(P); $('me-xp').style.width = 100 * (P.xp % B.LVL) / B.LVL + '%';
@@ -135,7 +137,12 @@ function renderBar() {
 // ---------- Strid ----------
 const DEFS = Object.fromEntries(Object.entries(VARJE_FOE).map(([k, f]) => [k, { ...f, name: T(f.name), draw: (g, t, pose) => (battle ? battle.drawFoe(f, g, t, pose) : f.draw(g, t, pose)) }]));
 async function startBattle(i, node, prov, k = 0) {                                  // prov = en bana ur övningarnas trådar i stället för banans egen (bara STAD.trad)
-  A.unlock(); await loadArt(); const V = VARLDAR[k], L = V.banor[i], level = { ...(prov || nivaAv(L.bana, (await ovningar()).level)), kind: L.kind, land: V.land, final: !prov && L.bana.final }, lv = B.levelOf(P), worn = B.wornOf(P); prewarm(Object.keys(level.types), 250);
+  A.unlock();
+  try { await loadArt(); await ovningar(); } catch (e) {                            // utan nät: säg det, och ladda om sidan om det inte går fast nätet är tillbaka
+    console.warn('banan gick inte att hämta', e); toast(T('intehamtad')); if (screen === 'result' || !$('result').hidden) enterMap(false);
+    if (omgang > 1) fetch(new URL('../../version.json', import.meta.url), { cache: 'no-store' }).then((r) => { if (r.ok) { save(); location.reload(); } }).catch(() => {}); return;
+  }
+  const V = VARLDAR[k], L = V.banor[i], level = { ...(prov || nivaAv(L.bana, (await ovningar()).level)), kind: L.kind, land: V.land, final: !prov && L.bana.final }, lv = B.levelOf(P), worn = B.wornOf(P); prewarm(Object.keys(level.types), 250);
   if (battle) battle.destroy(); show('battle');
   quiz = new EarQuiz({ level, state: P.ear, save }); const mine = quiz;
   battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), thump, worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
