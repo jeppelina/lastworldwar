@@ -198,7 +198,9 @@ export class Slinga {
 // Ett slag läggs på ljudklockan först när det ska låta, så att det hörs vid sin tid på plattans klocka.
 const hord = klocka;                                             // dit räknas ett tryck
 const slag = (d, when = 0, vel = 1) => trumVid(d, when ? { when, vel } : { vel });
-const slagNu = (d) => slag(d, 0, d === 'hat' ? 0.75 : 1);
+// Hi-hatten är gjord för att ligga under ett helt komp och är drygt 10 dB svagare än de andra. När den hörs ensam spelas den lite starkare.
+const ENSAM = { kick: 1, snare: 1, hat: 1.8 };
+const slagNu = (d) => slag(d, 0, d === 'hat' ? 1.3 : 1);
 const styrka = (d, c, n) => (d === 'kick' ? 1 : d === 'snare' ? 0.9 : c % (n / 4) === 0 ? 0.6 : 0.42);       // hi-hatten svagare mellan slagen
 const forbered = () => A.prepare(TRUMMOR.map((d) => ['d', d]));       // trummorna räknas fram medan rösten läser frågan
 
@@ -370,7 +372,7 @@ function renderTrumma(task, ui) {
   // Spelar följden och svarar med hur många sekunder den tar. ljus: 'alla', 'forsta' eller inget.
   const spela = (slow, ljus) => {
     const g = GLES * (slow ? 1.5 : 1), t0 = klocka() + 0.1;
-    seq.forEach((d, i) => { slag(d, t0 + i * g, 1); if (ljus === 'alla' || (ljus === 'forsta' && i === 0)) senare(() => P.slar(d, 'playing', Math.min(0.3, g * 0.6) ), 0.1 + i * g); });
+    seq.forEach((d, i) => { slag(d, t0 + i * g, ENSAM[d]); if (ljus === 'alla' || (ljus === 'forsta' && i === 0)) senare(() => P.slar(d, 'playing', Math.min(0.3, g * 0.6) ), 0.1 + i * g); });
     const sek = 0.1 + (seq.length - 1) * g + 0.35; ui.sounding(sek); return sek;
   };
   const oppna = (efter) => { kort.classList.add('wait'); senare(() => { kort.classList.remove('wait'); at = 0; fram(ui, 0); if (task.meet || flera) P.p[seq[0]].classList.add('tapme'); }, efter); };       // första plattan är utpekad: där börjar man
@@ -378,7 +380,7 @@ function renderTrumma(task, ui) {
   ui.listen((slow) => { if (!slut) spela(slow, task.ljus); });
   function tryck(d, b) {
     if (slut || task.done || kort.classList.contains('wait')) return;
-    slagNu(d); P.slar(d);
+    slag(d, 0, ENSAM[d]); P.slar(d);
     if (task.meet) { slut = true; b.classList.remove('tapme'); b.classList.add('right'); return ui.finish({ meet: true }, 0.4); }
     if (d === seq[at]) {
       P.alla.forEach((x) => x.classList.remove('tapme')); at++; if (flera) fram(ui, at / seq.length);
