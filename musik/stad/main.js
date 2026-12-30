@@ -27,18 +27,21 @@ import * as D from '../../start/gemensam.js';
 import { skicka, hamta } from './synk.js';
 import { buhne, musiktitel } from '../../start/scen.js';
 
-const Q = new URLSearchParams(location.search), ALL = Q.has('alla'), KEY = 'musik-stad' + (ALL ? '-alla' : '');
+// ?demo: en enda provspelare med allt öppet, i en egen sparfil och utan synk (Jespers egen provspelare, 2026-12-30). ?alla: samma sak för alla tre.
+const Q = new URLSearchParams(location.search), DEMO = Q.has('demo'), ALL = DEMO || Q.has('alla'), KEY = 'musik-stad' + (DEMO ? '-demo' : ALL ? '-alla' : ''), DEMONAMN = 'Jesper';
 const $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLocaleString('sv-SE'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Tre spelare i en fast ordning, samma som i det engelska spelet. Namnen står aldrig i koden: de kommer ur loggen (gemensam.js).
 const S = JSON.parse(localStorage.getItem(KEY) || 'null') || { profiles: [0, 1, 2].map((i) => ({ name: '', look: { ...LOOKS[i] } })) };
-S.profiles.forEach(B.init); if (ALL) for (const p of S.profiles) for (const v of VARLDAR) if (!p.done[v.id]) { p.done[v.id] = v.banor.map(() => 1); p.xp = Math.max(p.xp, 4200); p.gold = Math.max(p.gold, 9000); }      // ?alla: allt öppet, för den som vill titta runt
+S.profiles.forEach(B.init); if (DEMO) { S.profiles[0].name ||= DEMONAMN; S.profiles[0].egen = true; }
+// Varje bana räknas som klarad, också banor som har kommit till sedan sparfilen gjordes.
+if (ALL) for (const p of S.profiles) { for (const v of VARLDAR) p.done[v.id] = v.banor.map((_, i) => Math.max(1, (p.done[v.id] || [])[i] || 0)); if (!p.oppnad) { p.oppnad = 1; p.xp = Math.max(p.xp, 4200); p.gold = Math.max(p.gold, DEMO ? 30000 : 9000); } }      // ?alla: allt öppet, för den som vill titta runt
 let P = null, MAP = null, screen = 'who', battle = null, quiz = null, auto = false, toastT;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* fullt eller avstängt: spelet går ändå */ } if (redo && screen !== 'battle') sand(); };
 // Synken: sand() skriver det som är nytt till loggen, tagEmot() läser in loggen (aldrig mitt i en strid). Av vid ?alla och när en robot spelar.
 let redo = false; const START = new URL('../../start/', import.meta.url).href;
 function sand() { if (!redo || ALL || auto) return; let n = 0; S.profiles.forEach((p, i) => { n += skicka(D.sync, i, p); }); if (n) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* se save */ } }
 function tagEmot() {
-  S.profiles.forEach((p, i) => { const s = D.spelare(i); p.kant = s.namn; if (!ALL) hamta(D.sync, i, p); if (!p.egen) p.look = { ...s.look }; }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* se save */ }
+  S.profiles.forEach((p, i) => { const s = D.spelare(i); p.kant = DEMO ? '' : s.namn; if (!ALL) hamta(D.sync, i, p); if (!p.egen) p.look = { ...s.look }; }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* se save */ }
 }
 const nameOf = (p) => p.kant || p.name || `${T('player')} ${S.profiles.indexOf(p) + 1}`;
 
@@ -80,13 +83,13 @@ setInterval(() => {
 // ---------- Vem spelar ----------
 function renderWho() {
   const list = $('who-list'); list.innerHTML = ''; stages.length = 0; stage($('gear-hero'), () => [P, gSel]);
-  const finns = D.aktiva(), visa = ALL || !finns.length ? S.profiles : finns.map((i) => S.profiles[i]);      // bara spelare som finns
+  const finns = D.aktiva(), visa = DEMO ? [S.profiles[0]] : ALL || !finns.length ? S.profiles : finns.map((i) => S.profiles[i]);      // bara spelare som finns
   for (const p of visa) {
     const b = document.createElement('button'), c = document.createElement('canvas'), sm = document.createElement('small'); stage(c, () => [p], true);
     sm.textContent = `${T('level')} ${B.levelOf(p)}`; b.append(c, nameOf(p), sm);
     b.onclick = () => { A.unlock(); P = p; enterMap(true); introFilm(here()); }; list.append(b);
   }
-  if (visa.length < 3) { const b = document.createElement('button'), i = document.createElement('i'); b.className = 'ny'; i.textContent = '+'; b.append(i, T('nyspelare')); b.onclick = () => { sand(); D.sync.push(); location.href = START + '?ny=musik'; }; list.append(b); }
+  if (visa.length < 3 && !DEMO) { const b = document.createElement('button'), i = document.createElement('i'); b.className = 'ny'; i.textContent = '+'; b.append(i, T('nyspelare')); b.onclick = () => { sand(); D.sync.push(); location.href = START + '?ny=musik'; }; list.append(b); }
 }
 
 // ---------- Karta ----------
