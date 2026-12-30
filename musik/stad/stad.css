@@ -1,6 +1,6 @@
 /* Stadsvärlden. Allt utseende kommer från det engelska spelets game/style.css och övningarnas ear.css. Här står bara det
    som skiljer: fyra platser i stället för tio, och butikens scen där kraften visas i strid. */
-#who { background:radial-gradient(circle at 50% 40%, #5a3a5e, #171a2e); }
+#who { background:linear-gradient(#05040f, #2a1050 45%, #5c1a62 78%, #a82a6a); } #who h1 { color:#ffa6cc; text-shadow:0 .07em 0 #6a1040, 0 .14em .3em #000; } #who-list button:not(.ny) { border-color:#e0418a; box-shadow:0 6px 0 #000a, 0 0 22px #c8307a44; }
 #battle { background:#141226; }
 .stad-tint, .oken-tint { position:absolute; inset:0; pointer-events:none; background:linear-gradient(#0000, #14102a3a); } .oken-tint { background:linear-gradient(#0000, #3a14102e); }
 /* Fyra platser: två på var sida, lite större */

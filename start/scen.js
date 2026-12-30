@@ -2,7 +2,7 @@
 // ungefär 128 punkter, skalan alltid ett heltal, och bokstäverna är pixlar. Kejsaren tornar upp sig bakom bergen och samlar in
 // ljuset i sin stjärna. Barnens hjältar står på krönet och möter honom.
 //   buhne(rot, scen)  håller canvasen, storleken och bildslingan. scen: { bygg(W, H), rita(g, f, st, t), sken(ctx, st, t) }
-//   kejsaren({ hjaltar, vald })  startsidan       lucka(canvas, sort)  bilden på en av de två dörrarna
+//   kejsaren({ antal, hjalte })  startsidan       lucka(canvas, sort)  bilden på en av de två dörrarna
 //   musiktitel({ hjaltar })      musikspelets egen titel (stad/main.js)
 import { G, ramp as R } from '../pixel.js';
 import { Sharp } from '../sharp.js';
@@ -49,7 +49,7 @@ const HX = { 1: [0.36], 2: [0.24, 0.46], 3: [0.16, 0.35, 0.54] }, HX2 = { 1: [0.
 
 // ---------- Startsidan: kejsaren över landet ----------
 const STORM = { sky: ['#05040f', '#0c0a26', '#1c1240', '#3a1a52', '#6e2648', '#b8432f', '#f08a3c'], m1: '#1a1236', m1lit: '#2c1c4c', haze: '#6a2844', m2: '#120d28', haze2: '#3a1836', h: '#0d0a20', hr: '#3a2748', fg: '#07060f', fgr: '#6a4038' };
-export function kejsaren({ antal = () => 3, vald = () => 0, hjalte = () => {}, matt, rubrik = () => true }) {
+export function kejsaren({ antal = () => 3, hjalte = () => {}, matt, rubrik = () => true }) {
   return {
     matt,
     bygg(W, H) {
@@ -80,16 +80,16 @@ export function kejsaren({ antal = () => 3, vald = () => 0, hjalte = () => {}, m
       for (let i = 0; i < 26; i++) { const y = H * 0.8 - mod(hash(i, 22) * H + t * (4 + hash(i, 21) * 6), H * 0.8), x = mod(hash(i, 23) * W + sin(t * 0.7 + i) * 6 - t * 2, W); g.set(floor(x), floor(y), R('#ff7a2a'), sin(t * 3 + i) > 0 ? 4 : 2); }      // glöd i luften
       g.end(KLAR);
       if (rubrik()) { const cx = st.hog ? round(W / 2) : max(56, round(W * 0.33)), y = st.hog ? 19 : 4; rad(g, 'KEJSARENS', cx, y, 2, t, GULD); rad(g, 'ÅTERKOMST', cx, y + 20, 2, t, GULD); }
-      st.platser.forEach(([x, y], i) => { const v = i === vald(); f.push(x - 38.5 * st.k, y - 63 * st.k, 0, st.k); hjalte(f, i, t, v); f.pop(); });
+      st.platser.forEach(([x, y], i) => { f.push(x - 38.5 * st.k, y - 63 * st.k, 0, st.k); hjalte(f, i, t); f.pop(); });
     },
     sken(c, st, t) {
       if (st.blixt) { c.fillStyle = 'rgba(200,180,255,.13)'; c.fillRect(0, 0, st.W, st.hy + 10); }
       if (st.skarva) { glow(c, st.skarva[0], st.skarva[1], 26 + sin(t * 2) * 2, '255,190,90', 0.13); glow(c, st.skarva[0], st.skarva[1], 9, '255,230,160', 0.3); }
       if (st.ogon) glow(c, st.ogon[0], st.ogon[1], 11 + sin(t * 1.3) * 2, '255,90,40', 0.22);
-      const p = st.platser[vald()]; if (p) { c.globalCompositeOperation = 'lighter'; for (const [w, a] of [[17, 0.1], [12, 0.16], [7, 0.22]]) { c.fillStyle = `rgba(255,190,90,${a})`; c.fillRect(p[0] - w, p[1] - 1, w * 2, 2); } c.globalCompositeOperation = 'source-over'; }
+      c.globalCompositeOperation = 'lighter'; for (const p of st.platser) for (const [w, a] of [[17, 0.1], [12, 0.16], [7, 0.22]]) { c.fillStyle = `rgba(255,190,90,${a})`; c.fillRect(p[0] - w, p[1] - 1, w * 2, 2); } c.globalCompositeOperation = 'source-over';
     },
-    // Motljus: hjältarna är mörka på sidan bort från kejsaren. Den som är vald får mest ljus.
-    ljus(c, st) { motljus(c, st.platser.map(([x, y], i) => [x, y, !rubrik() ? 0 : i === vald() ? 0.3 : 0.62]), st.k); },
+    // Motljus: hjältarna är mörka på sidan bort från kejsaren.
+    ljus(c, st) { motljus(c, st.platser.map(([x, y], i) => [x, y, rubrik() ? 0.34 : 0]), st.k); },
   };
 }
 function motljus(c, lista, k) {

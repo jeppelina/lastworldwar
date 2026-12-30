@@ -3,7 +3,7 @@ import { TIERS } from '../stil/arsenal.js';
 // Skalets texter på ett ställe. Svenska först; engelska med ?lang=en. Kartans ord står i karta/, övningarnas i ../ovning/.
 export const TEXT = {
   sv: {
-    title: 'Musiken styr allt', sub: 'Musikens sista chans', play: 'Spela', games: 'Alla spel', who: 'Vem spelar?', player: 'Spelare', level: 'Nivå', gear: 'Prylar', players: 'Spelare', map: 'Karta', shop: 'Butik', turn: 'Vänd skärmen på bredden',
+    title: 'Musiken styr allt', sub: 'Musikens sista chans', play: 'Spela', games: 'Alla spel', nyspelare: 'Ny spelare', who: 'Vem spelar?', player: 'Spelare', level: 'Nivå', gear: 'Prylar', players: 'Spelare', map: 'Karta', shop: 'Butik', turn: 'Vänd skärmen på bredden',
     f_ratta: 'Soprattorna', f_brunnis: 'Brunnis', f_glufsen: 'Glufsen', f_spanaren: 'Spanaren', f_takgast: 'Takgasten', f_blinkern: 'Blinkern', f_bilkrypet: 'Bilkrypet', f_skrotjatten: 'Skrotjätten', f_betongkungen: 'Betongkungen',
     f_konvoj: 'Konvojen', f_stankan: 'Stånkan', f_pumpen: 'Pumpen', f_platgam: 'Plåtgamen', f_krockdocka: 'Krockdockan', f_dackorm: 'Däckormen', f_skorpion: 'Skrotskorpionen', f_skopan: 'Skopan', f_dunderbuss: 'Dunderbussen',
     f_konserv: 'Konserverna', f_lyssvamp: 'Lyssvampen', f_larmfluga: 'Larmflugan', f_stadare: 'Städaren', f_rormask: 'Rörmasken', f_ugnen: 'Ugnen', f_vralsiren: 'Vrålsirenen',
@@ -16,7 +16,7 @@ export const TEXT = {
     tap: 'Tryck på en sak för att prova den.', trying: 'Du provar', dream: 'Att drömma om', bought: 'Köpt', buy: 'Köp?', need: 'Du behöver', more: 'till', tomorrow: 'Nya saker i morgon!', yours: 'är din!', chest: 'Du hittade', empty: 'Lådan är tom.', soon: 'Den här världen byggs.', power: 'Kraft',
   },
   en: {
-    title: 'Music Rules Everything', sub: 'The Last Chance for Music', play: 'Play', games: 'All games', who: 'Who is playing?', player: 'Player', level: 'Level', gear: 'Gear', players: 'Players', map: 'Map', shop: 'Shop', turn: 'Turn the screen sideways',
+    title: 'Music Rules Everything', sub: 'The Last Chance for Music', play: 'Play', games: 'All games', nyspelare: 'New player', who: 'Who is playing?', player: 'Player', level: 'Level', gear: 'Gear', players: 'Players', map: 'Map', shop: 'Shop', turn: 'Turn the screen sideways',
     f_ratta: 'Trash Rats', f_brunnis: 'Manhole Slime', f_glufsen: 'Gobbler', f_spanaren: 'The Watcher', f_takgast: 'Gargoyle', f_blinkern: 'Blinker', f_bilkrypet: 'Car Crawler', f_skrotjatten: 'Junk Giant', f_betongkungen: 'The Concrete King',
     f_konvoj: 'The Convoy', f_stankan: 'Huffer', f_pumpen: 'The Pump', f_platgam: 'Tin Vulture', f_krockdocka: 'Crash Dummy', f_dackorm: 'Tyre Worm', f_skorpion: 'Scrap Scorpion', f_skopan: 'The Digger', f_dunderbuss: 'The Thunder Bus',
     f_konserv: 'Canned Creeps', f_lyssvamp: 'Glowshroom', f_larmfluga: 'Alarm Fly', f_stadare: 'The Cleaner', f_rormask: 'Pipe Worm', f_ugnen: 'The Furnace', f_vralsiren: 'The Howling Siren',

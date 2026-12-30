@@ -3,7 +3,7 @@
 // läses in oförändrade. Eget här: monster.js och oken-monster.js, stad.js och oken.js (bakgrunder), banor.js, plan.js, bag.js (nivå, guld, fiender), strid.js och karta/.
 // Övningarna kommer från ../ovning/ och sakerna från ../stil/. Allt sparas i webbläsaren (localStorage) och dessutom i samma
 // händelselogg som det engelska spelet (synk.js), så att framstegen följer med mellan enheter när föräldern har loggat in.
-// Barnet kommer hit från den gemensamma startsidan (game/start/) med ?p=1 till 3 i adressen.
+// Barnet kommer hit från den gemensamma startsidan (game/start/) och väljer spelare här. En nyskapad spelare står i adressen (?p=1 till 3).
 import { playFilm } from './film.js';
 import { FILMER } from './film-scener.js';
 import { loadArt } from '../../battle.js';
@@ -80,11 +80,13 @@ setInterval(() => {
 // ---------- Vem spelar ----------
 function renderWho() {
   const list = $('who-list'); list.innerHTML = ''; stages.length = 0; stage($('gear-hero'), () => [P, gSel]);
-  for (const p of S.profiles) {
+  const finns = D.aktiva(), visa = ALL || !finns.length ? S.profiles : finns.map((i) => S.profiles[i]);      // bara spelare som finns
+  for (const p of visa) {
     const b = document.createElement('button'), c = document.createElement('canvas'), sm = document.createElement('small'); stage(c, () => [p], true);
     sm.textContent = `${T('level')} ${B.levelOf(p)}`; b.append(c, nameOf(p), sm);
     b.onclick = () => { A.unlock(); P = p; enterMap(true); introFilm(here()); }; list.append(b);
   }
+  if (visa.length < 3) { const b = document.createElement('button'), i = document.createElement('i'); b.className = 'ny'; i.textContent = '+'; b.append(i, T('nyspelare')); b.onclick = () => { sand(); D.sync.push(); location.href = START + '?ny=musik'; }; list.append(b); }
 }
 
 // ---------- Karta ----------
@@ -227,25 +229,24 @@ function renderShop() {
 // ---------- Start ----------
 document.title = T('title'); document.querySelector('#who h1').textContent = T('who'); document.querySelector('#gear h2').textContent = T('gear'); $('b-gear').querySelector('span').textContent = T('gear'); $('b-who').querySelector('span').textContent = T('players'); $('turn').textContent = T('turn');
 document.querySelectorAll('.back').forEach((b) => { b.textContent = '◀ ' + T('map'); b.onclick = () => enterMap(false); });
-$('b-gear').onclick = openGear; $('b-who').onclick = () => { if (Q.has('p') || PUBLIK) return hem(); P = null; renderWho(); show('who'); };
+$('b-gear').onclick = openGear; $('hub').textContent = '◀ ' + T('games'); $('hub').onclick = () => hem(); $('b-who').onclick = () => { sand(); D.sync.push(); P = null; renderWho(); show('who'); };
 
-// ---------- Titeln, när barnet kommer från startsidan ----------
-// Trycket på knappen behövs: utan det får sidan inte spela ljud på en iPad.
-const PUBLIK = location.protocol === 'https:', hem = () => { sand(); D.sync.push(); location.href = START; };
+// ---------- Titeln, och sedan vem som spelar ----------
+// Trycket på knappen behövs: utan det får sidan inte spela ljud på en iPad. p = en nyskapad spelare, som går rakt in. Det gör också en ensam spelare.
+const hem = (mer = '') => { sand(); D.sync.push(); location.href = START + mer; }; let bortTitel = () => {};
 function titel(p) {
   const el = document.createElement('div'); el.id = 'titel'; el.innerHTML = `<h1>${T('title')}. ${T('sub')}</h1><button class="spela">▶ ${T('play')}</button><button class="hem">◀ ${T('games')}</button>`; document.body.append(el);
-  const alla = D.aktiva().map((i) => S.profiles[i]); if (!alla.includes(p)) alla.push(p);
-  const b = buhne(el, musiktitel({ hjaltar: alla.map((q) => ({ q, jag: q === p })), rita: (g, h, t) => hero(g, h.q, null, { t }) }));
-  el.querySelector('.hem').onclick = hem; el.querySelector('.spela').onclick = () => { b.stop(); el.remove(); A.unlock(); D.helskarm(); P = p; enterMap(true); introFilm(here()); };
+  const finns = D.aktiva().map((i) => S.profiles[i]), alla = finns.length ? finns : S.profiles;
+  const b = buhne(el, musiktitel({ hjaltar: alla.map((q) => ({ q, jag: !p || q === p })), rita: (g, h, t) => hero(g, h.q, null, { t }) })); bortTitel = () => { b.stop(); el.remove(); bortTitel = () => {}; };
+  el.querySelector('.hem').onclick = () => hem(); el.querySelector('.spela').onclick = () => { bortTitel(); A.unlock(); D.helskarm(); const q = p || (alla.length === 1 ? alla[0] : null); if (!q) return; P = q; enterMap(true); introFilm(here()); };
 }
-if (PUBLIK && !ALL && !(Q.has('p') && D.musikOppen())) location.replace(START);
-else {
+{
   await D.borja(); tagEmot(); redo = true; renderWho(); let vantar = false;
   const nytt = () => { if (battle || quiz || filmen) { vantar = true; return; } vantar = false; tagEmot(); if (screen === 'who') renderWho(); else if (P && MAP) { if (screen === 'map') syncMap(false); else if (screen === 'gear') renderGear(); else if (screen === 'shop') renderShop(); } };
   D.sync.subscribe((c) => { if (c.reason === 'remote' && (!c.profiles || c.profiles.some((x) => /^[mp][123]$/.test(x)))) nytt(); });
   setInterval(() => { if (vantar) nytt(); }, 2000); document.addEventListener('visibilitychange', () => { if (document.hidden) { sand(); D.sync.push(); } });
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); D.vakta(() => !battle && !filmen);
-  const n = +Q.get('p'); if (n >= 1 && n <= 3) titel(S.profiles[n - 1]);
+  const n = +Q.get('p'); if (location.protocol === 'https:' && !ALL && !D.aktiva().length) hem('?ny=musik'); else if (!ALL) { titel(n >= 1 && n <= 3 ? S.profiles[n - 1] : null); history.replaceState(null, '', location.pathname); }
 }
 
 // ---------- Prov utan människa ----------
@@ -273,6 +274,6 @@ async function run(k = 0) {
   }
   log.push('klart');
 }
-window.STAD = { log: [], run, film: visaFilm, S, B, A, FOES, wrong: false, me: () => P, battle: () => battle, map: () => MAP, save, show, openGear, openShop, enterMap, pick(i) { P = S.profiles[i]; enterMap(true); }, start(i, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], null, k); }, async trad(i, spec, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], (await ovningar()).level(spec), k); }, auto(on) { auto = on; if (on && battle) autoSolve(battle); }, mute(on) { A.unlock(); A.mute(on); }, // STAD.rapport() visar per spelare vilka övningssteg som gått sämst (rätt, fel, andel). Bygger på svaren i barnets sparfil.
+window.STAD = { log: [], run, film: visaFilm, S, B, A, FOES, wrong: false, me: () => P, battle: () => battle, map: () => MAP, save, show, openGear, openShop, enterMap, pick(i) { bortTitel(); P = S.profiles[i]; enterMap(true); }, start(i, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], null, k); }, async trad(i, spec, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], (await ovningar()).level(spec), k); }, auto(on) { auto = on; if (on && battle) autoSolve(battle); }, mute(on) { A.unlock(); A.mute(on); }, // STAD.rapport() visar per spelare vilka övningssteg som gått sämst (rätt, fel, andel). Bygger på svaren i barnets sparfil.
   async rapport(n = 15) { const { rapport } = await ovningar(); return S.profiles.map((p, i) => { const r = rapport(p.ear || {}).slice(0, n); console.log(nameOf(p)); console.table(r); return r; }); },
   reset() { localStorage.removeItem(KEY); location.reload(); } };

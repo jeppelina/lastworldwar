@@ -201,11 +201,11 @@ setInterval(() => {
 }, 90);
 
 // ---------- Vem spelar ----------
-// Barnet kan också komma från den gemensamma startsidan (start/), där både spelare och spel väljs. Då står spelaren i adressen
+// En spelare som just har skapats på den gemensamma startsidan (start/) kommer hit direkt. Då står spelaren i adressen
 // (?p=1 till 3) och Play går rakt till kartan. Adressen städas direkt, så att en omladdning senare aldrig väljer fel barn.
 const FROM_HUB = (() => { const n = +new URLSearchParams(location.search).get('p'); return n >= 1 && n <= 3 ? n - 1 : -1; })();
 function enterAs(p) {
-  unlock(); P = p; try { if (!p.demo) localStorage.setItem('lv-spelare', S.profiles.indexOf(p)); } catch (e) {}
+  unlock(); P = p;
   adopt(P); sync.sync(); enterMap(true); greetSparks(); storyEnter();
 }
 $('hub').onclick = () => { sync.push(); location.href = 'start/'; };
@@ -224,6 +224,7 @@ function renderWho() {
       enterAs(p); };
     list.appendChild(b);
   });
+  if (S.profiles.filter((p) => !p.demo && syns(p)).length < 3) { const b = document.createElement('button'); b.className = 'ny'; b.innerHTML = '<i>+</i>New player'; b.onclick = () => { sync.push(); location.href = 'start/?ny=ord'; }; list.appendChild(b); }
 }
 
 // ---------- Karta ----------

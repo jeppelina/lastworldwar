@@ -1,4 +1,4 @@
-// Det som spelen delar: spelarna, inloggningen, låset till musikspelet och kollen efter nya versioner.
+// Det som spelen delar: spelarna, inloggningen och kollen efter nya versioner.
 // Startsidan (index.html här bredvid) och musikspelet använder den. Det engelska spelet har samma inloggning i sin main.js, och
 // eftersom allt ligger i samma händelselogg på enheten räcker det att logga in på ett ställe.
 import * as sync from '../sync.js';
@@ -30,17 +30,6 @@ export function skapa({ namn, look, laser }) {
   const i = [0, 1, 2].find((n) => !finns(n)); if (i === undefined) return -1;
   sync.record(PID[i], 'look', look); sync.record(PID[i], 'prefs', { reading: laser, name: namn, young: !laser }); if (!sync.status().signedIn) try { localStorage.setItem(SKAPAD, '1'); } catch { /* går ändå */ } return i;
 }
-const VALD = 'lv-spelare';
-export const vald = () => { const n = +localStorage.getItem(VALD); return n >= 0 && n < 3 ? n : 0; };
-export const valj = (i) => { try { localStorage.setItem(VALD, i); } catch { /* går ändå */ } };
-
-// ---------- Låset ----------
-// Ett lätt lås, inget riktigt skydd: sidan är publik och koden går att läsa. Lösenordet står inte här, bara en kontrollsumma.
-// Stora och små bokstäver och mellanslag spelar ingen roll, eftersom iPadens tangentbord gärna byter till stor bokstav.
-const LAS = '-3735c07b', NYCKEL = 'lv-musik-las';
-const summa = (s) => { let x = 2166136261 >>> 0; for (const c of 'lv-musik|' + String(s).replace(/\s/g, '').toLowerCase()) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } for (let i = 0; i < 4000; i++) { x ^= x >>> 13; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 16; } return x.toString(16); };
-export const musikOppen = () => localStorage.getItem(NYCKEL) === LAS;
-export function lasUpp(ord) { if (summa(ord) !== LAS) return false; try { localStorage.setItem(NYCKEL, LAS); } catch { /* frågas igen nästa gång */ } return true; }
 
 // ---------- Föräldrarutan ----------
 const FEL = { 'invalid-credentials': 'Fel e-post eller lösenord.', 'not-member': 'Kontot är inte kopplat till hushållet än.', network: 'Inget nät just nu.', 'other-household': 'Enheten har redan ett annat hushålls framsteg.' };
@@ -52,7 +41,7 @@ export function foraldrar(box, efter = () => {}, msg = '') {
   if (!s.signedIn && localStorage.getItem(SKAPAD)) {
     box.innerHTML = `<p>Spelarna är skapade på den här enheten, och allt sparas här. Lägg gärna sidan på hemskärmen, så rensar inte enheten sparningen.</p>
       <p class="dim">Har ni redan ett konto? Då måste spelarna på den här enheten tas bort innan ni loggar in.</p><p class="msg"></p><div class="acts"><button class="btn alt rensa">Ta bort spelarna här</button></div>`;
-    box.querySelector('.rensa').onclick = async () => { if (!confirm('Ta bort alla spelare och deras framsteg från den här enheten? Det går inte att ångra.')) return; await sync.resetLocal({ force: true }); for (const k of ['larovarlden-spel-v4', 'musik-stad', SKAPAD, VALD]) localStorage.removeItem(k); location.reload(); };
+    box.querySelector('.rensa').onclick = async () => { if (!confirm('Ta bort alla spelare och deras framsteg från den här enheten? Det går inte att ångra.')) return; await sync.resetLocal({ force: true }); for (const k of ['larovarlden-spel-v4', 'musik-stad', SKAPAD]) localStorage.removeItem(k); location.reload(); };
   } else if (!s.signedIn) {
     box.innerHTML = `<p>${s.needsLogin ? 'Inloggningen har gått ut. Logga in igen, inget är förlorat.' : 'Logga in med hushållskontot, samma som i det engelska spelet. Då kommer spelarnas namn och framsteg hit, och allt sparas i båda spelen.'}</p>
       <form><input type="email" autocomplete="username" placeholder="E-post" required><input type="password" autocomplete="current-password" placeholder="Lösenord" required><button class="btn">Logga in</button></form><p class="msg"></p>`;
