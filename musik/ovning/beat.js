@@ -197,7 +197,7 @@ export class Slinga {
 // Klockan är plattans egen (klocka.js), aldrig ljudets: slingan går och uppgiften går att lösa också när ljudet står still.
 // Ett slag läggs på ljudklockan först när det ska låta, så att det hörs vid sin tid på plattans klocka.
 const hord = klocka;                                             // dit räknas ett tryck
-const slag = (d, when = 0, vel = 1) => { trumVid(d, when ? { when, vel } : { vel }); };
+const slag = (d, when = 0, vel = 1) => trumVid(d, when ? { when, vel } : { vel });
 const slagNu = (d) => slag(d, 0, d === 'hat' ? 0.75 : 1);
 const styrka = (d, c, n) => (d === 'kick' ? 1 : d === 'snare' ? 0.9 : c % (n / 4) === 0 ? 0.6 : 0.42);       // hi-hatten svagare mellan slagen
 const forbered = () => A.prepare(TRUMMOR.map((d) => ['d', d]));       // trummorna räknas fram medan rösten läser frågan
@@ -279,14 +279,14 @@ const fram = (ui, p) => { if (ui.progress) ui.progress(p); };
 // Slingan går hela tiden och spelar det som ligger i rutnätet. Målet hörs först (lyssna) och när barnet trycker på 🔊: då är
 // ytan låst. Ett tryck på en ruta som ska ha ett slag lägger det. Ett tryck på fel ruta är ett fel: det första är gratis
 // (målet hörs en gång till, långsamt och med blink), det andra är fel svar och då visas och spelas facit. När rutnätet
-// stämmer hörs hela kompet ett varv. flytt: först ska slaget som ligger fel lyftas. fritt: allt går att slå av och på, och
+// stämmer kommer en kort paus och sedan hörs hela kompet två varv. flytt: först ska slaget som ligger fel lyftas. fritt: allt går att slå av och på, och
 // bocken avslutar.
 function renderBord(task, ui) {
   const { n, rows, mal } = task, nu = kopia(task.start), dur = task.takt / n, kort = ui.el, senare = (f, s) => ui.quiz.later(f, s);
   const root = el('div', 'bt bt-bord'), N = natet(rows, n, { tryck }), behov = Math.max(1, task.fritt ? task.minst - antal(task.start) + raderI(task.start).filter((d) => !task.start[d].some(Boolean)).length : skillnad(task.start, mal).length);
   root.appendChild(N.el); kort.appendChild(root); forbered();
   if (task.fokus) N.rader[task.fokus].classList.add('fokus');
-  let lage = 'eget', malKvar = 0, slutKvar = -1, visa = false, slips = 0, hand = null, klar = false, bock = null, sparr = 0;
+  let lage = 'eget', malKvar = 0, slutKvar = -1, visa = false, slips = 0, hand = null, klar = false, bock = null, sparr = 0, lagda = [];      // lagda = slag som är utlagda men kanske inte har hörts än
   const fast = (d, c) => !task.fritt && !!task.start[d][c] && !!mal[d][c];       // det som låg rätt från början sitter fast
   const rita = () => { N.rita(nu, task.skuggor && !klar ? mal : null, fast); for (const d of rows) N.rader[d].classList.toggle('hand', hand === d); };
   const peka = () => { N.alla((b) => b.classList.remove('tapme')); if (!task.guide || klar) return; const x = drag(nu, mal, task.flytt && hand === null); if (x) N.ruta(x.d, x.c).classList.add('tapme'); };
@@ -299,7 +299,7 @@ function renderBord(task, ui) {
       let bytt = false;
       if (lage === 'mal') { if (malKvar === 0) { lage = 'eget'; S.dur = dur; bytt = true; puls(ui, task.takt, tid); } else malKvar--; }
       const k = lage === 'mal' ? mal : nu, ljud = rows.filter((d) => k[d][c]);
-      for (const d of ljud) slag(d, tid, styrka(d, c, n));
+      lagda = lagda.filter((x) => x.tid > klocka()); for (const d of ljud) lagda.push({ tid, h: slag(d, tid, styrka(d, c, n)) });
       return { ljud, mal: lage === 'mal', bytt, visa };
     },
     onDraw(c, nr, x) {
@@ -311,11 +311,15 @@ function renderBord(task, ui) {
     } });
   // Spelar målet ett antal varv. Ytan är låst så länge. Sedan går slingan vidare med det som ligger i rutnätet.
   const spelaMal = (varv, slow, blink) => { kort.classList.add('wait'); lage = 'mal'; malKvar = varv * n; visa = blink; slutKvar = -1; S.dur = dur * (slow ? 1.5 : 1); S.start(0.15); ui.sounding(0.15 + malKvar * S.dur); };
-  // Hela kompet ett varv från ettan, sedan tystnar slingan.
-  const sistaVarvet = (efter, k = 1) => { lage = 'eget'; slutKvar = n; S.dur = dur * k; S.start(efter); return efter + task.takt * k + 0.15; };
+  // Hela kompet från ettan, sedan tystnar slingan. Först en paus där slingan är tyst, så att barnets sista tryck får klinga ut och ettan
+  // hörs som en början. Slag som slingan redan har lagt ut tas bort: annars kommer ett löst trumslag i pausen (Jesper 2026-12-30).
+  const sistaVarvet = (efter, k = 1, varv = 1) => {
+    for (const x of lagda) if (x.h && x.tid > klocka() + 0.01) x.h.stop(); lagda = []; N.markor(-1);
+    lage = 'eget'; slutKvar = n * varv; S.dur = dur * k; S.start(efter); return efter + task.takt * k * varv + 0.15;
+  };
   const tomma = (k) => raderI(k).filter((d) => !k[d].some(Boolean));          // rader utan slag: ett eget komp ska ha minst ett slag i varje
   const del = () => 1 - Math.min(1, (task.fritt ? Math.max(0, task.minst - antal(nu)) + tomma(nu).length : skillnad(nu, mal).length) / behov);
-  const ratt = () => { klar = true; rita(); peka(); root.classList.add('bt-ratt'); fram(ui, 1); ui.finish(task.meet ? { meet: true } : { right: true }, sistaVarvet(0.35)); };
+  const ratt = () => { klar = true; rita(); peka(); root.classList.add('bt-ratt'); fram(ui, 1); ui.finish(task.meet ? { meet: true } : { right: true }, sistaVarvet(0.8, 1, 2)); };
   const facit = () => {
     const part = del(); klar = true; hand = null;
     N.alla((b, d, c) => { if (mal[d][c] && !nu[d][c]) b.classList.add('facit'); nu[d][c] = mal[d][c]; });

@@ -45,7 +45,11 @@ export class CityBattle extends Battle {
     this.bgx = this.$('.bg').getContext('2d'); this.ambient();
   }
   get land() { return LAND[this.level.land] || LAND.stad; }
-  ask() { this.sista(); super.ask(); if (this.quiz) this.quiz.kort = false; }            // kort gäller bara den första frågan, också när den kom ur övningens egen kö
+  ask() {
+    const kvar = this.quiz && !this.over ? this.quiz.busyUntil - performance.now() : 0;      // övningen spelar fortfarande: också första frågan mot en ny fiende väntar
+    if (kvar > 50) return void setTimeout(() => { if (!this.over) this.ask(); }, Math.min(this.idleMax, kvar));
+    this.sista(); super.ask(); if (this.quiz) this.quiz.kort = false;            // kort gäller bara den första frågan, också när den kom ur övningens egen kö
+  }
   // Barnets egen musik slår det sista slaget (level.final = [sort, steg], plan.js). När bara så mycket är kvar som ett solo
   // brukar ta kommer den uppgiften, en gång, och slaget räcker alltid. Den kan inte bli fel.
   sista() {
@@ -84,8 +88,15 @@ export class CityBattle extends Battle {
   }
   enemyHit(slip) { const f = this.enemy.f, a = f.atk; if (this.soft) f.atk = Math.max(1, Math.round(a / 2)); try { super.enemyHit(slip); } finally { f.atk = a; this.soft = false; } }
   charge(p) { this.load = Math.max(0, Math.min(1, p)); }                    // hur långt barnet har kommit i en lång uppgift: instrumentet laddas synligt
-  // Instrumentet låter inte när hjälten attackerar (Jesper 2026-12-29). Kvar är en dov duns utan tonhöjd vid träffen.
-  fire(ev) { if (ev.hit !== undefined && this.thump) this.thump(); super.fire(ev); }
+  // Attackerna är tysta: varken instrumentet (Jesper 2026-12-29) eller träffen (Jesper 2026-12-30) låter. Dunsen vid träffen var ett
+  // trumslag, och det krockade med det som övningen spelar efter svaret.
+  // Övningen spelar klart innan nästa fråga (idleMax, sekunder * 1000) och innan segerljudet: ett färdigt beat går två varv.
+  get idleMax() { return 9000; }
+  finish(win) {
+    const kvar = win && !this.over && this.quiz ? Math.min(this.idleMax, this.quiz.busyUntil - performance.now()) : 0;
+    if (kvar > 50) { this.phase = 'over'; return void setTimeout(() => super.finish(true), kvar); }
+    super.finish(win);
+  }
 
   heroAttack(sup, x = {}) {
     const inst = this.inst, spell = { id: this.spell, solo: sup }, tm = timing(inst, spell), v = SPEED[sup ? 1 : 0], al = this.alive(), rule = ruleOf(spell.id, sup, al.length, FAVORIT[inst.type] === spell.id);

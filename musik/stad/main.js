@@ -76,7 +76,6 @@ function introFilm(k) {
   const V = VARLDAR[k]; if (P.intro === true || !P.intro) P.intro = P.intro ? { staden: 1 } : {}; if (!V || P.intro[V.id] || auto) return; P.intro[V.id] = 1; save(); visaFilm(k);
 }
 const sfx = (kind) => { if (kind === 'wrong' || kind === 'win') A.fx(kind); };        // 'good' är tyst med flit: det plinget krockar med tonerna i frågorna
-const thump = () => { A.drum('kick', { vel: 0.8 }); A.drum('tom', { vel: 0.4, rate: 0.8 }); };
 
 // ---------- Hjälten på menyerna ----------
 const PW = 92, PH = 83, STONE = ramp('#7c84a6'), stages = [];                // figuren är ritad i en ruta på 80 x 72; instrument och vingar sticker ut
@@ -158,7 +157,7 @@ async function startBattle(i, node, prov, k = 0) {                              
   if (battle) battle.destroy(); show('battle');
   const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear;
   quiz = new EarQuiz({ level, state: lage, save: prova ? () => { for (const x in lage) if (!LAGE.includes(x)) P.ear[x] = lage[x]; save(); } : save }); const mine = quiz;
-  battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), thump, worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
+  battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
     words: [], quiz, mini: false, play: () => Promise.resolve(), sfx, voiceIdle: () => mine.idle(), onEnd: (r) => endBattle(r, i, node, k) });
   battle.$('.flee').textContent = T('giveup'); const tint = document.createElement('div'); tint.className = V.land + '-tint'; battle.$('.scene').insertBefore(tint, battle.$('.floaters'));
   quiz.onSlip = (task) => { if (task) task.slips = (task.slips || 0) + 1; if (battle) battle.note(T('oops'), '#ffe14d'); }; quiz.onProgress = (p) => battle && battle.charge(p); quiz.onPulse = (bpm, start) => battle && battle.pulse(bpm, start); if (auto) autoSolve(battle);

@@ -403,7 +403,7 @@ export class Battle {
   // Nästa fråga kommer först när beskedet har hunnit synas (minMs sedan svaret) och rösten har pratat klart.
   askSoon(minMs) {
     const wait = Math.max(0, minMs - (performance.now() - (this.answeredAt || 0)));
-    const idle = this.voiceIdle ? Promise.race([this.voiceIdle(), new Promise((r) => setTimeout(r, 3500))]) : Promise.resolve();
+    const idle = this.voiceIdle ? Promise.race([this.voiceIdle(), new Promise((r) => setTimeout(r, this.idleMax || 3500))]) : Promise.resolve();
     Promise.all([idle, new Promise((r) => setTimeout(r, wait))]).then(() => this.hold(() => { if (!this.over) this.ask(); }));
   }
   ask() {
