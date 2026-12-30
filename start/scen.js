@@ -24,7 +24,7 @@ export function rad(g, s, cx, y, c, t, rp, o = {}) {
   const x0 = round(cx - vidd(s) * c / 2), svep = mod(t * 26, 300) - 40;
   for (const pass of [0, 1]) {
     g.begin(); let x = x0;
-    [...s].forEach((b, k) => { const rows = F[b] || '', bob = o.still ? 0 : round(sin(t * 1.6 - k * 0.5)); for (let i = 0; i < rows.length; i++) if (rows[i] === '#') { const jj = floor(i / 5), px = x + (i % 5) * c, py = y + jj * c + bob; if (!pass) g.rect(px + 1, py + (c > 2 ? 2 : 1), c, c, R('#17122e'), 0); else g.rect(px, py, c, c, rp, Math.abs(px - x0 + jj * c * 0.7 - svep) < 5 ? 5 : jj < 2 ? 4 : jj > 4 ? 2 : 3); } x += BRED(b) * c; });
+    [...s].forEach((b, k) => { const ring = b === 'Å', rows = ring ? '..#...#.#...#..' + F.A : F[b] || '', bob = o.still ? 0 : round(sin(t * 1.6 - k * 0.5)); for (let i = 0; i < rows.length; i++) if (rows[i] === '#') { const jj = floor(i / 5), px = x + (i % 5) * c, py = y + (jj - (ring ? 3 : 0)) * c + bob; if (!pass) g.rect(px + 1, py + (c > 2 ? 2 : 1), c, c, R('#17122e'), 0); else g.rect(px, py, c, c, rp, Math.abs(px - x0 + jj * c * 0.7 - svep) < 5 ? 5 : jj < 2 ? 4 : jj > (ring ? 7 : 4) ? 2 : 3); } x += BRED(b) * c; });
     g.end(pass ? {} : { outline: true, edge: false });
   }
 }
@@ -53,7 +53,7 @@ export function kejsaren({ antal = () => 3, vald = () => 0, hjalte = () => {}, m
   return {
     matt,
     bygg(W, H) {
-      const bg = new G(W, H), fr = new G(W, H), hog = H > W, ny = !rubrik(), hy = round(H * (hog ? (ny ? 0.3 : 0.42) : 0.58)), ex = round(W * (hog ? 0.56 : 0.83)), ek = 0.9, ky = round(H * (hog ? (ny ? 0.47 : 0.6) : 0.665));      // ny = en spelare skapas: då täcker rutan den nedre delen
+      const bg = new G(W, H), fr = new G(W, H), hog = H > W, ny = !rubrik(), hy = round(H * (hog ? (ny ? 0.3 : 0.42) : 0.64)), ex = round(W * (hog ? 0.56 : 0.83)), ek = 0.9, ky = round(H * (hog ? (ny ? 0.47 : 0.6) : 0.665));      // ny = en spelare skapas: då täcker rutan den nedre delen
       bg.begin(); sky(bg, W, 0, hy + 4, STORM.sky, 16); disc(bg, ex - 6, hy + 2, 60, 12, '#ffb45c', 0.35); disc(bg, ex - 6, hy + 2, 36, 7, '#ffd08a', 0.6); bg.end(KLAR);
       fr.begin();
       const m1 = ridge(W, hy + 2, 20, 40, 11, 3, true); fill(fr, W, m1, hy + 6, STORM.m1, { haze: STORM.haze, hazeH: 9, lit: STORM.m1lit, sd: 6 });
@@ -72,14 +72,14 @@ export function kejsaren({ antal = () => 3, vald = () => 0, hjalte = () => {}, m
       // Ovädret kretsar kring honom: mörka moln med glöd undertill
       for (let j = 0; j < 7; j++) cloud(g, mod(hash(j, 7) * (W + 110) + t * (1 + j * 0.5), W + 110) - 55, round(hy * (0.16 + 0.1 * j)), 34 + j * 9, 4 + j, st.blixt ? ['#d8c8ff', '#6a5a9a', '#4a3a78'] : ['#2c1f4c', '#1a1236', j > 3 ? '#7a2c3c' : '#3a1c46'], j);
       g.end(KLAR);
-      const m = 0.55 + 0.45 * sin(t * 0.45); g.push(ex, hy + (st.hog ? 30 : 51), 0, ek); drawEmperor(g, t * 0.8, { sil: true, menace: m }); g.pop(); st.skarva = g.anchor.shard; st.ogon = g.anchor.eyes;
+      const m = 0.55 + 0.45 * sin(t * 0.45); g.push(ex, hy + (rubrik() ? (st.hog ? 40 : 56) : st.hog ? 30 : 43), 0, ek); drawEmperor(g, t * 0.8, { sil: true, menace: m }); g.pop(); st.skarva = g.anchor.shard; st.ogon = g.anchor.eyes;
       over(g, st.fr);
       // Ljuset sugs ur landet, upp till stjärnan i hans hand
       const S = st.skarva || [ex - 40, hy - 40]; g.begin();
       for (let i = 0; i < 44; i++) { const v = mod(t * (0.1 + hash(i, 1) * 0.1) + hash(i, 2), 1), x0 = hash(i, 3) * W * 0.95, y0 = hy + 4 + hash(i, 4) * 18, e = v * v * (2.2 - 1.2 * v), x = lerp(x0, S[0], e) + sin(v * 9 + i) * 5 * (1 - v), y = lerp(y0, S[1], e) - sin(v * PI) * 12; if (v > 0.04) spark(g, x, y, i % 9 === 0 && v < 0.8 ? 1 : 0, i % 5 === 0 ? ROSA : SPARK); }
       for (let i = 0; i < 26; i++) { const y = H * 0.8 - mod(hash(i, 22) * H + t * (4 + hash(i, 21) * 6), H * 0.8), x = mod(hash(i, 23) * W + sin(t * 0.7 + i) * 6 - t * 2, W); g.set(floor(x), floor(y), R('#ff7a2a'), sin(t * 3 + i) > 0 ? 4 : 2); }      // glöd i luften
       g.end(KLAR);
-      if (rubrik()) { const cx = st.hog ? W / 2 : max(56, W * 0.33); rad(g, 'VEM MÖTER', cx, st.hog ? 18 : 5, 1, t, GULD); rad(g, 'KEJSAREN?', cx, st.hog ? 29 : 15, 2, t, GULD); }
+      if (rubrik()) { const cx = st.hog ? round(W / 2) : max(56, round(W * 0.33)), y = st.hog ? 19 : 4; rad(g, 'KEJSARENS', cx, y, 2, t, GULD); rad(g, 'ÅTERKOMST', cx, y + 20, 2, t, GULD); }
       st.platser.forEach(([x, y], i) => { const v = i === vald(); f.push(x - 38.5 * st.k, y - 63 * st.k, 0, st.k); hjalte(f, i, t, v); f.pop(); });
     },
     sken(c, st, t) {
