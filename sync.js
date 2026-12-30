@@ -310,29 +310,56 @@ export function createSync(config = {}) {
     return r;
   }
 
-  async function loadMembership() {
+  // Enhetens logg hör redan till ett konto. Då får inget annat konto ta emot den.
+  const bound = () => !!(meta.householdId && (events.size || outbox.length));
+  // onlyEmpty: spelarna på enheten är skapade utan konto. De får bara flytta in i ett konto som är tomt, annars blandas två familjers spelare ihop.
+  async function loadMembership({ onlyEmpty = false } = {}) {
     const r = await rest('GET', '/rest/v1/lv_members?select=household_id&limit=1');
     if (!r.ok) throw new SyncError(codeFor(r.status), r.data);
-    const hh = r.data && r.data[0] && r.data[0].household_id;
+    let hh = r.data && r.data[0] && r.data[0].household_id;
+    if (!hh) { const n = await rest('POST', '/rest/v1/rpc/lv_start', {}); hh = n.ok && typeof n.data === 'string' ? n.data : null; }      // ett nytt konto får sin egen plats (002_lv_start.sql)
     if (!hh) throw new SyncError('not-member');
     // Skydd mot att fel konto loggas in på en enhet som redan har ett annat hushålls framsteg.
     if (meta.householdId && meta.householdId !== hh && (events.size || outbox.length)) throw new SyncError('other-household');
+    if (onlyEmpty && !meta.householdId && events.size) {
+      const e = await rest('GET', '/rest/v1/lv_events?select=seq&limit=1'); if (!e.ok) throw new SyncError(codeFor(e.status), e.data);
+      if (e.data && e.data.length) throw new SyncError('has-players');
+    }
     await setMeta('householdId', hh);
   }
 
   // Lösenordet skickas till Supabase och sparas aldrig. Det som sparas är sessionen (två nycklar).
-  async function signIn(email, password) {
+  async function enter(session, opts) {
+    await keepSession(session); needsLogin = false;
+    try { await loadMembership(opts); }
+    catch (e) { if (e.code !== 'network') await setMeta('session', null); emit({ reason: 'status' }); return { ok: false, error: e.code || 'server' }; }
+    lastError = null; emit({ reason: 'status' });
+    const s = await sync();
+    return { ok: true, synced: s.ok, sent: s.sent, received: s.received };
+  }
+  async function signIn(email, password, opts) {
     need();
     if (!configured) return { ok: false, error: 'not-configured' };
     try {
       const r = await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
       if (!r.ok || !r.data || !r.data.access_token) return { ok: false, error: r.status === 400 || r.status === 401 ? 'invalid-credentials' : 'server' };
-      await keepSession(r.data); needsLogin = false;
-      try { await loadMembership(); }
-      catch (e) { if (e.code !== 'network') await setMeta('session', null); emit({ reason: 'status' }); return { ok: false, error: e.code || 'server' }; }
-      lastError = null; emit({ reason: 'status' });
-      const s = await sync();
-      return { ok: true, synced: s.ok, sent: s.sent, received: s.received };
+      return await enter(r.data, opts);
+    } catch (e) { return { ok: false, error: e.code || 'server' }; }
+  }
+
+  // Skapar ett konto och loggar in. { ok, confirm: true } betyder att e-posten måste bekräftas via ett mejl först.
+  // Det som redan har spelats på enheten utan konto följer med. Hör det till ett annat konto skapas inget.
+  const SIGNUP = { user_already_exists: 'exists', email_exists: 'exists', weak_password: 'weak', email_address_invalid: 'bad-email', validation_failed: 'bad-email', email_address_not_authorized: 'no-mail', over_email_send_rate_limit: 'no-mail', signup_disabled: 'closed', email_provider_disabled: 'closed' };
+  async function signUp(email, password) {
+    need();
+    if (!configured) return { ok: false, error: 'not-configured' };
+    if (bound()) return { ok: false, error: 'other-household' };
+    try {
+      const r = await http('/auth/v1/signup', { method: 'POST', body: { email, password } }), d = r.data || {};
+      if (!r.ok) return { ok: false, error: SIGNUP[d.error_code] || (r.status === 429 ? 'busy' : 'server') };
+      if (d.access_token) return await enter(d);
+      if (Array.isArray(d.identities) && !d.identities.length) return { ok: false, error: 'exists' };      // så svarar Supabase om adressen redan har ett konto
+      return { ok: true, confirm: true };
     } catch (e) { return { ok: false, error: e.code || 'server' }; }
   }
 
@@ -493,7 +520,7 @@ export function createSync(config = {}) {
   function status() {
     const s = meta.session;
     return {
-      configured, signedIn: !!s, needsLogin, email: s ? s.email || null : null,
+      configured, signedIn: !!s, needsLogin, bound: bound(), email: s ? s.email || null : null,
       online, syncing: busy > 0, pending: outbox.length, rejected: dead.length,
       lastSyncAt: meta.lastSyncAt || null, lastError,
       storage: storage ? storage.kind : null, persisted, deviceId: meta.deviceId || null,
@@ -526,7 +553,7 @@ export function createSync(config = {}) {
   // Väntar tills pågående skrivningar och synkar är klara. Används av testerna.
   const idle = async () => { await queue; await writes; };
 
-  return { start, signIn, signOut, status, record, importLegacy, push, pull, sync, stateFor, eventsFor, subscribe, resetLocal, exportLocal, idle };
+  return { start, signIn, signUp, signOut, status, record, importLegacy, push, pull, sync, stateFor, eventsFor, subscribe, resetLocal, exportLocal, idle };
 }
 
 // ---------- Spelets gränssnitt: en delad instans ----------
@@ -535,7 +562,8 @@ const inst = () => { if (!main) throw new Error('sync: anropa init() först'); r
 
 // init({ url, key, xpToLevel }) läser in loggen från enheten. Ska vara klar innan första skärmen ritas.
 export async function init(config = {}) { if (!main) main = createSync(config); return main.start(); }
-export const signIn = (email, password) => inst().signIn(email, password);
+export const signIn = (email, password, opts) => inst().signIn(email, password, opts);
+export const signUp = (email, password) => inst().signUp(email, password);
 export const signOut = () => inst().signOut();
 export const status = () => inst().status();
 export const record = (profileId, type, payload, opts) => inst().record(profileId, type, payload, opts);

@@ -1290,16 +1290,7 @@ function onSync(c) {
 // Molnet på profilväljaren: grått = inte inloggad, grönt = allt sparat, gult = väntar på nät, rött = logga in igen.
 function renderCloud() { const s = sync.status(), b = $('cloud'); b.className = !s.signedIn ? (s.needsLogin ? 'red' : 'grey') : s.pending || !s.online ? 'yellow' : 'green'; }
 $('cloud').onclick = () => { show('parent'); renderParent(); };
-const ERR = { 'invalid-credentials': 'Fel e-post eller lösenord.', 'not-member': 'Kontot är inte kopplat till hushållet än (säg till Claude att köra steg B).', 'no-tables': 'Tabellerna finns inte i databasen.', network: 'Inget nät just nu.', 'not-configured': 'sync-config.js är inte ifylld.', 'other-household': 'Enheten har redan ett annat hushålls framsteg.' };
-// Skapar hushållskontot. Lösenordet skrivs av föräldern här och skickas direkt till Supabase, det sparas inte i spelet.
-async function signUp(email, password) {
-  try {
-    const r = await fetch(SYNC_CONFIG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: SYNC_CONFIG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, msg: d.msg || d.error_description || d.message || ('fel ' + r.status) };
-    return { ok: true, confirmed: !!d.access_token };
-  } catch (e) { return { ok: false, msg: 'inget nät' }; }
-}
+const ERR = { 'invalid-credentials': 'Fel e-post eller lösenord.', 'not-member': 'Kontot gick inte att öppna just nu. Prova igen om en stund.', 'no-tables': 'Tabellerna finns inte i databasen.', network: 'Inget nät just nu.', 'not-configured': 'sync-config.js är inte ifylld.', 'other-household': 'Enheten har redan ett annat kontos spelare. Logga in med det kontot.' };
 // Inställningar per barn sparas som en händelse av typen 'prefs' (senaste gäller), så att de följer med mellan enheter.
 const savePrefs = (p, patch = {}) => { sync.record(pid(p), 'prefs', { reading: p.reading !== false, name: p.name, young: !!p.young, ...patch }); adopt(p); };
 const worldTitle = (k) => (CONTENT[k] && CONTENT[k].title) || `värld ${k + 1}`;
@@ -1351,17 +1342,18 @@ function bindNames() {
   // När fältet lämnas sparas namnet som en händelse, så att det syns på familjens andra enheter.
   document.querySelectorAll('#names input[data-i]').forEach((el) => (el.onchange = () => { savePrefs(S.profiles[+el.dataset.i]); sync.sync(); }));
 }
+const nyttKonto = () => { location.href = 'start/?konto=ny'; };      // registreringen finns på den gemensamma startsidan
 function renderParent(msg = '') {
   const s = sync.status(), box = $('parent-box');
   const when = s.lastSyncAt ? new Date(s.lastSyncAt).toLocaleString('sv-SE') : 'aldrig';
   if (!s.signedIn && localStorage.getItem(SKAPAD)) {      // spelarna är skapade här utan konto: allt ligger på enheten, och ett konto får inte blandas in
-    box.innerHTML = '<p>Allt sparas på den här enheten. Lägg spelet på hemskärmen så rensar inte enheten sparningen.</p>' + namesForm(); bindNames();
+    box.innerHTML = '<p>Allt sparas på den här enheten. Lägg spelet på hemskärmen så rensar inte enheten sparningen.</p><p>Med ett konto sparas allt i molnet, och spelarna följer med till andra enheter.</p><div class="acts"><button class="btn" id="pf-new">Skapa konto</button></div>' + namesForm(); bindNames(); $('pf-new').onclick = nyttKonto;
   } else if (!s.signedIn) {
     box.innerHTML = `<p>${s.needsLogin ? 'Inloggningen har gått ut. Logga in igen, inget är förlorat.' : 'Logga in med hushållskontot för att spara framstegen i molnet och dela dem mellan enheter. Utan inloggning sparas allt bara på den här enheten.'}</p>
       <form id="pf"><input id="pf-email" type="email" autocomplete="username" placeholder="E-post" required><input id="pf-pass" type="password" autocomplete="current-password" placeholder="Lösenord" required><button class="btn">Logga in</button><button type="button" class="btn alt" id="pf-new">Skapa nytt konto</button></form>
       <p class="msg">${msg}</p><p class="dim">Väntar på att skickas: ${s.pending}</p>` + namesForm();
     bindNames();
-    $('pf-new').onclick = async () => { const em = $('pf-email').value.trim(), pw = $('pf-pass').value; if (!em || pw.length < 8) return renderParent('Fyll i e-post och ett lösenord på minst 8 tecken först.'); $('pf-pass').value = ''; renderParent('Skapar konto...'); const r = await signUp(em, pw); renderParent(r.ok ? 'Kontot är skapat.' + (r.confirmed ? '' : ' Bekräfta via mejlet som kom.') + ' Säg till Claude så kopplas kontot till hushållet. Logga sedan in här.' : 'Det gick inte: ' + r.msg); };
+    if (!s.bound && !s.needsLogin) $('pf-new').onclick = nyttKonto; else $('pf-new').remove();
     $('pf').onsubmit = async (e) => { e.preventDefault(); const em = $('pf-email').value.trim(), pw = $('pf-pass').value; $('pf-pass').value = ''; renderParent('Loggar in...'); const r = await sync.signIn(em, pw); if (r.ok) { await sync.sync(); S.profiles.forEach(adopt); renderWho(); renderParent(); } else renderParent(ERR[r.error] || 'Det gick inte: ' + r.error); };
   } else {
     box.innerHTML = `<p>Inloggad som <b>${s.email || ''}</b></p><p>Senast synkat: <b>${when}</b><br>Väntar på att skickas: <b>${s.pending}</b>${s.rejected ? `<br>Rader som servern inte tog emot: <b>${s.rejected}</b>` : ''}</p>

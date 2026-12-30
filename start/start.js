@@ -46,13 +46,14 @@ $('#s-namn').oninput = klarKoll; $('#s-av').onclick = () => { if (NY) return ga(
 $('#skapa').onsubmit = (e) => { e.preventDefault(); klarKoll(); if ($('#s-klar').disabled) return; const i = D.skapa({ namn: $('#s-namn').value.trim(), look: utkast.look, laser: utkast.laser }); document.activeElement.blur(); if (NY) return setTimeout(() => ga(NY, i), 300); stang(); rita(); };
 
 // ---------- In i spelen, och föräldrarutan ----------
-const visa = (id) => document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)), moln = () => { $('#cloud').className = D.molnfarg(); };
+const visa = (id) => document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)), moln = () => { $('#cloud').className = D.molnfarg(); $('#konto').hidden = !D.kanSkapaKonto(); };
 $('.engelska').onclick = () => ga('../'); $('.musik').onclick = () => ga(MUSIK);
-const foraldrar = () => { visa('parent'); D.foraldrar($('#parent-box'), () => { if (utkast && D.aktiva().length) stang(); moln(); }); };
-$('#cloud').onclick = foraldrar; $('#s-in').onclick = foraldrar; $('#parent-back').onclick = () => { visa('hem'); if (utkast) scen.om(); else rita(); };
+const tillbaka = () => { visa('hem'); if (utkast) scen.om(); else rita(); };
+const foraldrar = (lage) => { visa('parent'); D.foraldrar($('#parent-box'), () => { if (utkast && D.aktiva().length) stang(); moln(); }, { lage, klar: tillbaka }); };
+$('#cloud').onclick = () => foraldrar('in'); $('#konto').onclick = () => foraldrar('ny'); $('#s-in').onclick = () => foraldrar('in'); $('#parent-back').onclick = tillbaka;
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });          // tillbaka från ett spel: hämta det som har hänt där
 
 await D.borja(); if (navigator.onLine && D.sync.status().signedIn && !D.aktiva().length) await D.sync.sync();
-scen = buhne(hem, kejsaren({ antal: () => (utkast ? 1 : lista.length), hjalte, matt, rubrik: () => !utkast })); rita(); if (NY && !utkast && lista.length < 3) skapa(); moln(); D.vakta(() => !utkast);
+scen = buhne(hem, kejsaren({ antal: () => (utkast ? 1 : lista.length), hjalte, matt, rubrik: () => !utkast })); rita(); if (NY && !utkast && lista.length < 3) skapa(); moln(); if (new URLSearchParams(location.search).has('konto')) foraldrar('ny'); D.vakta(() => !utkast && !$('#parent').classList.contains('on'));
 setInterval(() => { if (!document.hidden && !utkast) dorrar.forEach((d) => d(performance.now() / 1000)); }, 80);
 D.sync.subscribe((c) => { moln(); if (c.reason === 'remote' && !utkast) rita(); });

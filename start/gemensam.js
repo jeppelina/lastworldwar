@@ -32,24 +32,37 @@ export function skapa({ namn, look, laser }) {
 }
 
 // ---------- Föräldrarutan ----------
-const FEL = { 'invalid-credentials': 'Fel e-post eller lösenord.', 'not-member': 'Kontot är inte kopplat till hushållet än.', network: 'Inget nät just nu.', 'other-household': 'Enheten har redan ett annat hushålls framsteg.' };
+const FEL = { 'invalid-credentials': 'Fel e-post eller lösenord.', 'not-member': 'Kontot gick inte att öppna just nu. Prova igen om en stund.', network: 'Inget nät just nu.', 'other-household': 'Enheten har redan ett annat kontos spelare. Logga in med det kontot.', 'has-players': 'Det kontot har redan egna spelare. Ta bort spelarna på den här enheten först, och logga sedan in.',
+  exists: 'Det finns redan ett konto med den e-posten. Logga in i stället.', weak: 'Lösenordet är för enkelt. Välj ett längre.', 'bad-email': 'Kontrollera e-postadressen.', 'no-mail': 'Bekräftelsemejlet kunde inte skickas, så kontot blev inte skapat.', closed: 'Det går inte att skapa konton just nu.', busy: 'För många försök. Vänta några minuter.' };
 const fel = (e) => FEL[e] || 'Det gick inte: ' + e;
+// Ett nytt konto går att skapa när enheten inte redan hör till ett konto.
+export const kanSkapaKonto = () => { const s = sync.status(); return !s.signedIn && !s.needsLogin && !s.bound; };
 export const molnfarg = () => { const s = sync.status(); return !s.signedIn ? (s.needsLogin ? 'red' : 'grey') : s.pending || !s.online ? 'yellow' : 'green'; };
-export function foraldrar(box, efter = () => {}, msg = '') {
-  const s = sync.status(), igen = (m) => foraldrar(box, efter, m);
-  // Spelare som har skapats här utan konto får aldrig blandas ihop med ett kontos spelare (de har samma platser i loggen).
-  if (!s.signedIn && localStorage.getItem(SKAPAD)) {
-    box.innerHTML = `<p>Spelarna är skapade på den här enheten, och allt sparas här. Lägg gärna sidan på hemskärmen, så rensar inte enheten sparningen.</p>
-      <p class="dim">Har ni redan ett konto? Då måste spelarna på den här enheten tas bort innan ni loggar in.</p><p class="msg"></p><div class="acts"><button class="btn alt rensa">Ta bort spelarna här</button></div>`;
-    box.querySelector('.rensa').onclick = async () => { if (!confirm('Ta bort alla spelare och deras framsteg från den här enheten? Det går inte att ångra.')) return; await sync.resetLocal({ force: true }); for (const k of ['larovarlden-spel-v4', 'musik-stad', SKAPAD]) localStorage.removeItem(k); location.reload(); };
-  } else if (!s.signedIn) {
-    box.innerHTML = `<p>${s.needsLogin ? 'Inloggningen har gått ut. Logga in igen, inget är förlorat.' : 'Logga in med hushållskontot, samma som i det engelska spelet. Då kommer spelarnas namn och framsteg hit, och allt sparas i båda spelen.'}</p>
-      <form><input type="email" autocomplete="username" placeholder="E-post" required><input type="password" autocomplete="current-password" placeholder="Lösenord" required><button class="btn">Logga in</button></form><p class="msg"></p>`;
-    box.querySelector('form').onsubmit = async (e) => { e.preventDefault(); const [a, b] = box.querySelectorAll('input'), mejl = a.value.trim(), ord = b.value; b.value = ''; igen('Loggar in...'); const r = await sync.signIn(mejl, ord); if (r.ok) await sync.sync(); igen(r.ok ? 'Klart!' : fel(r.error)); efter(); };
+// lage: 'ny' visar registreringen, 'in' inloggningen. efter() ritar om sidan runt rutan, klar() är knappen Fortsätt när kontot är skapat.
+export function foraldrar(box, efter = () => {}, { lage = 'in', msg = '', klar = null, mejl = '' } = {}) {
+  const s = sync.status(), igen = (m, mer = {}) => foraldrar(box, efter, { lage, msg: m, klar, ...mer });
+  if (!s.signedIn) {
+    // Spelare som har skapats här utan konto följer med till ett nytt konto, men får aldrig blandas ihop med ett kontos egna spelare.
+    const utan = !!localStorage.getItem(SKAPAD) && !s.bound, ny = lage === 'ny' && kanSkapaKonto();
+    box.innerHTML = `${kanSkapaKonto() ? `<div class="flikar"><button class="${ny ? 'on' : ''}" data-l="ny">Skapa konto</button><button class="${ny ? '' : 'on'}" data-l="in">Logga in</button></div>` : ''}
+      <p>${s.needsLogin ? 'Inloggningen har gått ut. Logga in igen, inget är förlorat.' : ny ? 'Med ett konto sparas allt i molnet, och barnen kan fortsätta på en annan platta eller telefon. Ett konto räcker för hela familjen och gäller i båda spelen.' : 'Logga in med kontots e-post och lösenord. Då kommer spelarna och deras framsteg hit.'}${ny && utan ? ' Spelarna ni redan har skapat här följer med.' : ''}</p>
+      <form><input type="email" autocomplete="username" placeholder="E-post" aria-label="E-post" required><input type="password" autocomplete="${ny ? 'new-password' : 'current-password'}" placeholder="${ny ? 'Välj ett lösenord, minst 8 tecken' : 'Lösenord'}" aria-label="Lösenord" ${ny ? 'minlength="8" ' : ''}required><button class="btn">${ny ? 'Skapa konto' : 'Logga in'}</button></form><p class="msg"></p>
+      ${ny ? '<p class="dim">En vuxen skapar kontot. Skriv upp lösenordet, för det går inte att återställa från spelet.</p>' : utan ? '<p class="dim">Spelarna här är skapade utan konto. Har kontot redan egna spelare måste de här tas bort först.</p><div class="acts"><button class="btn alt rensa">Ta bort spelarna här</button></div>' : ''}`;
+    box.querySelectorAll('.flikar button').forEach((b) => { b.onclick = () => igen('', { lage: b.dataset.l, mejl: box.querySelector('input').value }); });
+    box.querySelector('input').value = mejl;
+    box.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault(); const [a, b] = box.querySelectorAll('input'), m = a.value.trim(), ord = b.value, knapp = box.querySelector('form .btn'); b.value = ''; knapp.disabled = true; box.querySelector('.msg').textContent = ny ? 'Skapar kontot...' : 'Loggar in...';
+      const r = ny ? await sync.signUp(m, ord) : await sync.signIn(m, ord, { onlyEmpty: utan });
+      if (r.confirm) return igen('Nästan klart! Öppna mejlet som kom, tryck på länken och logga sedan in här.', { lage: 'in', mejl: m });
+      if (!r.ok) return igen(fel(r.error), { lage: r.error === 'exists' ? 'in' : lage, mejl: m });
+      localStorage.removeItem(SKAPAD); igen(ny ? 'Kontot är klart! Nu sparas allt i molnet.' : 'Klart!'); efter();
+    };
+    const rensa = box.querySelector('.rensa'); if (rensa) rensa.onclick = async () => { if (!confirm('Ta bort alla spelare och deras framsteg från den här enheten? Det går inte att ångra.')) return; await sync.resetLocal({ force: true }); for (const k of ['larovarlden-spel-v4', 'musik-stad', SKAPAD]) localStorage.removeItem(k); location.reload(); };
   } else {
     box.innerHTML = `<p>Inloggad som <b class="vem"></b></p><p>Senast synkat: <b>${s.lastSyncAt ? new Date(s.lastSyncAt).toLocaleString('sv-SE') : 'aldrig'}</b><br>Väntar på att skickas: <b>${s.pending}</b></p>
-      <p class="msg"></p><div class="acts"><button class="btn synka">Synka nu</button><button class="btn alt ut">Logga ut</button></div><p class="dim">Namn och inställningar för varje barn finns i det engelska spelet, under molnet på sidan "Who is playing?".</p>`;
+      <p class="msg"></p><div class="acts">${klar ? '<button class="btn klar">Fortsätt</button>' : ''}<button class="btn${klar ? ' alt' : ''} synka">Synka nu</button><button class="btn alt ut">Logga ut</button></div><p class="dim">Namn och inställningar för varje barn finns i det engelska spelet, under molnet på sidan "Who is playing?".</p>`;
     box.querySelector('.vem').textContent = s.email || '';
+    if (klar) box.querySelector('.klar').onclick = klar;
     box.querySelector('.synka').onclick = async () => { igen('Synkar...'); const r = await sync.sync(); igen(r.ok ? `Klart. Skickade ${r.sent}, hämtade ${r.received}.` : fel(r.error)); efter(); };
     box.querySelector('.ut').onclick = async () => { if (confirm('Logga ut? Framstegen ligger kvar på enheten.')) { await sync.signOut(); igen(''); efter(); } };
   }

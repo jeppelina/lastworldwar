@@ -20,3 +20,7 @@
 #skapa .acts { display:flex; gap:10px; } #skapa .acts .btn { flex:1; } #s-in { background:none; color:#b9a8d0; font-size:14px; text-decoration:underline; padding:4px; }
 @media (max-height: 500px) { #skapa { padding:9px 14px; gap:6px; width:min(54vw, 430px); } #skapa .dot { width:26px; height:26px; } #s-har button { min-height:36px; } #skapa input { font-size:17px; padding:6px 12px; } #skapa .val button { padding:6px; font-size:14px; } #skapa .btn { padding:7px 12px; } #skapa .sw { gap:5px; } #s-in { padding:0; } }
 @media (orientation: portrait) { #spel { flex-direction:column; align-items:center; } .dorr { flex:none; width:100%; } #skapa { right:3%; left:3%; width:auto; bottom:max(10px, env(safe-area-inset-bottom)); max-height:62%; } }
+/* Registreringen: en egen knapp bredvid molnet, och flikarna i föräldrarutan */
+#konto { position:absolute; right:calc(max(12px, env(safe-area-inset-right)) + 54px); top:max(10px, env(safe-area-inset-top)); min-height:44px; padding:8px 16px; border-radius:22px; font-size:16px; background:#0f0c22e0; border:2px solid var(--gold); color:#ffd978; z-index:2; } #konto[hidden] { display:none; }
+#parent-box .flikar { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .flikar button { min-height:48px; border-radius:12px; background:#1a1d31; border:2px solid var(--line); font-size:17px; } .flikar .on { border-color:var(--gold); background:#2f2a14; color:#ffd978; }
+@media (orientation: portrait) { #konto { min-height:36px; padding:5px 14px; font-size:15px; top:max(8px, env(safe-area-inset-top)); } }
