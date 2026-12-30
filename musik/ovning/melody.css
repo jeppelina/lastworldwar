@@ -1,0 +1,13 @@
+/* Melodiernas yta (melody.js): kulraden överst, klaviaturen under. Kulraden står i kulrad.css, tangenterna i klav.css. */
+.mel { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.mel-topp { flex:none; display:flex; align-items:center; gap:8px; min-width:0; }
+.mel .kulrad { flex:1; --kula:clamp(32px, 6.2vmin, 50px); }
+.mel-klav { flex:1; min-height:0; }
+/* Lyssna först: tangenterna är nedtonade tills det är barnets tur. En tangent som lyser syns ändå tydligt. */
+.mel .klav .tang { transition:filter .2s; }
+.mel.wait .klav .tang:not(.lyser) { filter:brightness(.72) saturate(.7); }
+/* Pulsens lampa i taktuppgifterna: blinkar på varje slag, större på det tunga slaget */
+.mel-puls { flex:none; width:clamp(30px, 6vmin, 46px); aspect-ratio:1; border-radius:50%; background:#3b4263; border:3px solid #1d1b2e; box-shadow:0 0 0 3px #ffffff22; transition:transform .12s, background .12s; }
+.mel-puls.slag { background:#ffd84a; transform:scale(1.12); transition:none; } .mel-puls.slag.tung { transform:scale(1.28); }
+/* På en låg skärm (liggande mobil) får frågerutan lite mer höjd, så att både kulrad och tangenter ryms */
+@media (max-height: 500px) { .quiz:has(.mel) { height:min(56dvh, 240px); } .mel { gap:5px; } }

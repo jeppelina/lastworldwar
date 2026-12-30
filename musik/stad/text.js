@@ -1,0 +1,47 @@
+import { SPELL } from '../stil/spells.js';
+import { TIERS } from '../stil/arsenal.js';
+// Skalets texter på ett ställe. Svenska först; engelska med ?lang=en. Kartans ord står i karta/, övningarnas i ../ovning/.
+export const TEXT = {
+  sv: {
+    title: 'Musikriket', play: 'Spela', games: 'Alla spel', who: 'Vem spelar?', player: 'Spelare', level: 'Nivå', gear: 'Prylar', players: 'Spelare', map: 'Karta', shop: 'Butik', turn: 'Vänd skärmen på bredden',
+    f_ratta: 'Soprattorna', f_brunnis: 'Brunnis', f_glufsen: 'Glufsen', f_spanaren: 'Spanaren', f_takgast: 'Takgasten', f_blinkern: 'Blinkern', f_bilkrypet: 'Bilkrypet', f_skrotjatten: 'Skrotjätten', f_betongkungen: 'Betongkungen',
+    f_konvoj: 'Konvojen', f_stankan: 'Stånkan', f_pumpen: 'Pumpen', f_platgam: 'Plåtgamen', f_krockdocka: 'Krockdockan', f_dackorm: 'Däckormen', f_skorpion: 'Skrotskorpionen', f_skopan: 'Skopan', f_dunderbuss: 'Dunderbussen',
+    f_konserv: 'Konserverna', f_lyssvamp: 'Lyssvampen', f_larmfluga: 'Larmflugan', f_stadare: 'Städaren', f_rormask: 'Rörmasken', f_ugnen: 'Ugnen', f_vralsiren: 'Vrålsirenen',
+    f_kub: 'Kuberna', f_flimmer: 'Flimret', f_pekare: 'Pekaren', f_kopia: 'Kopian', f_ljusorm: 'Ljusormen', f_brandvagg: 'Brandväggen', f_skarmtroll: 'Skärmtrollet', f_pulsen: 'Pulsen',
+    f_gnista: 'Gnistorna', f_vindstrut: 'Vindstruten', f_askrocka: 'Åskrockan', f_antennspindel: 'Antennspindeln', f_glasget: 'Glasgeten', f_vakten: 'Vakten', f_tystnaden: 'Tystnaden',
+    fight: 'Strid', gold: 'guld', giveup: 'Ge upp', free: 'Gratis slag!', oops: 'Hoppsan! Lyssna igen', phew: 'Puh!', boss: 'BOSS',
+    won: 'Bra jobbat!', lost: 'Försök igen!', wonAt: 'Du klarade', wonBoss: 'Staden är fri!', wonOken: 'Öknen är fri!', wonBunkern: 'Bunkern är fri!', wonNatet: 'Neonnätet är fritt!', wonTornet: 'Tornet är fritt!', finale: 'Din egen musik!', reached: 'Du kom till strid', of: 'av', tired: 'Du har spelat den här flera gånger i dag: mindre guld.', keep: 'Du får behålla ditt guld.', again: 'Försök igen', newTier: 'Nytt i butiken',
+    up: 'Ny nivå!', stronger: 'Du är starkare nu!', yes: 'Ja!', toShop: 'Till butiken', attack: 'Attack', health: 'Liv', you: 'du', stuff: 'prylar', now: 'mot nu',
+    things: 'Prylar', look: 'Utseende', name: 'Namn', hair: 'Hår', haircol: 'Hårfärg', skin: 'Hud', gives: 'ger', none: 'Inget här än.', goShop: 'Till butiken', toMap: 'Till kartan', on: 'Ta på', off: 'Ta av',
+    tap: 'Tryck på en sak för att prova den.', trying: 'Du provar', dream: 'Att drömma om', bought: 'Köpt', buy: 'Köp?', need: 'Du behöver', more: 'till', tomorrow: 'Nya saker i morgon!', yours: 'är din!', chest: 'Du hittade', empty: 'Lådan är tom.', soon: 'Den här världen byggs.', power: 'Kraft',
+  },
+  en: {
+    title: 'The Music Realm', play: 'Play', games: 'All games', who: 'Who is playing?', player: 'Player', level: 'Level', gear: 'Gear', players: 'Players', map: 'Map', shop: 'Shop', turn: 'Turn the screen sideways',
+    f_ratta: 'Trash Rats', f_brunnis: 'Manhole Slime', f_glufsen: 'Gobbler', f_spanaren: 'The Watcher', f_takgast: 'Gargoyle', f_blinkern: 'Blinker', f_bilkrypet: 'Car Crawler', f_skrotjatten: 'Junk Giant', f_betongkungen: 'The Concrete King',
+    f_konvoj: 'The Convoy', f_stankan: 'Huffer', f_pumpen: 'The Pump', f_platgam: 'Tin Vulture', f_krockdocka: 'Crash Dummy', f_dackorm: 'Tyre Worm', f_skorpion: 'Scrap Scorpion', f_skopan: 'The Digger', f_dunderbuss: 'The Thunder Bus',
+    f_konserv: 'Canned Creeps', f_lyssvamp: 'Glowshroom', f_larmfluga: 'Alarm Fly', f_stadare: 'The Cleaner', f_rormask: 'Pipe Worm', f_ugnen: 'The Furnace', f_vralsiren: 'The Howling Siren',
+    f_kub: 'The Cubes', f_flimmer: 'The Glitch', f_pekare: 'The Pointer', f_kopia: 'The Copy', f_ljusorm: 'Light Snake', f_brandvagg: 'The Firewall', f_skarmtroll: 'Screen Troll', f_pulsen: 'The Pulse',
+    f_gnista: 'The Sparks', f_vindstrut: 'Windsock', f_askrocka: 'Thunder Ray', f_antennspindel: 'Antenna Spider', f_glasget: 'Glass Goat', f_vakten: 'The Guard', f_tystnaden: 'The Silence',
+    fight: 'Fight', gold: 'gold', giveup: 'Give up', free: 'Free hit!', oops: 'Oops! Listen again', phew: 'Phew!', boss: 'BOSS',
+    won: 'Good job!', lost: 'Try again!', wonAt: 'You won at', wonBoss: 'The city is free!', wonOken: 'The desert is free!', wonBunkern: 'The bunker is free!', wonNatet: 'The Neon Grid is free!', wonTornet: 'The tower is free!', finale: 'Your own music!', reached: 'You reached fight', of: 'of', tired: 'You played this many times today: less gold.', keep: 'You keep your gold.', again: 'Try again', newTier: 'New in the shop',
+    up: 'Level up!', stronger: 'You are stronger now!', yes: 'Yes!', toShop: 'To the shop', attack: 'Attack', health: 'Health', you: 'you', stuff: 'gear', now: 'vs now',
+    things: 'Items', look: 'Outfit', name: 'Name', hair: 'Hair', haircol: 'Hair colour', skin: 'Skin', gives: 'gives', none: 'Nothing here yet.', goShop: 'Go to the shop', toMap: 'To the map', on: 'Put on', off: 'Take off',
+    tap: 'Tap an item to try it on.', trying: 'Trying', dream: 'Dream item', bought: 'Bought', buy: 'Buy?', need: 'Need', more: 'more', tomorrow: 'New items tomorrow!', yours: 'is yours!', chest: 'You found', empty: 'The chest is empty.', soon: 'This world is being built.', power: 'Power',
+  },
+};
+export const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'sv';
+export const T = (k) => TEXT[lang][k] ?? TEXT.sv[k] ?? k;
+
+// Sakernas och krafternas namn. De svenska står i ../stil/ och hämtas därifrån; här står bara de engelska.
+const EN = {
+  gitarr: 'Guitar', trumpet: 'Trumpet', trummor: 'Drums', klaver: 'Keyboard', rock: 'Rock Clothes', nit: 'Studded Clothes', kappa: 'Star Coat', amp: 'Speaker Armor',
+  band: 'Headband', phones: 'Headphones', hatt: 'Top Hat', kam: 'Sound Crest', mantel: 'Cape', ampback: 'Amplifier', robot: 'Robot', wings: 'Wings',
+  tiers: ['Scrap', 'Garage', 'Chrome', 'Gold', 'Neon', 'Lightning', 'Lava', 'Black Hole', 'Prism', 'Supernova'], slots: { instrument: 'Instrument', klader: 'Clothes', huvud: 'Headgear', tillbehor: 'Extras' },
+  spells: { strale: ['Beam', 'Star Beam'], blixt: ['Spark', 'Thunderstorm'], is: ['Ice', 'Ice Storm'], mark: ['Ground', 'Earthquake'], tanke: ['Mind', 'Mind Grip'], vind: ['Wind', 'Whirlwind'], eld: ['Fire', 'Fire Pillar'], skugga: ['Shadow', 'Black Hole'] },
+};
+const HAIR = { short: 'Kort', quiff: 'Luggvåg', sidepart: 'Sidbena', buzz: 'Snaggat', undercut: 'Undercut', mullet: 'Hockeyfrilla', manbun: 'Knut', ponytail: 'Hästsvans', long: 'Långt', bob: 'Page', curly: 'Lockigt', mohawk: 'Tuppkam', spiky: 'Spikigt', braid: 'Fläta', bowl: 'Pottfrisyr' };
+export const hairName = (id, en) => (lang === 'sv' ? HAIR[id] || en : en);
+export const tierName = (ti) => (lang === 'sv' ? TIERS[ti].name : EN.tiers[ti]);
+export const slotName = (s) => (lang === 'sv' ? s.name : EN.slots[s.id]);
+export const itemName = (it) => (lang === 'sv' ? it.name : EN[it.type]);
+export const spellName = (id, solo) => (lang === 'sv' ? (solo ? SPELL[id].solo.name : SPELL[id].name) : EN.spells[id][solo ? 1 : 0]);

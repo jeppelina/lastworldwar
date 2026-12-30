@@ -1,0 +1,47 @@
+/* Skalornas ytor (scale.js). Klaviaturen kommer från klav.css och korten från game/style.css. Här står bara det egna. */
+.sc { flex:1; min-width:0; min-height:0; display:flex; align-items:stretch; justify-content:center; gap:10px; }
+.sc-klav { flex:1; min-width:0; min-height:0; }
+/* Lyssna först: tangenterna är nedtonade tills det har hörts. Det som lyser eller är rättat syns ändå. */
+.sc .klav .tang { transition:filter .2s, opacity .2s; }
+.sc-vanta .klav .tang:not(.lyser):not(.ratt):not(.fel) { filter:brightness(.78) saturate(.6); }
+/* En grön tangent som låter i facit blinkar till */
+.sc .klav .tang.ratt.lyser { filter:brightness(1.18); }
+/* Den utpekade svarta tangenten syns bättre än klav.css ger den */
+.sc .klav .svart.tapme { background:linear-gradient(#8a7420, #3a2f06); }
+/* De fem svarta: de vita vilar (går inte att trycka på) och de svarta är bredare, så att små fingrar träffar */
+.sc .klav .tang.sc-vila { pointer-events:none; background:linear-gradient(#c5c7d6, #a3a6b9); box-shadow:inset 0 -8px 0 #878aa0; }
+.sc-fem .klav .svart { width:calc(100% / var(--n) * 0.76); }
+/* Stort steg: tangenten som hoppas över får en streckad ring */
+.sc .klav .tang.sc-over::after { content:""; position:absolute; left:50%; top:62%; width:min(60%, 34px); aspect-ratio:1; transform:translate(-50%, -50%); border-radius:50%; border:3px dashed #f08c2e; }
+.sc .klav .vit.sc-over::after { top:78%; }
+/* Flytta: den vita tangenten som har bytts mot en svart */
+.sc .klav .tang.sc-bytt { opacity:.45; }
+
+/* Skylten bredvid tangenterna: litet eller stort steg, glad och dyster, prickar som räknar tryck */
+.sc-skylt { flex:none; align-self:center; width:clamp(66px, 12vw, 118px); max-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:8px 6px; border-radius:14px; background:#fffdf4; border:3px solid #1d1b2e; box-shadow:0 4px 0 #8f8266; }
+.sc-skylt .sc-bild { display:block; width:100%; height:auto; }
+.sc-del { width:100%; display:grid; place-items:center; transition:opacity .2s, transform .2s; }
+.sc-skylt[data-del="0"] .sc-del:nth-child(2), .sc-skylt[data-del="1"] .sc-del:nth-child(1) { opacity:.25; }
+.sc-skylt[data-del="0"] .sc-del:nth-child(1), .sc-skylt[data-del="1"] .sc-del:nth-child(2) { transform:scale(1.08); }
+.sc-gladdyster .sc-skylt .sc-bild, .sc-flytta .sc-skylt .sc-bild { width:min(100%, 13dvh, 84px); }
+.sc-prickar { display:grid; grid-template-columns:repeat(2, 1fr); gap:clamp(5px, 1.4vmin, 10px); }
+.sc-prickar i { width:clamp(16px, 3.4vmin, 28px); aspect-ratio:1; border-radius:50%; border:3px solid #1d1b2e; background:#fff; transition:background .15s, transform .15s; }
+.sc-prickar i.pa { background:#17a98f; transform:scale(1.1); }
+
+/* Plattorna: en trappa att peka på när felet bara ska höras */
+.sc-steg { flex:1; max-width:640px; display:flex; align-items:flex-end; justify-content:center; gap:clamp(6px, 1.2vw, 12px); }
+.sc-platta { flex:1; min-width:60px; min-height:60px; height:calc(var(--h) * 100%); padding:0; margin:0; cursor:pointer; border-radius:14px 14px 8px 8px; border:3px solid #1d1b2e; background:linear-gradient(#a9c6ff, #6f93ea); box-shadow:inset 0 -8px 0 #4566bd; transition:filter .2s, opacity .2s; -webkit-tap-highlight-color:transparent; }
+.sc-vanta .sc-platta { pointer-events:none; filter:brightness(.78) saturate(.6); }
+.sc-platta.spelar { filter:none; background:linear-gradient(#fff9c2, #ffe35c); box-shadow:inset 0 -8px 0 #e0b92a, 0 0 0 4px #ffd84a; }
+.sc-platta.skar { filter:none; background:linear-gradient(#ffd3d3, #ff8a8a); box-shadow:inset 0 -8px 0 #d85050, 0 0 0 4px #ff8a8a; animation:shake .35s; }
+.sc-platta.ratt { filter:none; background:linear-gradient(#d9ffe6, #7fe0a4); box-shadow:inset 0 -8px 0 #3fb873; }
+.sc-platta.fel { filter:none; background:linear-gradient(#ffd3d3, #ff8a8a); box-shadow:inset 0 -8px 0 #d85050; animation:shake .35s; }
+.sc-platta.tapme { animation:scpuls .8s ease-in-out infinite; } @keyframes scpuls { 50% { box-shadow:inset 0 -8px 0 #d85050, 0 0 0 6px #ffd84a; filter:brightness(1.08); } }
+
+/* Korten för glad och dyster. Bilden fyller kortet (kortets egen storlek är måttet). */
+.sc-kortrad { gap:clamp(8px, 1.6vw, 16px); }
+.sc-kort { flex:1 1 0; min-width:0; min-height:0; max-width:270px; padding:0; container-type:size; transition:opacity .2s, filter .2s; }
+.sc-kort .sc-bild { display:block; width:min(74cqw, 84cqh); height:auto; }
+.sc-vanta .sc-kort { opacity:.5; pointer-events:none; filter:saturate(.6); } .sc-vanta .sc-kort.playing { opacity:1; filter:none; }
+/* Efter svaret visar alla kort sin kula, så de ska inte tonas ner som vanliga kort gör */
+.sc-kortrad:not(.sc-vanta) .sc-kort { opacity:1 !important; }

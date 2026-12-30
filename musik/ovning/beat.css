@@ -1,0 +1,84 @@
+/* Beats (beat.js): rutnätet, trumplattorna och bilderna av komp. Allt eget börjar på bt-. Ytan fyller frågerutan. */
+.bt { flex:1; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; gap:clamp(8px, 2vmin, 16px); user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+/* Trummornas färger (samma som i musiklabbets rutnät) och hur stort slaget ritas: mörk trumma stor, ljus trumma liten */
+.bt-kick { --c:#e5484d; --m:#8f1f25; --s:76; } .bt-snare { --c:#f2c933; --m:#a8860f; --s:62; } .bt-hat { --c:#3cc8e8; --m:#1f7f9c; --s:48; }
+.bt-bild-svg { display:block; overflow:visible; }
+
+/* ---------- Rutnätet ---------- */
+.bt-nat { --skylt:clamp(40px, 9vmin, 78px); --g:clamp(3px, .8vmin, 7px); display:flex; flex-direction:column; gap:var(--g); width:min(100%, calc(var(--skylt) + var(--n) * 150px)); height:min(100%, calc(26px + var(--rader) * 126px)); }
+.bt-huvud, .bt-rad { display:grid; grid-template-columns:var(--skylt) repeat(var(--n), minmax(0, 1fr)); gap:var(--g); min-height:0; }
+.bt-huvud { flex:none; } .bt-rad { flex:1; }
+.bt-horn { display:grid; place-items:center end; padding-right:4px; color:#ffd84a; font-size:clamp(10px, 1.8vmin, 14px); line-height:1; }
+.bt-takt { text-align:center; font-weight:900; font-size:clamp(11px, 2vmin, 16px); line-height:1.25; color:#7f86a8; border-radius:6px; }
+.bt-takt.puls { color:#d7dbf2; } .bt-takt:nth-child(2) { color:#ffd84a; } .bt-takt.nu { background:#ffd84a; color:#2a1a00; }
+.bt-ruta.halva, .bt-takt.halva { margin-left:var(--g); }
+.bt-skylt { display:grid; place-items:center; min-height:0; border-radius:clamp(8px, 1.6vmin, 14px); background:linear-gradient(#f7f1e3, #e3d8bf); box-shadow:inset 0 -4px 0 var(--c); container-type:size; }
+.bt-skylt svg { width:min(84cqw, 84cqh); height:min(84cqw, 84cqh); }
+.bt-rad.fokus .bt-skylt { box-shadow:inset 0 -4px 0 var(--c), 0 0 0 3px #ffd84a; }
+.bt-ruta { position:relative; display:grid; place-items:center; padding:0; margin:0; min-width:0; min-height:0; border-radius:clamp(8px, 1.6vmin, 14px); border:2px solid #ffffff26; background:#ffffff12; container-type:size; }
+.bt-ruta.puls { background:#ffffff26; border-color:#ffffff3d; }
+/* Slaget: en bricka i trummans färg */
+.bt-ruta i { display:block; width:calc(var(--s) * 1cqmin); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 34% 30%, #ffffffb0 0 12%, var(--c) 13%); border:3px solid #1d1b2e; box-shadow:0 3px 0 var(--m); transform:scale(0); transition:transform .12s cubic-bezier(.2, 1.7, .4, 1), opacity .12s; }
+.bt-ruta.pa i { transform:scale(1); }
+.bt-ruta.pa.slar i { transform:scale(1.2); filter:brightness(1.2); transition-duration:.04s; }
+/* Rutor som ska fyllas lyser. Blink = rutan visar slaget en kort stund när målet spelas. */
+.bt-ruta.skugga { border:3px dashed var(--c); background:color-mix(in srgb, var(--c) 22%, transparent); animation:bt-skugga 1.2s ease-in-out infinite; }
+.bt-ruta.skugga i { transform:scale(.82); opacity:.3; box-shadow:none; }
+@keyframes bt-skugga { 50% { background:color-mix(in srgb, var(--c) 40%, transparent); } }
+.bt-ruta.blink { background:color-mix(in srgb, var(--c) 45%, transparent); border-color:var(--c); } .bt-ruta.blink i { transform:scale(1); opacity:.9; }
+/* Markören */
+.bt-ruta.nu { border-color:#ffd84a; box-shadow:0 0 0 2px #ffd84a; background:#ffffff42; }
+.bt-lyssnar .bt-ruta.nu { background:#ffd84a40; }
+.bt-ruta.fast i { border-color:#1d1b2ecc; filter:saturate(.8); }
+.bt-ruta.fel { background:#e2473d; border-color:#ffc9c9; animation:shake .35s; }
+.bt-ruta.nej, .bt-bock.nej { animation:bt-nej .28s; } @keyframes bt-nej { 30% { transform:translateX(-4px); } 70% { transform:translateX(4px); } }
+.bt-ruta.facit { box-shadow:0 0 0 4px #49d17d; background:#49d17d55; }
+.bt-ratt .bt-ruta.pa { border-color:#49d17d; }
+.bt-ruta.tapme { animation:bt-peka .8s ease-in-out infinite; z-index:1; } @keyframes bt-peka { 50% { box-shadow:0 0 0 6px #ffd84a; transform:scale(1.06); } }
+.bt-ruta.traff { background:#49d17d88; border-color:#49d17d; }
+/* Flytta: slaget är lyft och raden väntar på att få det tillbaka */
+.bt-rad.hand .bt-skylt { box-shadow:inset 0 -4px 0 var(--c), 0 0 0 3px #ffd84a; }
+.bt-skylt { position:relative; } .bt-rad.hand .bt-skylt::after { content:""; position:absolute; right:-7px; top:-7px; width:clamp(18px, 3.6vmin, 30px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 34% 30%, #ffffffb0 0 12%, var(--c) 13%); border:3px solid #1d1b2e; z-index:2; animation:bt-hand .7s ease-in-out infinite; } @keyframes bt-hand { 50% { transform:translateY(-4px); } }
+.bt-rad.hand .bt-ruta:not(.pa) { border:2px dashed var(--c); }
+/* Lyssna först: rutorna går inte att trycka på medan målet spelas */
+.cards.wait .bt-ruta, .cards.wait .bt-bock { pointer-events:none; } .cards.wait .bt-bord .bt-skylt { filter:saturate(.7); }
+
+/* Bocken (eget komp): tänds när kompet duger */
+.bt-bock { flex:none; width:clamp(56px, 12vmin, 92px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center; font-size:clamp(28px, 6vmin, 48px); font-weight:900; line-height:1; color:#04220f; background:linear-gradient(#5fe39a, #27b866); border:3px solid #12924a; box-shadow:0 5px 0 #12924a; opacity:.3; }
+.bt-bock.tapme { opacity:1; animation:tapme .9s ease-in-out infinite; }
+
+/* ---------- Plattorna ---------- */
+.bt-plattor { flex:1; min-width:0; min-height:0; height:100%; display:flex; align-items:stretch; justify-content:center; gap:clamp(8px, 2vmin, 18px); }
+.card.bt-platta { flex:1 1 0; min-width:0; max-width:270px; max-height:300px; align-self:center; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:4px 4px 12px; container-type:size; color:#1d1b2e; font-size:clamp(15px, 3.2vmin, 26px); line-height:1; box-shadow:0 5px 0 #8f8266, inset 0 -9px 0 var(--c); }
+.bt-platta svg { flex:none; width:min(74cqw, 72cqh); height:min(74cqw, 72cqh); transition:transform .08s; pointer-events:none; }
+.bt-platta b { font-weight:900; pointer-events:none; }
+.bt-platta.slar svg, .bt-platta.playing svg { transform:scale(1.14) rotate(-4deg); }
+.cards.wait .card.bt-platta.slar, .cards.wait .card.bt-platta.right, .cards.wait .card.bt-platta.wrong, .cards.wait .card.bt-bild.right, .cards.wait .card.bt-bild.wrong { opacity:1; filter:none; }
+.bt-platta.lys { box-shadow:0 0 0 5px #ffd84a, 0 5px 0 #8f8266, inset 0 -9px 0 var(--c); }
+/* En trumma har tystnat: bilderna göms så länge, så att bara örat kan svara */
+.bt-gomd .bt-platta svg { filter:brightness(0); opacity:.22; } .bt-gomd .bt-platta b { visibility:hidden; }
+.cards.wait .bt-alla .card.bt-platta { opacity:1; filter:none; }
+
+/* ---------- Bilder av komp ---------- */
+.bt-bilder { align-items:stretch; }
+.card.bt-bild { flex:1 1 0; min-width:0; max-width:300px; align-self:center; height:min(100%, calc(40px + var(--rader, 1) * 96px)); padding:7px; display:grid; place-items:stretch; }
+.bt-mini { --skylt:clamp(20px, 4vmin, 34px); --g:2px; width:100%; height:100%; padding:5px; border-radius:10px; background:#262a47; }
+.bt-mini .bt-kick { --s:90; } .bt-mini .bt-snare { --s:76; } .bt-mini .bt-hat { --s:60; }
+.bt-mini .bt-ruta { border-width:1px; border-radius:6px; } .bt-mini .bt-ruta i { border-width:2px; box-shadow:none; }
+.bt-mini .bt-skylt { border-radius:6px; box-shadow:none; }
+.bt-mini .bt-ruta.nu { box-shadow:0 0 0 1px #ffd84a; }
+
+/* ---------- Spela på plattorna ---------- */
+.bt-spela { flex-direction:column; align-items:center; gap:clamp(5px, 1.2vmin, 10px); }
+.bt-spela .bt-spar { flex:0 0 auto; height:clamp(64px, 36%, 124px); --skylt:clamp(26px, 6vmin, 50px); width:min(100%, calc(var(--skylt) + var(--n) * 110px)); pointer-events:none; }
+.bt-spela .bt-plattor { flex:1; width:100%; height:auto; }
+.bt-spela .card.bt-platta { max-width:340px; max-height:none; }
+.bt-tur .bt-spar .bt-huvud .bt-horn { color:#49d17d; }
+/* Liggande mobil: spåret i mitten och en platta på var sida, för två tummar */
+@media (max-height: 520px) {
+  .bt-spela { flex-direction:row; align-items:center; }
+  .bt-spela .bt-plattor { display:contents; }
+  .bt-spela .bt-spar { order:2; flex:1 1 0; min-width:0; width:auto; height:min(100%, 150px); }
+  .bt-spela .card.bt-platta { flex:0 0 clamp(120px, 25%, 210px); height:100%; }
+  .bt-spela .bt-platta.bt-kick { order:1; } .bt-spela .bt-platta.bt-snare { order:3; }
+}

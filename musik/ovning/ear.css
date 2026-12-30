@@ -1,0 +1,29 @@
+/* Gehörsuppgifternas utseende. Bygger på korten i game/style.css (.quiz, .cards, .card) och lägger bara till det som är eget. */
+/* Rubriken står alltid på en rad. Två rader täcker figurerna i striden på en telefon. Riktigt långa rubriker får mindre text. */
+.word.mq { font-size:clamp(17px, 3.4vw, 28px); letter-spacing:0; white-space:nowrap; max-width:96%; }
+.word.mq.lang { font-size:clamp(14px, 2.7vw, 26px); }
+.cards.n1 { grid-template-columns:minmax(0, 320px); justify-content:center; }
+/* Bilden fyller kortet så långt det går, åt båda hållen (kortets egen storlek är måttet) */
+.card.ear { position:relative; line-height:1; container-type:size; }
+.card.ear .ic { width:min(94cqw, 128cqh, 270px); height:auto; overflow:visible; }
+.card.ear .ic.box, .card.ear .ic.pad { width:min(70cqw, 68cqh, 160px); }
+.card.ear .dots { display:flex; gap:clamp(4px, 1vw, 10px); flex-wrap:wrap; justify-content:center; max-width:90%; }
+.card.ear .dots i { width:clamp(18px, 5.4vmin, 42px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 34% 30%, #ffffffcc 0 16%, #2b8fe0 17%); border:3px solid #1d1b2e; }
+.card.still { opacity:.55; }
+.cards.pads .card:nth-child(1) { background:linear-gradient(#c9d6ff, #7f9df0); } .cards.pads .card:nth-child(2) { background:linear-gradient(#c8f5d8, #6fd29a); } .cards.pads .card:nth-child(3) { background:linear-gradient(#fff0b8, #ffc94a); }
+.cards.pads .card.right { animation:none; }
+/* Lyssna först: korten är nedtonade och går inte att trycka på förrän tonerna har hörts */
+.cards.wait .card { opacity:.5; pointer-events:none; filter:saturate(.6); } .cards .card { transition:opacity .2s, filter .2s; }
+.cards.wait .card.playing { opacity:1; filter:none; }
+/* Knappen för att höra igen pulserar medan tonerna spelas */
+.speak.sounding .again { animation:sounding .5s ease-in-out infinite; } @keyframes sounding { 50% { box-shadow:0 4px 0 #2c2190, 0 0 0 6px #ffd84a; transform:scale(1.05); } }
+/* Högtalaren som låter: konen slår */
+.card.ear .cone { transform-box:fill-box; transform-origin:center; transition:transform .08s; } .card.playing .cone { animation:cone .16s ease-in-out infinite; } @keyframes cone { 50% { transform:scale(1.14); } }
+/* Lägg i ordning: ett kort som fått sin plats går inte att trycka på igen */
+.card.ear.placed { cursor:default; }
+/* I övningar med flera tryck (lägg i ordning, härma) ska de andra korten inte tonas ner av ett rätt eller fel tryck */
+.cards.order:not(.wait) .card.ear, .cards.pads:not(.wait) .card.ear { opacity:1 !important; }
+/* En yta från en annan modul (klaviatur, notsystem, gitarrhals, trumplattor) i stället för kort. Ytan fyller frågerutan. */
+.cards.yta { display:flex; align-items:stretch; justify-content:center; gap:10px; max-width:940px; min-width:0; min-height:0; }
+.quiz:has(.yta) { height:max(clamp(140px, 40dvh, 290px), min(46dvh, 360px)); }
+.tonkula { display:inline-block; width:1.5em; height:1.5em; vertical-align:middle; }

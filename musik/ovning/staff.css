@@ -1,0 +1,45 @@
+/* Notsystemet (staff.js). Ytan fyller höjden den får. Bredden följer av höjden: --ar är bredd genom höjd. */
+.notsys { position:relative; flex:none; height:100%; aspect-ratio:var(--ar); max-width:100%; min-width:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+.notsys svg { display:block; width:100%; height:100%; overflow:visible; }
+.notsys.av { pointer-events:none; }
+.ns-papper { fill:#fbf6e6; stroke:#1d1b2e; stroke-width:2; }
+.notsys.ratt .ns-papper { stroke:#2fae62; stroke-width:4; } .notsys.fel .ns-papper { stroke:#e2473d; stroke-width:4; }
+.ns-linje { stroke:#1d1b2e; stroke-width:1.7; stroke-linecap:round; fill:none; transition:stroke .15s, stroke-width .15s; }
+/* En linje eller ett mellanrum som lyser. Blått, för att inte blandas ihop med någon tons färg. */
+.ns-linje.lys { stroke:#2b8fe0; stroke-width:4.4; }
+.ns-band { fill:#2b8fe0; opacity:.3; }
+.ns-gklav path { fill:none; stroke:#1d1b2e; stroke-width:3.6; stroke-linecap:round; stroke-linejoin:round; } .ns-gklav circle { fill:#1d1b2e; }
+.ns-kors { fill:none; stroke:#1d1b2e; stroke-width:1.8; stroke-linecap:round; }
+/* Noten: en kula som är precis så hög som avståndet mellan två linjer */
+.ns-kula, .ns-halo, .ns-plats { transform-box:fill-box; transform-origin:center; }
+.ns-halo { fill:#ffd84a; opacity:0; } .ns-ring { fill:none; stroke-width:3; opacity:0; }
+.ns-not.svag { opacity:.42; } .ns-not.svag.puls { opacity:1; }
+.ns-not.puls .ns-kula { animation:nspuls .7s ease-in-out infinite; } .ns-not.puls .ns-halo, .ns-val.puls .ns-halo { opacity:.95; animation:nshalo .7s ease-in-out infinite; }
+@keyframes nspuls { 50% { transform:scale(1.2); } } @keyframes nshalo { 50% { transform:scale(1.16); opacity:.6; } }
+.ns-not.ratt .ns-ring { stroke:#2fae62; opacity:1; } .ns-not.fel .ns-ring { stroke:#e2473d; opacity:1; }
+.ns-not.fel .ns-skak { animation:nsskak .35s; } @keyframes nsskak { 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
+/* En valbar plats: en streckad ring där en kula kan sättas */
+.ns-plats { fill:#fff; fill-opacity:.7; stroke:#1d1b2e; stroke-width:2; stroke-dasharray:3.3 2.9; }
+.ns-val.puls .ns-plats { animation:nspuls .7s ease-in-out infinite; }
+
+/* ---------- Trådens ytor (sorterna i staff.js) ---------- */
+/* Ytan är måttet: notsystemet tar hela höjden och den bredd det då behöver, klaviaturen eller korten får resten. */
+.cards.yta.ns { container-type:size; }
+.ns > .notsys { height:100cqh; width:min(calc(100cqh * var(--ar)), 100cqw); aspect-ratio:auto; max-width:none; }
+.ns:has(> .ns-klav) > .notsys { width:min(calc(100cqh * var(--ar)), calc(100cqw - 430px)); }
+.ns-klav { flex:0 1 calc(var(--n) * 96px); min-width:0; height:100cqh; }
+.ns-klav.ns-visar { flex-basis:calc(var(--n) * 72px); }
+/* Kulan som sätts på en tangent (klav.js) ligger här nedanför de svarta tangenterna, så att bokstaven syns hel */
+.ns-klav .klav .vit .plats { top:68%; }
+/* Lyssna först: det man svarar med är nedtonat och går inte att trycka på förrän tonerna har hörts */
+.ns .ns-svar { transition:opacity .2s, filter .2s; } .ns.ns-las .ns-svar { opacity:.5; pointer-events:none; filter:saturate(.6); }
+/* Ett kort med ett litet notsystem i (kortet är pappret) */
+.ns > .card { min-width:0; padding:0; }
+.ns .ns-kort { flex:0 1 auto; padding:4px 6px; }
+.ns .ns-kort .notsys { height:calc(100cqh - 20px); aspect-ratio:auto; max-width:none; width:min(calc((100cqh - 20px) * var(--ar)), calc((100cqw - (var(--antal) - 1) * 10px) / var(--antal) - 20px)); pointer-events:none; }
+/* Ett kort med en bild: kula på linje, kula i mellanrum */
+.ns .ns-bildkort { flex:0 1 min(26cqw, 210px); }
+.ns-bild { display:block; width:min(88%, 96cqh); height:auto; overflow:visible; } .ns-bild .ns-linje { stroke-width:2.6; } .ns-bild .ns-linje.lys { stroke-width:5; }
+/* Bilden som visar vad som söks (inte en knapp) */
+.ns-fraga { flex:0 1 min(20cqw, 150px); align-self:center; aspect-ratio:1; display:grid; place-items:center; border-radius:50%; background:#fffdf4; border:4px solid #2b8fe0; }
+.ns-fraga .ns-bild { width:74%; }

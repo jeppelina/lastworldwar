@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- Kartsidan för musikspelet: en kopia av game/map/index.html med svenska ord och egna landskap. -->
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Musikriket</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #16326a; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { font-family: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", "Helvetica Neue", sans-serif; font-weight: 700; color: #fff6e0; }
+  #map { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; display: block; }
+  img.px, canvas.px { image-rendering: pixelated; vertical-align: middle; }
+
+  .panel { background: #2a2046; border: 3px solid #f4e3b0; box-shadow: 0 0 0 3px #1b1630, 0 6px 0 3px rgba(10, 8, 30, .45); }
+  .btn { font: inherit; color: #1b1630; background: #ffd84a; border: 3px solid #1b1630; box-shadow: inset 0 -4px 0 #c8861c, inset 0 3px 0 #fff3a8; padding: 9px 14px 11px; cursor: pointer; touch-action: manipulation; }
+  .btn:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 #c8861c, inset 0 3px 0 #fff3a8; }
+  .btn.alt { background: #cfd6ee; box-shadow: inset 0 -4px 0 #8d98b3, inset 0 3px 0 #ffffff; }
+  .btn.go { background: #6ee06a; box-shadow: inset 0 -4px 0 #2f9a3c, inset 0 3px 0 #c8ffc0; }
+  .btn[disabled] { background: #77778c; box-shadow: inset 0 -4px 0 #50506a; color: #2a2046; cursor: default; }
+
+  #top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 10px 0; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #back { padding: 9px 16px 11px; font-size: 16px; margin-left: 52px; }
+  #top { justify-content: space-between; }
+  #title, #stats { pointer-events: none !important; border-width: 2px; box-shadow: 0 0 0 2px #1b1630; background: #2a2046d9; }
+  #title { flex: 0 1 auto; min-width: 0; padding: 3px 9px 4px; line-height: 1.15; }
+  #title span { display: none !important; }
+  #bottom { display: none !important; }
+  #title b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #title span { display: block; font-size: 11px; color: #cdbfe6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stats { padding: 3px 8px 4px; font-size: 13px; line-height: 1.25; text-align: right; white-space: nowrap; }
+  #stats img { width: 14px; height: 14px; margin-right: 4px; position: relative; top: -1px; }
+
+  #bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 10px; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; }
+  #bottom > * { pointer-events: auto; font-size: 14px; }
+
+  #card { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); width: min(330px, calc(100vw - 32px)); padding: 12px 14px 14px; display: none; }
+  #card.on { display: block; }
+  #card .kind { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #ffd84a; }
+  #card h2 { margin: 2px 0 8px; font-size: 21px; line-height: 1.1; }
+  #card .row { display: flex; gap: 8px; font-size: 14px; margin: 5px 0; align-items: baseline; }
+  #card .row i { font-style: normal; color: #cdbfe6; flex: 0 0 74px; }
+  #card .row em { font-style: normal; }
+  #card .stars img { width: 28px; height: 28px; margin-right: 2px; }
+  #card .coin { width: 14px; height: 14px; margin-right: 4px; position: relative; top: -1px; }
+  #card .acts { display: flex; gap: 10px; margin-top: 12px; }
+  #card .acts .btn { flex: 1; font-size: 16px; }
+  #card .acts .btn.alt { flex: 0 0 auto; }
+  #card .note { font-size: 12px; color: #cdbfe6; margin-top: 8px; }
+  #card .reqs { margin-top: 6px; display: grid; gap: 4px; }
+  #card .req { display: grid; grid-template-columns: 14px 1fr auto 16px; align-items: center; gap: 6px; font-size: 13px; color: #f4efe2; background: #ffffff0d; border-radius: 8px; padding: 4px 8px; }
+  #card .req i { width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px #0008; }
+  #card .req b { font-variant-numeric: tabular-nums; } #card .req em { color: #3fbf75; font-style: normal; }
+  #card .req.ok { opacity: .7; } #card .reqs .dim { color: #a7a3b8; font-size: 12px; }
+  #card .row[hidden], #card .meter[hidden], #card .btn[hidden] { display: none; }
+  #card .lv span { color: #cdbfe6; font-size: 12px; }
+  #card .meter { height: 10px; margin-top: 8px; background: #1b1630; border: 2px solid #f4e3b0; }
+  #card .mats { display: flex; height: 22px; margin: 4px 0 6px; border: 2px solid #1b1630; } #card .mats i { font-style: normal; font-size: 11px; font-weight: 700; color: #1b1630; line-height: 18px; text-align: center; overflow: hidden; white-space: nowrap; }
+  #card .meter i { display: block; height: 100%; background: #c3d0de; }
+  .btn.big, #card.mini .acts .btn { min-height: 56px; }
+
+  #toast { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); padding: 8px 14px; font-size: 14px; text-align: center; max-width: calc(100vw - 40px); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div id="top">
+  <button id="back" class="btn alt" hidden>&#9664; Karta</button>
+  <div id="title" class="panel"><b></b><span></span></div>
+  <div id="stats" class="panel"></div>
+</div>
+
+<div id="card" class="panel">
+  <div class="kind"></div>
+  <h2></h2>
+  <div class="row"><i>Övar</i><em class="trains"></em></div>
+  <div class="row lvrow" hidden><i>Nivå</i><em class="lv"></em></div>
+  <div class="row"><i>Du får</i><em class="reward"></em></div>
+  <div class="row starrow"><i>Stjärnor</i><em class="stars"></em></div>
+  <div class="note"></div>
+  <div class="meter" hidden><i></i></div>
+  <div class="acts"><button class="btn go play">Spela</button><button class="btn go big practice" hidden>Öva</button><button class="btn alt close">Stäng</button></div>
+</div>
+
+<div id="bottom">
+  <button id="demo" class="btn">Klara banan (demo)</button>
+  <button id="reset" class="btn alt">Nollställ</button>
+</div>
+<div id="toast" class="panel"></div>
+
+<script>
+  // Kartmotorn, ritverktygen och landskapen är det engelska spelets. Egna filer: data.js, landskap.js och sv.js.
+  // Allt som inte är ett vanligt skript här: map.js hämtas som text, orden byts mot svenska (sv.js) och sedan körs den.
+  (async function () {
+    const G = '../../../map/', v = '';
+    for (const src of ['data.js', G + 'sprites.js', G + 'biomes.js', 'landskap.js', 'sv.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + v; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
+    let code = await (await fetch(G + 'map.js' + v)).text();
+    if (new URLSearchParams(location.search).get('lang') === 'en') document.getElementById('back').textContent = '\u25C0 Map';
+    else for (const [a, b] of window.MAP_SV) { if (!code.includes(a)) console.warn('kartans text saknas: ' + a); code = code.split(a).join(b); }
+    const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>

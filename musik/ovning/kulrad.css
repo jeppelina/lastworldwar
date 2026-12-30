@@ -1,0 +1,31 @@
+/* Kulraden (kulrad.js): en rad kulor som visar en slinga. Storleken styrs av --kula (kulans diameter). */
+.kulrad { --kula:44px; position:relative; overflow:hidden; height:calc(var(--kula) * 1.5); min-width:0; border-radius:calc(var(--kula) * .38); background:#f3efe2; box-shadow:inset 0 -3px 0 #d6cfb9; user-select:none; -webkit-user-select:none; }
+.kr-spar { position:absolute; left:0; top:0; height:100%; width:max-content; display:flex; align-items:center; padding:0 calc(var(--kula) * .3); transition:transform .35s ease; }
+.kr-plats { position:relative; flex:none; width:calc(var(--kula) * var(--w, 1)); height:var(--kula); margin-right:calc(var(--kula) * .1); }
+.kr-plats:last-child { margin-right:0; } .kr-plats { transition:opacity .2s; } .kr-plats.kr-borta { opacity:0; pointer-events:none; }
+.kr-plats.kr-ny { margin-left:calc(var(--kula) * .34); }
+.kr-plats.kr-lag { top:calc(var(--kula) * .12); } .kr-plats.kr-hog { top:calc(var(--kula) * -.12); }
+/* En ton i oktaven under har ett litet streck under sig, så att den inte blandas ihop med samma bokstav högre upp */
+.kr-plats.kr-lag::after { content:""; position:absolute; left:calc(var(--kula) * var(--d) * .2); width:calc(var(--kula) * var(--d) * .6); bottom:calc(var(--kula) * -.1); height:3px; border-radius:2px; background:#1d1b2e; }
+.kulrad .tonkula, .kr-hal { position:absolute; left:0; top:calc(var(--kula) * (1 - var(--d, 1)) / 2); width:calc(var(--kula) * var(--d, 1)); height:calc(var(--kula) * var(--d, 1)); display:block; transition:transform .1s, filter .1s; }
+.kr-hal { display:none; box-sizing:border-box; border:3px dashed #8d8672; border-radius:50%; background:#fffdf4; font-style:normal; }
+.kr-streck { position:absolute; left:calc(var(--kula) * .5); right:0; top:50%; height:calc(var(--kula) * .34); transform:translateY(-50%); box-sizing:border-box; background:var(--c); border:3px solid #1d1b2e; border-left:0; border-radius:0 999px 999px 0; }
+.kr-bock { position:absolute; left:calc(var(--kula) * var(--d, 1) * .6); top:calc(var(--kula) * (1 - var(--d, 1)) / 2 + var(--kula) * var(--d, 1) * .58); width:calc(var(--kula) * .44); height:calc(var(--kula) * .44); display:none; }
+/* Lägena: med bokstav, bara färg, eller dold (bara platser) */
+.kr-farg .tonkula text { display:none; }
+.kr-dold .kr-plats:not(.satt) .tonkula { display:none; } .kr-dold .kr-plats:not(.satt) .kr-hal { display:block; }
+.kr-dold .kr-plats:not(.satt) .kr-streck { background:#d9d3c0; border-color:#8d8672; border-style:dashed; }
+/* Satt: kulan bockas av och kliver tillbaka lite, så att ögat går till den som är på tur */
+.kr-plats.satt .tonkula { transform:scale(.86); } .kr-plats.satt.bock .kr-bock { display:block; animation:kr-in .22s cubic-bezier(.2, 1.7, .4, 1); } @keyframes kr-in { from { transform:scale(.2); } }
+/* På tur: kulan pulserar med en gul ring */
+.kr-plats.nu::before { content:""; position:absolute; left:calc(var(--kula) * var(--d, 1) * -.08); top:calc(var(--kula) * (1 - var(--d, 1)) / 2 - var(--kula) * var(--d, 1) * .08); width:calc(var(--kula) * var(--d, 1) * 1.16); height:calc(var(--kula) * var(--d, 1) * 1.16); box-sizing:border-box; border-radius:50%; background:#ffd84a; box-shadow:0 0 0 2px #e0b92a; animation:kr-ring .8s ease-in-out infinite; }
+.kr-plats.nu .tonkula, .kr-plats.nu .kr-hal { animation:kr-puls .8s ease-in-out infinite; }
+@keyframes kr-puls { 50% { transform:scale(1.1); } } @keyframes kr-ring { 50% { transform:scale(1.14); opacity:.75; } }
+/* Blinkar när den låter */
+.kr-plats.blink .tonkula, .kr-plats.blink .kr-hal { transform:scale(1.2); filter:brightness(1.12); animation:none; }
+.kr-plats.blink .kr-hal { background:#ffd84a; border-style:solid; border-color:#1d1b2e; } .kr-plats.blink .kr-streck { filter:brightness(1.12); }
+/* Fler kulor åt sidan: en liten pil och en toning i kanten */
+.kulrad::before, .kulrad::after { position:absolute; top:0; bottom:0; width:calc(var(--kula) * .5); z-index:2; display:none; align-items:center; justify-content:center; font-weight:900; font-size:calc(var(--kula) * .6); color:#1d1b2e99; pointer-events:none; }
+.kulrad.kr-mer-v::before { content:"‹"; left:0; display:flex; background:linear-gradient(90deg, #f3efe2 30%, #f3efe200); }
+.kulrad.kr-mer-h::after { content:"›"; right:0; display:flex; background:linear-gradient(270deg, #f3efe2 30%, #f3efe200); }
+.kulrad.kr-tryck .kr-plats { cursor:pointer; } .kulrad.kr-tryck .kr-paus .kr-hal { display:block; opacity:.55; }

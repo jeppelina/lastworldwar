@@ -1,0 +1,58 @@
+/* Gitarrhalsen (guitar.js). Halsen fyller ytan den läggs i och ritas om efter ytans verkliga storlek. */
+.hals { position:relative; flex:1; min-width:0; min-height:0; height:100%; border-radius:14px; overflow:hidden; background:radial-gradient(120% 150% at 50% 35%, #322e4a, #15131e 78%); box-shadow:inset 0 0 0 2px #0006; touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:opacity .2s, filter .2s; }
+.hals.av { cursor:default; }
+.hals .hals-bild, .hals .hals-liv { position:absolute; left:0; top:0; width:100%; height:100%; display:block; pointer-events:none; }
+.hals .hals-liv { will-change:transform; }                      /* strängarna har ett eget lager, så att träet inte ritas om när de darrar */
+.hals .hals-lager { position:absolute; inset:0; pointer-events:none; }
+/* Förstorad: halsen tonar bort där den fortsätter utanför bilden */
+.hals.klipp-ner .hals-bild, .hals.klipp-ner .hals-liv { -webkit-mask-image:linear-gradient(#000 74%, #0000 99%); mask-image:linear-gradient(#000 74%, #0000 99%); }
+.hals.klipp-upp .hals-bild, .hals.klipp-upp .hals-liv { -webkit-mask-image:linear-gradient(#0000 1%, #000 26%); mask-image:linear-gradient(#0000 1%, #000 26%); }
+.hals.klipp-upp.klipp-ner .hals-bild, .hals.klipp-upp.klipp-ner .hals-liv { -webkit-mask-image:linear-gradient(#0000 1%, #000 16%, #000 84%, #0000 99%); mask-image:linear-gradient(#0000 1%, #000 16%, #000 84%, #0000 99%); }
+.hals .str { transition:opacity .2s; } .hals .str.svag { opacity:.4; }
+
+/* En plats: ringen (ljus, peka, rätt, fel), färgpricken och kulan ligger på varandra */
+.hals .plats { position:absolute; display:grid; place-items:center; }
+.hals .plats > * { grid-area:1 / 1; }
+.hals .plats .ring { width:100%; height:100%; border-radius:50%; box-sizing:border-box; opacity:0; }
+.hals .plats .prick { display:none; width:56%; height:56%; border-radius:50%; box-sizing:border-box; background:var(--c); border:3px solid #1d1b2e; box-shadow:0 2px 4px #0008; }
+.hals .plats.farg .prick { display:block; }
+.hals .plats .kula { width:100%; height:100%; display:block; filter:drop-shadow(0 3px 3px #0009); }
+.hals .plats .kula svg, .hals .skylt svg { display:block; width:100%; height:100%; }
+.hals .plats .kula svg { animation:halskula .25s cubic-bezier(.2, 1.6, .4, 1); } @keyframes halskula { from { transform:scale(.4); opacity:0; } }
+.hals .plats.ner .ring { opacity:1; background:#ffffff66; box-shadow:0 0 0 3px #fffc; }
+.hals .plats.spar .ring { opacity:1; transform:scale(.42); background:#ffd84a; box-shadow:0 0 0 3px #1d1b2e, 0 0 12px 3px #ffd84a; }
+.hals .plats.lyser .ring { opacity:1; transform:none; background:radial-gradient(#fffbd0, #ffd84a 72%); box-shadow:0 0 0 4px #ffd84a, 0 0 22px 8px #ffd84acc; }
+.hals .plats.tapme .ring { opacity:1; transform:none; background:#ffe35c88; box-shadow:0 0 0 4px #ffd84a, 0 0 14px 4px #ffd84a88; animation:halspuls .8s ease-in-out infinite; }
+.hals .plats.tapme .kula { animation:halspuls .8s ease-in-out infinite; }
+.hals .plats.ratt .ring { opacity:1; transform:none; animation:none; background:#49d17daa; box-shadow:0 0 0 5px #49d17d, 0 0 16px 4px #49d17daa; }
+.hals .plats.fel .ring { opacity:1; transform:none; animation:none; background:#e2473ddd; box-shadow:0 0 0 5px #e2473d; }
+.hals .plats.fel { animation:halsskak .35s; }
+@keyframes halspuls { 50% { transform:scale(1.2); filter:brightness(1.12); } }
+@keyframes halsskak { 25% { transform:translateX(-7px); } 75% { transform:translateX(7px); } }
+
+/* En hel sträng som lyser, pekas ut eller är rätt eller fel */
+.hals .sljus { position:absolute; border-radius:999px; opacity:0; transition:opacity .15s; }
+.hals .sljus.spar { opacity:1; background:#ffd84a2e; }
+.hals .sljus.lyser, .hals .sljus.tapme { opacity:1; background:#ffe35c4d; box-shadow:0 0 0 3px #ffd84a, 0 0 16px 2px #ffd84a99; }
+.hals .sljus.tapme { animation:halsblink .8s ease-in-out infinite; } @keyframes halsblink { 50% { background:#ffe35c1f; box-shadow:0 0 0 3px #ffd84a66; } }
+.hals .sljus.ratt { opacity:1; animation:none; background:#49d17d59; box-shadow:0 0 0 4px #49d17d, 0 0 16px 2px #49d17d99; }
+.hals .sljus.fel { opacity:1; animation:halsskak .35s; background:#e2473d66; box-shadow:0 0 0 4px #e2473d; }
+
+/* Strängens namn vid huvudets kant */
+.hals .skylt { position:absolute; filter:drop-shadow(0 2px 2px #0009); }
+.hals .skylt svg { animation:halskula .25s cubic-bezier(.2, 1.6, .4, 1); }
+
+/* Ramen runt halsen i gitarrens sorter: målet till vänster (det man letar efter) och låset för "lyssna först" */
+.gtr { display:flex; align-items:stretch; gap:10px; flex:1; min-width:0; min-height:0; }
+.gtr-mal { display:none; flex:none; width:clamp(58px, 11%, 100px); flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:6px; box-sizing:border-box; background:linear-gradient(#f7f1e3, #e3d8bf); border-radius:16px; box-shadow:0 5px 0 #8f8266; }
+.gtr-mal.finns { display:flex; }
+.gtr-mal .tonkula { display:block; width:100%; height:auto; max-width:78px; }
+.gtr-mal .gtr-bild { display:block; width:auto; height:min(100%, 170px); max-width:100%; }
+.gtr-mal .gtr-trad { display:block; width:82%; max-width:64px; height:auto; }
+/* Lyssna först: träet och det som inte låter tonas ner. Det som lyser och den sträng som darrar syns fullt, för dem ska barnet titta på. */
+.hals .hals-bild { transition:opacity .2s; will-change:opacity; }      /* bara genomskinlighet: träets ådring ska inte räknas om */
+.hals .plats, .hals .skylt { transition:opacity .2s, filter .2s; }
+.gtr.vanta .hals { cursor:default; }
+.gtr.vanta .hals-bild { opacity:.45; }
+.gtr.vanta .hals .str:not(.later) { opacity:.5; } .gtr.vanta .hals .str.svag:not(.later) { opacity:.25; }
+.gtr.vanta .hals .plats:not(.lyser):not(.fel), .gtr.vanta .hals .skylt { opacity:.55; filter:saturate(.6); }

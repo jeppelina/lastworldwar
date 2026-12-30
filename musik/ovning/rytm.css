@@ -1,0 +1,96 @@
+/* Puls och rytm (rytm.js). Allt eget börjar på rt-. Ytan fyller frågerutan: bredd upp till 940 px, höjd 140 till 360 px. */
+.rt { flex:1; min-width:0; min-height:0; display:flex; gap:10px; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+.rt button { font-family:inherit; margin:0; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+
+/* Trumman och remsan: remsan överst och trumman under. På en låg skärm (liggande mobil) ligger de bredvid varandra. */
+.rt-trum { flex-direction:column; align-items:stretch; }
+.rt-platta { flex:1; min-height:60px; align-self:center; width:min(100%, 480px); display:grid; place-items:center; padding:0; border:0; border-radius:26px; background:linear-gradient(#4a5190, #2f3565); box-shadow:0 6px 0 #171b30; container-type:size; touch-action:none; transition:filter .2s; }
+.rt-skinn { width:min(70cqw, 70cqh); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 38% 32%, #fffdf4, #f3e7c6 58%, #dcc999); border:4px solid #1d1b2e; box-shadow:0 0 0 7px #d9602f, 0 0 0 10px #1d1b2e; pointer-events:none; }
+.rt-platta.slar .rt-skinn { animation:rt-slar .22s ease-out; } @keyframes rt-slar { 0%, 45% { transform:scale(1.09); background:#ffe35c; box-shadow:0 0 0 7px #d9602f, 0 0 0 10px #1d1b2e, 0 0 0 18px #ffd84a; } }
+.rt-platta.ner .rt-skinn { animation:rt-ner .14s ease-out; } @keyframes rt-ner { 0%, 40% { transform:scale(.92); background:#cfe3ff; } }
+.rt-platta.tapme { animation:rt-peka .9s ease-in-out infinite; } @keyframes rt-peka { 50% { box-shadow:0 6px 0 #171b30, 0 0 0 7px #b9ffd6; } }
+.rt.vanta .rt-platta, .rt-eko:not(.tur) .rt-platta { filter:saturate(.45) brightness(.72); }
+.rt.vanta .rt-platta { pointer-events:none; }
+@media (max-height: 520px) { .rt-trum { flex-direction:row; } .rt-trum .rt-remsa { flex:1; height:auto; } .rt-trum .rt-platta { flex:none; width:clamp(120px, 21vw, 190px); align-self:stretch; border-radius:20px; } }
+
+/* Remsan: tiden från vänster till höger. Överst målet, under det barnets egna slag. */
+.rt-remsa { position:relative; flex:none; height:clamp(84px, 37%, 128px); display:flex; flex-direction:column; background:#fffdf4; border:3px solid #1d1b2e; border-radius:16px; overflow:hidden; --d:clamp(18px, 3.6vmin, 28px); }
+.rt-rad { position:relative; min-height:0; } .rt-mal { flex:1.5; } .rt-du { flex:1; background:#ece4cf; border-top:2px dashed #1d1b2e33; }
+.rt-prick { position:absolute; top:50%; width:var(--d); aspect-ratio:1; border-radius:50%; background:#1d1b2e; transform:translate(-50%, -50%); box-sizing:border-box; }
+.rt-prick.dold { visibility:hidden; }
+.rt-prick.in { width:calc(var(--d) * .55); background:none; border:3px solid #1d1b2e55; }
+.rt-prick.spoke { background:none; border:3px dashed #1d1b2e88; }
+.rt-prick.traff { background:#27b866; box-shadow:0 0 0 3px #b9ffd6; }
+.rt-prick.miss { background:#fff; border:4px solid #e03a3a; }
+.rt-prick.saknas { background:none; border:3px dashed #e03a3a; }
+.rt-prick.nu, .rt-prick.tand { animation:rt-tand .26s ease-out; } @keyframes rt-tand { 0%, 50% { transform:translate(-50%, -50%) scale(1.5); box-shadow:0 0 0 6px #ffd84a; } }
+.rt-prick.rt-min { width:calc(var(--d) * .78); background:#2b6fe0; animation:rt-ner2 .16s ease-out; } @keyframes rt-ner2 { 0% { transform:translate(-50%, -50%) scale(1.6); } }
+.rt-prick.rt-min.bra { background:#27b866; } .rt-prick.rt-min.snett { background:#e03a3a; }
+.rt-prick.rt-streck { width:7px; height:64%; aspect-ratio:auto; border-radius:4px; }
+/* Pulsen: kulan rullar längs remsan och in i tunneln, där pulsen är tyst. Tunneln öppnas när rundan är slut. */
+.rt-kula { position:absolute; top:50%; z-index:1; width:calc(var(--d) * 1.6); aspect-ratio:1; border-radius:50%; border:4px solid #f0a020; transform:translate(-50%, -50%); box-sizing:border-box; pointer-events:none; }
+.rt-kula.dold { display:none; }
+.rt-tunnel { position:absolute; top:4px; bottom:0; z-index:2; background:#2a2740; border-radius:22px 22px 0 0; transition:opacity .4s; }
+.rt-tunnel::before { content:""; position:absolute; inset:5px 5px 0; border:2px dashed #fff4; border-bottom:0; border-radius:17px 17px 0 0; }
+.rt-tunnel.oppen { opacity:.13; }
+/* Eko i takt: frågan i vänstra halvan, svaret i den högra */
+.rt-tva .rt-mal { background:linear-gradient(90deg, #fff1c4 0 50%, #dff0ff 50% 100%); } .rt-tva .rt-du { background:linear-gradient(90deg, #e2dac3 0 50%, #c7dcf2 50% 100%); }
+.rt-tva::before, .rt-tva::after { position:absolute; top:1px; z-index:1; font-size:clamp(14px, 2.6vmin, 20px); opacity:.55; pointer-events:none; } .rt-tva::before { content:"👂"; right:calc(50% + 6px); } .rt-tva::after { content:"✋"; right:6px; }
+.rt-eko.tur .rt-du { background:linear-gradient(90deg, #e2dac3 0 50%, #ffffff 50% 100%); }
+.rt-remsa.rakna { animation:rt-rakna .28s ease-out; } @keyframes rt-rakna { 0%, 40% { border-color:#f0a020; box-shadow:0 0 0 5px #ffd84a; } }
+
+/* Klossarna: en ruta per pulsslag. Lång kloss = ett slag, två korta = två snabba slag, tom ruta = paus. Pricken är själva slaget. */
+.rt-klossar { display:flex; width:100%; height:100%; }
+.rt-ruta { flex:1; min-width:0; display:flex; gap:4px; align-items:stretch; padding:0 3px; border:0; background:none; }
+.rt-ruta[data-r="0"]::after { content:""; flex:1; border:3px dashed #1d1b2e55; border-radius:10px; background:#1d1b2e0d; }
+.rt-kloss { flex:1; min-width:0; position:relative; border:3px solid #1d1b2e; border-radius:10px; background:#3f7fe8; box-sizing:border-box; }
+.rt-kloss.kort { background:#7cc4ff; }
+.rt-kloss::before { content:""; position:absolute; top:50%; left:25%; width:clamp(9px, 1.9vmin, 15px); aspect-ratio:1; border-radius:50%; background:#fff; border:2px solid #1d1b2e; transform:translate(-50%, -50%); box-sizing:border-box; }
+.rt-kloss.kort::before { left:50%; }
+.rt-kloss.tand { animation:rt-lys .28s ease-out; } @keyframes rt-lys { 0%, 55% { transform:scale(1.07); filter:brightness(1.25); box-shadow:0 0 0 5px #ffd84a; } }
+.rt-kloss.forst { animation:rt-forst .9s ease-in-out infinite; } @keyframes rt-forst { 50% { box-shadow:0 0 0 5px #b9ffd6; } }
+.rt-kloss.saknas { box-shadow:0 0 0 4px #e03a3a; }
+.rt-mal .rt-klossar { position:absolute; inset:7px 0; width:auto; height:auto; }
+
+/* Kort att välja bland: trummor (tempo), staplar (längd) och klossar (rytmbild) */
+.rt-val { align-items:stretch; justify-content:center; }
+.rt-kort { flex:1; min-width:0; max-width:300px; min-height:64px; display:grid; place-items:center; padding:8px; position:relative; border:3px solid #fff3; border-radius:16px; background:linear-gradient(#f7f1e3, #e3d8bf); box-shadow:0 5px 0 #8f8266; transition:opacity .2s, filter .2s; }
+.rt-val.n1 .rt-kort, .rt-val.n2 .rt-kort { max-width:340px; }
+.rt-kort:active { transform:translateY(3px); }
+.rt.vanta .rt-kort { opacity:.5; filter:saturate(.6); pointer-events:none; } .rt.vanta .rt-kort.spelar, .rt-val.n1.vanta .rt-kort { opacity:1; filter:none; }
+.rt-kort.spelar { box-shadow:0 0 0 5px #ffd84a, 0 5px 0 #8f8266; }
+.rt-kort.tapme { animation:rt-kortpeka .9s ease-in-out infinite; } @keyframes rt-kortpeka { 50% { transform:scale(1.05); box-shadow:0 0 0 7px #b9ffd6, 0 6px 0 #12924a; } }
+.rt-kort.ratt { border-color:#12924a; background:linear-gradient(#b8f5d0, #6fdc9c); box-shadow:0 0 0 4px #b9ffd6, 0 6px 0 #12924a; }
+.rt-kort.fel { border-color:#9c1f1f; background:linear-gradient(#ffc4c4, #f08080); box-shadow:0 0 0 4px #ffc9c9, 0 6px 0 #9c1f1f; animation:rt-skaka .45s; } @keyframes rt-skaka { 25% { transform:translateX(-7px); } 75% { transform:translateX(7px); } }
+.rt-val:has(.ratt, .fel) .rt-kort:not(.ratt):not(.fel) { opacity:.35; }
+.rt-trumbild { width:min(78%, 190px); height:auto; max-height:92%; overflow:visible; }
+.rt-kort.slar .rt-trumbild { animation:rt-studs .2s ease-out; } @keyframes rt-studs { 0%, 40% { transform:translateY(5px) scale(1.06, .95); } }
+.rt-pinnar { transform-box:fill-box; transform-origin:50% 0; } .rt-kort.slar .rt-pinnar { animation:rt-pinne .2s ease-out; } @keyframes rt-pinne { 0%, 40% { transform:translateY(7px); } }
+.rt-toner { position:relative; width:86%; height:clamp(30px, 30%, 58px); display:flex; align-items:stretch; }
+.rt-toner::before { content:""; position:absolute; left:0; right:0; top:50%; height:5px; border-radius:3px; background:#1d1b2e22; transform:translateY(-50%); }
+.rt-stapel { position:relative; border:3px solid #1d1b2e; border-radius:12px; background:#3f7fe8; box-sizing:border-box; } .rt-stapel.kort { width:15%; background:#7cc4ff; } .rt-stapel.mellan { width:50%; background:#5ea3f2; } .rt-stapel.lang { width:100%; }
+.rt-stapel.vaxer { animation:rt-vaxer var(--tid, 1s) linear; } @keyframes rt-vaxer { 0% { clip-path:inset(0 100% 0 0); } 100% { clip-path:inset(0 0 0 0); } }
+.rt-bild .rt-kort { place-items:center start; padding:8px 10px; } .rt-bild .rt-klossar { width:calc(var(--n) / 4 * 100%); height:clamp(30px, 24%, 52px); }
+.rt-val.n1.rt-bild .rt-kort { max-width:420px; }
+
+/* Bygg rytmen: fyra rutor att trycka på, och knapparna lyssna på min egen (▶) och klar (✓) */
+.rt-bygg { align-items:stretch; justify-content:center; }
+.rt-stor { flex:1; max-width:760px; gap:8px; height:auto; }
+.rt-stor .rt-ruta { min-height:64px; padding:0 8px; align-items:center; border:3px solid #fff3; border-radius:16px; background:linear-gradient(#f7f1e3, #e3d8bf); box-shadow:0 5px 0 #8f8266; transition:opacity .2s, filter .2s; }
+.rt-stor .rt-kloss, .rt-stor .rt-ruta[data-r="0"]::after { height:clamp(44px, 36%, 92px); box-sizing:border-box; }
+.rt-stor .rt-ruta:active { transform:translateY(3px); }
+.rt-stor .rt-ruta.nu { animation:rt-rutanu .3s ease-out; } @keyframes rt-rutanu { 0%, 60% { box-shadow:0 0 0 5px #ffd84a, 0 5px 0 #8f8266; opacity:1; filter:none; } }
+.rt-stor .rt-ruta.bytt .rt-kloss, .rt-stor .rt-ruta.bytt::after { animation:rt-bytt .18s ease-out; } @keyframes rt-bytt { 0% { transform:scale(.8); } }
+.rt-stor .rt-ruta.tapme { animation:rt-kortpeka .9s ease-in-out infinite; }
+.rt-stor .rt-ruta.ratt { border-color:#12924a; background:linear-gradient(#b8f5d0, #6fdc9c); box-shadow:0 0 0 4px #b9ffd6, 0 6px 0 #12924a; }
+.rt-stor .rt-ruta.rattad { border-color:#9c1f1f; background:linear-gradient(#ffe1c4, #f5b78a); box-shadow:0 0 0 4px #ffc9c9, 0 6px 0 #9c1f1f; }
+.rt-gor { flex:none; width:clamp(72px, 11%, 104px); display:flex; flex-direction:column; gap:10px; }
+.rt-knapp { flex:1; min-height:60px; padding:0; border:0; border-radius:16px; color:#fff; font-size:clamp(26px, 5.4vmin, 44px); line-height:1; transition:opacity .2s, filter .2s; }
+.rt-hor { background:linear-gradient(#5b8ff5, #2b5fd0); box-shadow:0 4px 0 #173a8a; } .rt-klar { background:linear-gradient(#4fd68a, #1fa25a); box-shadow:0 4px 0 #0f6a37; }
+.rt-knapp:active { transform:translateY(3px); }
+.rt-hor.later { animation:rt-later .5s ease-in-out infinite; } @keyframes rt-later { 50% { box-shadow:0 4px 0 #173a8a, 0 0 0 6px #ffd84a; transform:scale(1.05); } }
+.rt-klar.tapme { animation:rt-kortpeka .9s ease-in-out infinite; }
+.rt-bygg.vanta .rt-ruta, .rt-bygg.vanta .rt-knapp { opacity:.55; filter:saturate(.6); pointer-events:none; }
+.rt-bygg.klart .rt-ruta { opacity:1; filter:none; }
+/* När svaret är givet sätter frågerutan ett märke uppe till höger. Remsan drar sig undan, så att sista slaget syns. */
+@media (min-height: 521px) { .quiz.ok .rt-remsa, .quiz.bad .rt-remsa { margin-right:84px; } }

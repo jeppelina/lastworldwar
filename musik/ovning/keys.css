@@ -1,0 +1,46 @@
+/* Klaviaturens tråd (keys.js). Ytan: en skylt med det man letar efter, klaviaturen (klav.css) och ibland kulor att välja bland. */
+.cards.yta > .ky { flex:1; min-width:0; min-height:0; display:flex; align-items:stretch; justify-content:center; gap:10px; }
+.ky-klav { flex:1; min-width:0; min-height:0; }
+/* Skylten: bilden av det man letar efter, så att uppgiften går att förstå utan att läsa */
+.ky-skylt { flex:none; align-self:center; width:clamp(60px, 13vmin, 104px); min-height:clamp(60px, 13vmin, 104px); padding:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:#fffdf4; border:3px solid #1d1b2e; border-radius:16px; box-shadow:0 4px 0 #8f8266; }
+.ky-skylt svg { display:block; width:100%; height:auto; }
+.ky-skylt .tonkula { width:92%; height:auto; }
+.ky-skylt .ky-bild { width:78%; }
+.ky-skylt .ky-grp { border-radius:6px; }
+.ky-skylt .ky-grp.klar { outline:4px solid #3fb873; outline-offset:1px; }
+.ky-skylt.spelar svg { animation:kystuds .4s ease-in-out infinite; } @keyframes kystuds { 50% { transform:translateY(-10%) scale(1.1); } }
+.ky-prickar { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+.ky-prickar i { width:clamp(14px, 3.2vmin, 24px); aspect-ratio:1; border-radius:50%; border:3px solid #1d1b2e; background:#fff; transition:background .15s; } .ky-prickar i.pa { background:#3fb873; }
+/* Lyssna först: tangenterna är nedtonade och går inte att trycka på förrän tonerna har hörts. Den som lyser syns ändå. */
+.ky .klav .tang { transition:filter .2s, opacity .2s; }
+.ky.wait:not(.ky-vilken) .klav .tang:not(.lyser) { filter:brightness(.72) saturate(.7); }
+/* En tangent som inte är med i uppgiften: de vita blir mörka, de svarta ser ut som vanligt, så att det fortfarande är ett piano */
+.ky .klav .tang.vila { pointer-events:none; }
+.ky .klav .vit.vila, .ky.wait:not(.ky-vilken) .klav .vit.vila { filter:brightness(.42) saturate(.5); }
+/* De svarta som visar var en ton bor (två eller tre) */
+.ky .klav .svart.landm { background:linear-gradient(#9fe3ff, #2b8fe0); box-shadow:inset 0 -6px 0 #1b62a8, 0 0 0 3px #bfeaff; }
+/* Svarta som blinkar ska synas mot det svarta */
+.ky .klav .svart.tapme { background:linear-gradient(#7a7fa6, #3a3d5c); }
+/* Träffytan över en grupp svarta (sorten svarta): hela gruppens bit av klaviaturen svarar */
+.ky-grupp { position:absolute; top:0; height:62%; z-index:4; cursor:pointer; }
+/* vilken: klaviaturen överst som bild, kulorna att välja bland under. På en låg skärm ligger de bredvid varandra. */
+.cards.yta > .ky.ky-vilken { flex-direction:column; }
+.ky-val { flex:none; display:flex; justify-content:center; align-items:center; gap:clamp(8px, 1.8vmin, 18px); }
+.ky-kula { flex:none; width:clamp(58px, 11.5vmin, 92px); aspect-ratio:1; padding:0; border-radius:50%; background:none; transition:opacity .2s, filter .2s, transform .1s; }
+.ky-kula .tonkula { display:block; width:100%; height:100%; pointer-events:none; }
+.ky-kula:active { transform:translateY(3px); }
+.ky.wait .ky-kula { opacity:.5; pointer-events:none; filter:saturate(.6); }
+.ky-kula.still { opacity:.35; }
+.ky-kula.ratt { box-shadow:0 0 0 6px #49d17d; opacity:1; } .ky-kula.fel { animation:shake .35s; opacity:.45; box-shadow:0 0 0 6px #e2473d; }
+.ky-val:has(.ratt, .fel) .ky-kula:not(.ratt):not(.fel) { opacity:.3; }
+.ky-kula.tapme { animation:kypuls .8s ease-in-out infinite; } @keyframes kypuls { 50% { transform:scale(1.1); box-shadow:0 0 0 7px #ffd84a; } }
+@media (max-height:500px) {
+  .cards.yta > .ky.ky-vilken { flex-direction:row; }
+  .ky-val { flex-wrap:wrap; align-content:center; gap:8px; max-width:calc(4 * 58px + 3 * 8px); } .ky-kula { width:58px; }
+}
+/* Kulan på en vit tangent sitter nere på den fria delen, så att de svarta inte skymmer den när tangenten lyser eller
+   blinkar (då hamnar den annars bakom dem). Den tar prickens och bokstavens plats. */
+.ky .klav .vit .plats { top:auto; bottom:10px; transform:translateX(-50%); width:min(80%, 64px); }
+.ky .klav .vit:has(.plats svg) .prick, .ky .klav .vit:has(.plats svg) .bokstav { visibility:hidden; }
+/* En vit tangent som blinkar (tryck här) får en gul ton, så att den syns också mellan pulserna */
+.ky .klav .vit.tapme:not(.ratt):not(.fel) { background:linear-gradient(#fffbe2, #ffeb94); }

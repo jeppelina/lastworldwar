@@ -1,0 +1,21 @@
+/* Klaviaturen (klav.js). Fyller ytan den läggs i: höjden kommer från omgivningen, bredden från antalet vita tangenter. */
+.klav { position:relative; display:flex; height:100%; width:min(100%, calc(var(--n) * 96px)); margin:0 auto; touch-action:none; user-select:none; -webkit-user-select:none; }
+.klav.av { pointer-events:none; }
+.klav .tang { position:relative; padding:0; margin:0; min-height:0; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.klav .vit { flex:1; background:linear-gradient(#fbfbfe, #dfe1ee); border:2px solid #1d1b2e; border-left-width:1px; border-right-width:1px; border-radius:0 0 10px 10px; box-shadow:inset 0 -8px 0 #c3c6d8; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; padding-bottom:12px; color:#1d1b2e; }
+.klav .vit:first-child { border-left-width:2px; } .klav .vit:last-of-type { border-right-width:2px; }
+.klav .svart { position:absolute; top:0; width:calc(100% / var(--n) * 0.58); height:58%; transform:translateX(-50%); background:linear-gradient(#3a3d52, #101018); border-radius:0 0 8px 8px; box-shadow:inset 0 -6px 0 #000; z-index:2; }
+.klav .tang.ner { transform:translateY(3px); } .klav .svart.ner { transform:translateX(-50%) translateY(3px); }
+.klav .bokstav { display:none; text-transform:none; font-weight:900; font-size:clamp(15px, 2.6vmin, 24px); line-height:1; }
+.klav .namn .bokstav { display:block; }
+.klav .prick { display:none; width:clamp(16px, 3.4vmin, 30px); aspect-ratio:1; border-radius:50%; background:var(--c); border:3px solid #1d1b2e; }
+.klav .farg .prick { display:block; }
+.klav .plats { position:absolute; left:50%; top:76%; width:min(78%, 62px); transform:translate(-50%, -50%); pointer-events:none; z-index:3; }
+.klav .svart .plats { top:62%; width:min(96%, 44px); }
+.klav .plats svg { display:block; width:100%; height:auto; animation:kulaner .25s cubic-bezier(.2, 1.6, .4, 1); } @keyframes kulaner { from { transform:translateY(-40px) scale(.6); opacity:0; } }
+.klav .vit.lyser { background:linear-gradient(#fff9c2, #ffe35c); box-shadow:inset 0 -8px 0 #e0b92a, 0 0 0 3px #ffd84a; z-index:1; }
+.klav .svart.lyser { background:linear-gradient(#ffe35c, #d9a81a); box-shadow:0 0 0 3px #ffd84a; }
+.klav .vit.ratt { background:linear-gradient(#d9ffe6, #7fe0a4); box-shadow:inset 0 -8px 0 #3fb873; } .klav .svart.ratt { background:linear-gradient(#5fe39a, #1f9a55); }
+.klav .vit.fel { background:linear-gradient(#ffd3d3, #ff8a8a); box-shadow:inset 0 -8px 0 #d85050; animation:shake .35s; } .klav .svart.fel { background:linear-gradient(#ff7b7b, #b02a2a); animation:none; }
+.klav .tang.tapme { animation:klavpuls .8s ease-in-out infinite; z-index:1; } @keyframes klavpuls { 50% { box-shadow:inset 0 -8px 0 #e0b92a, 0 0 0 5px #ffd84a; filter:brightness(1.08); } }
+.klav .tang.dold { visibility:hidden; }

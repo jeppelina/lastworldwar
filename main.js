@@ -200,6 +200,14 @@ setInterval(() => {
 }, 90);
 
 // ---------- Vem spelar ----------
+// Barnet kan också komma från den gemensamma startsidan (start/), där både spelare och spel väljs. Då står spelaren i adressen
+// (?p=1 till 3) och Play går rakt till kartan. Adressen städas direkt, så att en omladdning senare aldrig väljer fel barn.
+const FROM_HUB = (() => { const n = +new URLSearchParams(location.search).get('p'); return n >= 1 && n <= 3 ? n - 1 : -1; })();
+function enterAs(p) {
+  unlock(); P = p; try { if (!p.demo) localStorage.setItem('lv-spelare', S.profiles.indexOf(p)); } catch (e) {}
+  adopt(P); sync.sync(); enterMap(true); greetSparks(); storyEnter();
+}
+$('hub').onclick = () => { sync.push(); location.href = 'start/'; };
 function renderWho() {
   const list = $('who-list'); list.innerHTML = ''; stages.length = 0; initStages();
   S.profiles.forEach((p) => {
@@ -209,7 +217,7 @@ function renderWho() {
     if (p.demo) { b.classList.add('demo'); const lk = document.createElement('i'); lk.className = 'lock'; lk.textContent = '🔒'; b.appendChild(lk); }
     b.onclick = () => {
       if (p.demo && sessionStorage.getItem('lv-demo') !== '1') { const pw = prompt('Demo: password'); if (pw == null) return; if (demoHash(pw) !== DEMO_HASH) return toast('Wrong password.'); try { sessionStorage.setItem('lv-demo', '1'); } catch (e) {} }
-      unlock(); P = p; adopt(P); sync.sync(); enterMap(true); greetSparks(); storyEnter(); };
+      enterAs(p); };
     list.appendChild(b);
   });
 }
@@ -1400,7 +1408,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
   const root = $('title-root'), looks = S.profiles.map((p) => p.look);
   const off = showTitle(root, { looks, onPlay: () => {
     unlock(); off(); goFullscreen();
-    const go = () => { S.seenIntro = true; save(); renderWho(); show('who'); };
+    const go = () => { S.seenIntro = true; save(); if (FROM_HUB >= 0) { history.replaceState(null, '', location.pathname); return enterAs(S.profiles[FROM_HUB]); } renderWho(); show('who'); };
     if (S.seenIntro) go(); else playIntro(root, { play, look: looks[0], onDone: go });
   } });
   window.__game = { listenStory: (k, i) => maybeStory({ win: true, force: true }, k, i, MAP.worlds[k].nodes[i], MAP.worlds[k], () => console.log('story done')), S: () => S, P: () => P, art, battle: () => battle, map: () => MAP, gate: (k) => bossGate(k), goal: (k) => goalOf(k), openGoal, practice: (k) => practiceTarget(k), openBook, mapInfo: pushMapInfo, startBattle: (k, i) => startBattle(k, i, MAP.worlds[k].nodes[i], MAP.worlds[k]), openShop, shopOpen: (k) => shopOpen(k), openGear, levelUp, mini: () => mini, openMini: (k, slot) => { const w = MAP.worlds[k], nd = typeof slot === 'number' ? w.nodes[slot] : w.side.find((x) => x.slot === slot); openMini(k, slot, nd); }, miniWords, pick: (n) => { P = S.profiles[n]; enterMap(true); }, tempo: (x) => (TEMPO = x), bossData: () => BOSSDATA,

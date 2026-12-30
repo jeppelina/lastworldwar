@@ -1,0 +1,29 @@
+/* Bandet spelar slingan (band.js). Överst raderna av kulor med bandets instrument framför, under dem ytan att trycka på. */
+.cards.yta.yta-slinga { container-type:size; }
+.bd-scen { flex:1; min-width:0; height:100cqh; display:flex; flex-direction:column; gap:6px; }
+.bd-topp { flex:none; display:flex; flex-direction:column; gap:4px; }
+.bd-rad { display:flex; align-items:center; gap:8px; min-width:0; }
+.bd-rad .kulrad { flex:1; --kula:clamp(24px, 12.5cqh, 46px); }
+.bd-rad.bd-bandet .kulrad { --kula:clamp(18px, 7.5cqh, 28px); opacity:.92; }
+.bd-band { flex:none; display:flex; gap:4px; align-items:center; }
+/* Ett instrument i bandet. De som redan kan slingan är små, det nya har en gul ram som pulserar. */
+.bd-ikon { display:block; box-sizing:border-box; height:clamp(34px, 15cqh, 58px); aspect-ratio:10 / 7; padding:2px 3px; border-radius:9px; background:#f3efe2; box-shadow:inset 0 -3px 0 #d6cfb9; }
+.bd-ikon .ic { display:block; width:100%; height:100%; object-fit:contain; }
+.bd-ikon.med { height:clamp(26px, 11cqh, 42px); }
+.bd-bandet .bd-ikon.med { height:clamp(22px, 9cqh, 36px); }
+.bd-ikon.ny { box-shadow:inset 0 -3px 0 #d6cfb9, 0 0 0 3px #ffd84a; animation:bdny 1s ease-in-out infinite; }
+@keyframes bdny { 50% { box-shadow:inset 0 -3px 0 #d6cfb9, 0 0 0 3px #ffd84a, 0 0 12px 4px #ffd84a99; } }
+.bd-klar .bd-ikon.ny { animation:none; }
+.bd-spelar .bd-ikon { animation:bdgung .44s ease-in-out infinite; }
+@keyframes bdgung { 50% { transform:translateY(-3px) rotate(-3deg); } }
+/* Ytan */
+.bd-yta { flex:1; min-height:0; min-width:0; display:flex; justify-content:center; transition:opacity .2s, filter .2s; }
+.bd-yta > * { height:100%; }
+.bd-yta.bd-hals { align-items:stretch; }
+/* Lyssna först: ytan är nedtonad och går inte att trycka på förrän slingan har hörts */
+.bd-las .bd-yta { opacity:.55; pointer-events:none; filter:saturate(.6); }
+@media (prefers-reduced-motion: reduce) { .bd-ikon { animation:none !important; } }
+/* Fritt val: tangenterna som inte är med tonas ner i stället för att försvinna */
+.bd-yta .klav .tang.dold { visibility:visible; opacity:.25; pointer-events:none; }
+/* Låg skärm (liggande telefon): rader och yta behöver mer höjd än en vanlig fråga */
+@media (max-height: 500px) { .quiz:has(.bd-scen) { height:min(58dvh, 240px); } }

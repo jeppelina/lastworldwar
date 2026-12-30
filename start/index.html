@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Lärovärlden</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lärovärlden">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141622">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./start.css">
+</head>
+<body>
+<!-- Den gemensamma startsidan: vem som spelar, och vilket spel. start.js -->
+<section id="hem" class="screen on">
+  <h1>Vem spelar?</h1>
+  <button id="cloud" class="grey" aria-label="För föräldrar: logga in och synka">☁</button>
+  <div id="barn"></div>
+  <div id="spel">
+    <button class="dorr engelska"><span class="bild"><canvas></canvas><canvas></canvas></span><span class="skylt"><b>The Last World War</b><small><i>Engelska</i><em></em></small></span></button>
+    <button class="dorr musik"><span class="bild"><canvas></canvas><canvas></canvas></span><span class="skylt"><b>Musikriket</b><small><i>Musik</i><em></em></small></span><span class="hanglas" hidden aria-hidden="true"></span></button>
+  </div>
+</section>
+
+<section id="parent" class="screen">
+  <header><button id="parent-back">◀ Tillbaka</button><h2>För föräldrar: spara och synka</h2></header>
+  <div id="parent-box"></div>
+</section>
+
+<div id="las" hidden><form>
+  <span class="hanglas"></span><h2>Musikriket är låst</h2>
+  <input id="las-in" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lösenord" aria-label="Lösenord">
+  <p class="msg"></p><div class="acts"><button class="btn alt" type="button">Tillbaka</button><button class="btn">Öppna</button></div>
+</form></div>
+<script type="module" src="start.js"></script>
+</body>
+</html>

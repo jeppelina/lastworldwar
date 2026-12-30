@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#141622">
+<title>Musikriket</title>
+<!-- Samma uppbyggnad och namn som game/index.html, så att det engelska spelets style.css gäller rakt av. Eget: stad.css. -->
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../ovning/ear.css">
+<link rel="stylesheet" href="stad.css">
+</head>
+<body>
+<section id="who" class="screen on"><h1></h1><div id="who-list"></div></section>
+
+<section id="map" class="screen">
+  <iframe id="map-frame" title="Karta"></iframe>
+  <div id="map-bar">
+    <button id="b-gear"><canvas id="b-gear-c"></canvas><span></span></button>
+    <button id="b-who"><canvas id="b-who-c" class="wide"></canvas><span></span></button>
+    <div id="me"><b id="me-name"></b><span><span id="me-lw"></span> <b id="me-level"></b></span><div class="bar"><i id="me-xp"></i></div></div>
+  </div>
+</section>
+
+<section id="battle" class="screen"><div id="battle-root"></div></section>
+
+<section id="gear" class="screen">
+  <header><button class="back"></button><h2></h2><div class="wallet"><span class="coin"></span><b class="gold"></b></div></header>
+  <div class="cols">
+    <div class="stage gearstage">
+      <div class="doll">
+        <div class="slotcol" id="gs-left"></div>
+        <div class="portrait"><canvas id="gear-bg"></canvas><canvas id="gear-hero"></canvas></div>
+        <div class="slotcol" id="gs-right"></div>
+      </div>
+      <div class="plate"><b id="g-name"></b><span id="g-level"></span><div class="bar"><i id="g-xp"></i></div></div>
+      <div id="gear-stats"></div>
+    </div>
+    <div class="bag"><div id="bag-tabs"></div><h3 id="bag-title"></h3><div id="gear-grid"></div><div id="gear-sheet" hidden></div></div>
+  </div>
+</section>
+
+<section id="shop" class="screen">
+  <header id="shop-head"><button class="back"></button><h2><span id="shop-title"></span> <small id="shop-world"></small></h2><div class="wallet"><span class="coin"></span><b class="gold"></b></div></header>
+  <div class="cols">
+    <div class="stage"><div id="shop-view"><canvas id="shop-bg"></canvas><canvas id="shop-hero"></canvas></div><div id="shop-try"></div></div>
+    <div class="bag"><div id="shop-list"></div><p id="shop-note"></p></div>
+  </div>
+</section>
+
+<div id="result" hidden><div class="box"><h2></h2><div class="stars"></div><p class="lines"></p><div class="acts"></div></div></div>
+<div id="toast"></div>
+<div id="turn"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
