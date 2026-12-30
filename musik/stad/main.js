@@ -135,6 +135,18 @@ function renderBar() {
 }
 
 // ---------- Strid ----------
+// Provspelaren (Demo, ?demo) möter varje bana så som ett barn gör första gången: banans nya steg är nya, med sina möt-kort, och det
+// gamla sitter. Annars hoppas allt över som provspelaren redan har klarat, och de lätta första stegen syns aldrig. Läget börjar om i varje
+// bana. Det som inte är läge (eget komp, mätningar) sparas som vanligt.
+const LAGE = ['step', 'streak', 'fel', 'seen', 'klar', 'sist', 'svar', 'nr'];
+function demoLage(p, level) {
+  const E = { ...p.ear, step: {}, streak: {}, fel: {}, seen: {}, klar: {}, sist: {}, svar: {}, nr: 5 };
+  for (const t in level.types) {
+    const nya = (level.nya || []).filter((n) => n[0] === t).map((n) => n[1]), forst = nya.length ? Math.min(...nya) : null; if (forst !== null && level.fresh.includes(t)) continue;
+    const kan = forst === null ? level.types[t] : forst - 1; E.step[t] = kan; E.seen[t] = 1; E.sist[t] = 5; E.klar[t + '@' + kan] = 2;
+  }
+  return E;
+}
 const DEFS = Object.fromEntries(Object.entries(VARJE_FOE).map(([k, f]) => [k, { ...f, name: T(f.name), draw: (g, t, pose) => (battle ? battle.drawFoe(f, g, t, pose) : f.draw(g, t, pose)) }]));
 async function startBattle(i, node, prov, k = 0) {                                  // prov = en bana ur övningarnas trådar i stället för banans egen (bara STAD.trad)
   A.unlock();
@@ -144,7 +156,8 @@ async function startBattle(i, node, prov, k = 0) {                              
   }
   const V = VARLDAR[k], L = V.banor[i], level = { ...(prov || nivaAv(L.bana, (await ovningar()).level)), kind: L.kind, land: V.land, final: !prov && L.bana.final }, lv = B.levelOf(P), worn = B.wornOf(P); prewarm(Object.keys(level.types), 250);
   if (battle) battle.destroy(); show('battle');
-  quiz = new EarQuiz({ level, state: P.ear, save }); const mine = quiz;
+  const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear;
+  quiz = new EarQuiz({ level, state: lage, save: prova ? () => { for (const x in lage) if (!LAGE.includes(x)) P.ear[x] = lage[x]; save(); } : save }); const mine = quiz;
   battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), thump, worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
     words: [], quiz, mini: false, play: () => Promise.resolve(), sfx, voiceIdle: () => mine.idle(), onEnd: (r) => endBattle(r, i, node, k) });
   battle.$('.flee').textContent = T('giveup'); const tint = document.createElement('div'); tint.className = V.land + '-tint'; battle.$('.scene').insertBefore(tint, battle.$('.floaters'));

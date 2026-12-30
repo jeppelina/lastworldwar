@@ -44,7 +44,7 @@ export function level(spec) {
     const t = TRADAR.find((x) => x.id === id); if (!t) continue;
     t.steg.forEach((r, i) => {
       if (i < from || i > to) return;
-      types[r.sort] = Math.max(types[r.sort] ?? 0, r.step);
+      types[r.sort] = Math.max(types[r.sort] ?? -Infinity, r.step);          // steget kan vara under noll, se lagst i ear.js
       if (t.steg.findIndex((x) => x.sort === r.sort) === i && !fresh.includes(r.sort)) fresh.push(r.sort);
       if (!r.mot && !nya.some((n) => n[0] === r.sort && n[1] === r.step)) nya.push([r.sort, r.step]);
     });

@@ -71,6 +71,12 @@ export function bedomTakt(mal, slag, { tol = 0.18, kvot = 0.75, extra = 1, sakna
 // ---------- Stegen ----------
 // Pulsen. bpm = spann att slumpa i, blink = trumman blinkar på slagen, hord/tyst/ater = antal slag som hörs, är tysta
 // (tunneln) och hörs igen. tol = marginal i sekunder. Före dem kommer alltid fyra slag att lyssna in sig på.
+// De två lättaste stegen ligger under noll (se lagst i ear.js): långsammare, färre slag och större marginal. drift = hur mycket
+// barnets eget tempo får skilja, och det är mer här, för med fyra slag väger ett enda sent slag tungt.
+export const PULS_LATT = {
+  '-2': { bpm: [72, 72], blink: true, hord: 4, tol: 0.26, drift: 0.2 },
+  '-1': { bpm: [84, 84], blink: true, hord: 6, tol: 0.22, drift: 0.16 },
+};
 export const PULS = [
   { bpm: [100, 100], blink: true, hord: 8, tol: 0.18 },
   { bpm: [100, 100], hord: 8, tol: 0.18 },
@@ -210,8 +216,8 @@ addText({
 // (trumman trycks ner och låter), också före och efter rundan. En vakt avslutar rundan om dess timrar har försvunnit.
 const OS = (() => { try { const m = /OS (\d+)[_.](\d+)/.exec(navigator.userAgent); return m ? m[1] + '.' + m[2] : /Mac OS X/.test(navigator.userAgent) ? 'mac' : 'annat'; } catch { return ''; } })();
 addSort('puls', {
-  label: 'Trumma i takt', max: PULS.length - 1, weight: 2, meets: [], meetAt: (s) => (s === 2 ? 'rt_pulstyst' : null),
-  make(s) { const p = steg(PULS, s), bpm = rnd(...p.bpm); return { bpm, puls: 60 / bpm, blink: !!p.blink, tol: p.tol, kvot: 0.75, slagen: pulsPlan(p) }; },
+  label: 'Trumma i takt', min: -2, max: PULS.length - 1, weight: 2, meets: [], meetAt: (s) => (s === 2 ? 'rt_pulstyst' : null),
+  make(s) { const p = PULS_LATT[Math.max(-2, s)] || steg(PULS, s), bpm = rnd(...p.bpm); return { bpm, puls: 60 / bpm, blink: !!p.blink, tol: p.tol, kvot: 0.75, drift: p.drift || 0.12, slagen: pulsPlan(p) }; },
   meet(task) { task.bpm = 100; task.puls = 0.6; task.blink = true; task.slagen = pulsPlan({ hord: 4, tyst: 4, ater: 2 }); },
   render(task, ui) {
     const L = (fn, s) => ui.quiz.later(fn, s), plan = task.slagen, n = plan.length, ib = task.puls;
@@ -247,7 +253,7 @@ addSort('puls', {
     const matt = (r) => { try { const st = ui.quiz.state; if (!st) return; (st.matt ||= {}).puls = { os: OS, ljud: A.ready() ? (ljudGar() ? 'gar' : 'still') : (A.context() ? A.context().state : 'inget'), ut: Math.round(utvag() * 1000), klick, stum, tryck, slag: slag.length, traff: r.traff, av: r.n, skift: Math.round((r.skift || 0) * 1000), takt: Math.round((r.takt || 0) * 100), varv }; } catch { /* mätningen får aldrig stoppa uppgiften */ } };
     const dom = () => {
       if (!igang) return; igang = false; clearTimeout(vakt); pad.peka(false); if (ui.pulse) ui.pulse(0);
-      const r = bedomPuls(plan, tider, slag, { tol: task.tol, kvot: task.kvot }); matt(r);
+      const r = bedomPuls(plan, tider, slag, { tol: task.tol, kvot: task.kvot, drift: task.drift }); matt(r);
       if (tunnel) tunnel.classList.add('oppen');
       if (task.guide) { if (slag.length >= 3 || varv >= 3) return ui.finish({ meet: true }); L(runda, 0.9); return; }      // möt-kortet bedöms inte, och efter tre varv går det vidare ändå
       let k = 0; plan.forEach((s, i) => { if (!s.rakna) return; prickar[i].classList.remove('traff', 'miss'); prickar[i].classList.add(r.hit[k++] ? 'traff' : 'miss'); });
@@ -492,9 +498,11 @@ addSort('ekotakt', {
 // Varje tecken har hörts och trummats innan det visas. mot = ett möt-kort.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 addTrad({ id: 'rytm', namn: 'Puls och rytm', om: 'Känna en puls och hålla den, och härma, läsa och bygga korta rytmer med långa slag, korta slag och pauser.', steg: [
-  R('puls', 0, 'Pulsen hörs och trumman blinkar. Lyssna på fyra slag och trumma sedan med i åtta.', 'en puls: slag som kommer jämnt', 5),
+  R('puls', -2, 'En långsam puls och trumman blinkar. Lyssna på fyra slag och trumma sedan med i fyra.', 'en puls: slag som kommer jämnt', 5),
+  R('puls', -1, 'Lite snabbare. Lyssna på fyra slag och trumma sedan med i sex.', '', 5),
   R('tempo', 0, 'Två trummor spelar efter varandra. Den som blinkar var snabbast.', 'en puls kan vara snabb eller långsam', 5, 'rt_snabb'),
   R('tempo', 0, 'Två trummor, den ena dubbelt så snabb. Vilken var snabbast?', '', 5),
+  R('puls', 0, 'Snabbare, och trumman blinkar. Lyssna på fyra slag och trumma sedan med i åtta.', '', 5),
   R('puls', 1, 'Trumma i takt. Trumman blinkar inte längre: pulsen måste höras.', 'höra pulsen utan att se den', 5),
   R('harmarytm', 0, 'Trumman slår två slag. Slå sedan lika många.', 'härma på trumman', 5, 'rt_harma'),
   R('harmarytm', 0, 'Två eller tre jämna slag. Härma dem. Efteråt syns dina slag under trummans.', '', 5),
