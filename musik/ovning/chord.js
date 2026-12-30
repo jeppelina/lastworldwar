@@ -6,6 +6,7 @@ import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { nameOf, isBlack, colorOf, inkOf, INK, ballSvg, tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
 import { keyboard } from './klav.js';
+import { klocka, nyRunda, ljudtid, pulsVid } from './klocka.js';
 addStyle(new URL('./chord.css', import.meta.url));
 
 // ---------- Det som går att räkna på ----------
@@ -157,14 +158,17 @@ function varm(inst, ms, dur) {
   const key = `${inst}:${ms.join('.')}:${HALLS[inst] ? dur : 0}`; if (VARMT.has(key)) return; VARMT.add(key);
   if (ETT[inst]) A.note(inst, ms, { when: A.now() + 0.01, dur: 0.05, gain: 0 }); else for (const m of ms) A.note(inst, m, { when: A.now() + 0.01, dur, gain: 0 });
 }
-// Lägger en rad händelser på ljudklockan. Allt räknas fram först, sedan tas tiden: toner som hör ihop kommer då ihop.
-// h: { t (sekunder från start), ms (toner som låter samtidigt), dur, vel, inst } eller { t, trumma }. Svarar med starttiden.
+// Lägger ut en rad händelser så att de hörs i tid på plattans klocka (klocka.js). Allt räknas fram först, sedan tas tiden:
+// toner som hör ihop kommer då ihop. Går inte ljudet läggs inget ut, men starttiden gäller ändå.
+// h: { t (sekunder från start), ms (toner som låter samtidigt), dur, vel, inst } eller { t, trumma }. Svarar med starttiden
+// på plattans klocka.
 function lagg(hs, lead = 0.07) {
   for (const h of hs) if (h.ms) varm(h.inst || 'keys', h.ms, h.dur || 1.2);
-  const t0 = A.now() + lead;
+  const t0 = nyRunda(lead);
   for (const h of hs) {
-    if (h.trumma) { A.drum(h.trumma, { when: t0 + h.t, vel: h.vel ?? 0.8 }); continue; }
-    const inst = h.inst || 'keys', o = { when: t0 + h.t, dur: h.dur || 1.2, vel: h.vel ?? 0.85 };
+    const w = ljudtid(t0 + h.t); if (w === null) break;          // ljudet går inte
+    if (h.trumma) { A.drum(h.trumma, { when: w, vel: h.vel ?? 0.8 }); continue; }
+    const inst = h.inst || 'keys', o = { when: w, dur: h.dur || 1.2, vel: h.vel ?? 0.85 };
     if (ETT[inst]) A.note(inst, h.ms, o); else A.chord(inst, h.ms, o);
   }
   return t0;
@@ -285,8 +289,6 @@ function prova(task, ui, c) {
 // En bricka för ett ackord: tonens färg och bokstav. Brickan låter när man trycker på den.
 function bricka(r, box) { const b = el('button', 'bricka', `<b>${nameOf(r)}</b><i></i><i></i><i></i>`); b.type = 'button'; b.style.setProperty('--c', colorOf(r)); b.style.setProperty('--ink', inkOf(r)); box.appendChild(b); return b; }
 const farga = (node, r) => { node.style.setProperty('--c', colorOf(r)); node.style.setProperty('--ink', inkOf(r)); };
-// Klockan som tryck i takt mäts mot: ljudklockan (det som hörs just nu) när ljudet är igång, annars datorns klocka.
-const klocka = (ljud) => (ljud ? A.heard() : performance.now() / 1000);
 
 // ---------- Sorterna ----------
 addSort('enflera', {
@@ -321,14 +323,13 @@ function byteTryck(task, ui) {
   const g = grind(task, ui), rad = task.rad, n = rad.length, platser = byten(rad); ui.el.classList.add('kol');
   const lampor = el('div', 'lampor'), ls = rad.map(() => { const i = el('i', 'lampa'); lampor.appendChild(i); return i; });
   const knapp = el('button', 'slagknapp', RAD.byte); knapp.type = 'button'; ui.el.append(lampor, knapp);
-  let t0 = 0, ljud = false, slag = task.slag, slips = 0, gang = 0, auto = false; const traffar = new Set();
+  let t0 = 0, slag = task.slag, slips = 0, gang = 0, auto = false; const traffar = new Set();
   const visa = (i) => ls.forEach((l, j) => l.classList.toggle('nu', j === i));
   const farger = () => ls.forEach((l, i) => { farga(l, rad[i]); l.classList.add('farg'); if (platser.includes(i)) l.classList.add('byt'); });
   const play = (slow, first) => {
     if (!first) ui.quiz.stop(); const me = ++gang; traffar.clear(); ls.forEach((l) => l.classList.remove('nu', 'traff')); slag = task.slag * (slow ? 1.3 : 1);
     ui.quiz.later(() => {
-      ljud = A.ready(); const a = lagg(rad.map((r, i) => ({ t: i * slag, ms: full(r), dur: slag * 0.95, vel: i % 2 ? 0.72 : 0.88 })));
-      t0 = ljud ? a : performance.now() / 1000 + 0.07; ui.pulse(60 / slag, a);
+      t0 = lagg(rad.map((r, i) => ({ t: i * slag, ms: full(r), dur: slag * 0.95, vel: i % 2 ? 0.72 : 0.88 }))); pulsVid(ui, 60 / slag, t0);
       rad.forEach((_, i) => ui.quiz.later(() => { visa(i); if (task.guide && platser.includes(i)) { knapp.classList.add('tapme'); ls[i].classList.add('byt'); } }, 0.07 + i * slag));
       // Ett byte som ingen tryckte på räknas som ett fel när dess tid har gått ut.
       if (!task.guide) for (const [k, i] of platser.entries()) ui.quiz.later(() => { if (me === gang && !traffar.has(k)) miss(); }, 0.07 + (i + EFTER) * slag);
@@ -346,7 +347,7 @@ function byteTryck(task, ui) {
   };
   tap(knapp, () => {
     if (!g.open) return;
-    const t = klocka(ljud) - t0;
+    const t = klocka() - t0;
     if (task.guide) { if (!knapp.classList.contains('tapme')) return; knapp.classList.remove('tapme'); farger(); return ui.finish({ meet: true }, Math.max(0, Math.min(1.2, n * slag - t))); }
     const k = vilketByte(t, platser, slag);
     if (k < 0 || traffar.has(k)) return miss();
@@ -525,7 +526,7 @@ addSort('acklat', {
     const melodi = (i, t, k = 1) => lat[i][1].map((m, j, all) => ({ t: t + j * SLAG * k, ms: [m], dur: (all.length === 1 ? 2 : 1) * SLAG * k * 0.95, vel: 0.95 }));
     const ackord = (i, t, k = 1) => ({ t, ms: full(lat[i][0]), dur: 2 * SLAG * k * 0.95, vel: 0.6 });
     const hela = (k = 1, fran = 0, till = n) => lat.slice(fran, till).flatMap((_, j) => { const i = fran + j, t = j * 2 * SLAG * k; return [ackord(i, t, k), ...melodi(i, t, k), { t, gor: () => nu(i) }]; });
-    const status = lat.map(() => 0); let at = 0, fel = 0, t0 = 0, ljud = false, gang = 0, auto = false;
+    const status = lat.map(() => 0); let at = 0, fel = 0, t0 = 0, gang = 0, auto = false;
     const ratta = () => status.filter((s) => s > 0).length;
     const rensa = () => { status.fill(0); at = 0; ps.forEach((p) => p.classList.remove('klar', 'miss', 'nu')); bs.forEach((b) => b.classList.remove('tapme')); };
     const peka = () => { nu(at); bs.forEach((b) => b.classList.remove('tapme')); if (task.guide && at < n) av(lat[at][0]).classList.add('tapme'); };
@@ -540,8 +541,8 @@ addSort('acklat', {
     const starta = (first) => {
       if (!first) ui.quiz.stop(); const me = ++gang; rensa(); g.lock();
       ui.quiz.later(() => {
-        ljud = A.ready(); const a = lagg([...[0, 1, 2, 3].map((j) => ({ t: j * SLAG, trumma: 'tick', vel: j ? 0.6 : 0.9 })), ...lat.flatMap((_, i) => melodi(i, IN + i * 2 * SLAG))]);
-        t0 = (ljud ? a : performance.now() / 1000 + 0.07) + IN; ui.pulse(60 / SLAG, a); ui.sounding(IN + n * 2 * SLAG);
+        const a = lagg([...[0, 1, 2, 3].map((j) => ({ t: j * SLAG, trumma: 'tick', vel: j ? 0.6 : 0.9 })), ...lat.flatMap((_, i) => melodi(i, IN + i * 2 * SLAG))]);
+        t0 = a + IN; pulsVid(ui, 60 / SLAG, a); ui.sounding(IN + n * 2 * SLAG);
         [0, 1, 2, 3].forEach((j) => ui.quiz.later(() => blinka(ps[0], 'snart', SLAG * 0.5), 0.07 + j * SLAG));
         lat.forEach(([r], i) => {
           ui.quiz.later(() => nu(i), 0.07 + IN + i * 2 * SLAG);
@@ -556,7 +557,7 @@ addSort('acklat', {
       if (!g.open) return; const r = pool[i]; blinka(b, 'playing', 0.25);
       if (task.takt) {
         lagg([{ t: 0, ms: full(r), dur: 2 * SLAG * 0.95, vel: 0.7 }], 0.01);
-        const k = latRuta(klocka(ljud) - t0, n, SLAG); if (k < 0 || status[k]) return;
+        const k = latRuta(klocka() - t0, n, SLAG); if (k < 0 || status[k]) return;
         if (r !== lat[k][0]) return miss(k);
         status[k] = 1; ps[k].classList.add('klar'); ui.progress(ratta() / n); return;
       }

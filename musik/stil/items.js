@@ -57,7 +57,7 @@ const hashS = (str) => { let h = 2166136261; for (const c of str) { h ^= c.charC
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export function shopOf(p, day) {                                          // p = { name, level, owned: Set av id }
   const r = rng(hashS(p.name + '|' + day + '|musik')), picks = [], has = (i) => p.owned.has(i.id) || picks.includes(i), best = {};
-  for (const id of p.owned) { const i = BY4[id]; if (i) best[i.slot] = Math.max(best[i.slot] ?? -1, i.ti); }
+  for (const id of p.owned) { const i = BY4[id]; if (i && i.level <= p.level) best[i.slot] = Math.max(best[i.slot] ?? -1, i.ti); }
   const draw = (pool) => pool[Math.floor(r() * pool.length)];
   for (const slot of SHELVES.slice(0, -1)) {
     const own = ITEMS4.filter((i) => i.slot === slot && !has(i)), all = own.length ? own : ITEMS4.filter((i) => !has(i)), now = all.filter((i) => i.level <= p.level), top = Math.max(-1, ...now.map((i) => i.ti)), kinds = picks.filter((i) => i.slot === slot).map((i) => i.type);

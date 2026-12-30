@@ -2,31 +2,44 @@
 // på i node (bag.test.mjs). Sakerna, priserna och hyllans regler kommer från ../stil/items.js. Banorna står i banor.js.
 import { heroStats, TUNE } from '../../catalog.js';
 import * as R from '../../rules.js';
-import { BY4, SLOTS4, shopOf } from '../stil/items.js';
+import { BY4, ITEMS4, SLOTS4, shopOf } from '../stil/items.js';
 import { TIERS } from '../stil/arsenal.js';
-import { VARLDAR, CHEST } from './banor.js';
+import { VARLDAR, LVL, XP } from './banor.js';
+export { LVL };
 
 export const FREE = 'instrument.gitarr.tra.strale';                       // skrotgitarren som alla börjar med
-export const LVL = 100;                                                    // xp per nivå, lika mycket hela vägen
-// win: guld för en bana på nivå 1. 215 till och med 2026-12-30: då gav varje bana ungefär två saker, och efter värld 1 hade ett barn
-// köpt 13 saker. Med 85 räcker första banan till en träsak, och sedan blir det ungefär en sak på varannan eller var tredje bana.
-const GOLD = { start: 60, win: 85, again: 0.4, tired: 0.7, lost: 0.5, boss: 1.6, chest: 1 };      // tired: samma bana igen samma dag ger mindre och mindre
+// win: guld för en bana, som andel av vad en sak kostar i snitt på den nivån: en sak på var fjärde eller femte bana. mitt och boss:
+// så mycket mer ger bossarna. tired: samma bana igen samma dag ger mindre och mindre.
+const GOLD = { start: 60, win: 0.22, again: 0.4, tired: 0.7, lost: 0.5, mitt: 1.2, boss: 1.6, chest: 1 };
+// Skadan höjdes 2026-12-30: barnen vann nästan varje strid på första försöket. mitt = bossen i mitten av världen.
 // Fiendernas liv, mätt i vanliga träffar av en hjälte på banans nivå, och deras skada som andel av hjältens liv.
-const FOE = { 1: { hp: 3.5, atk: 0.18 }, 2: { hp: 4.7, atk: 0.23 }, 3: { hp: 6.1, atk: 0.28 }, boss: { hp: 13, atk: 0.092, every: 4 } };      // every: slår också utan fel, efter så många svar
+const FOE = { 1: { hp: 3.8, atk: 0.27 }, 2: { hp: 5.1, atk: 0.34 }, 3: { hp: 6.6, atk: 0.42 }, mitt: { hp: 11, atk: 0.27, every: 4 }, boss: { hp: 15.5, atk: 0.32, every: 4 } };      // every: slår också utan fel, efter så många svar
 
 export const levelOf = (P) => 1 + Math.floor(P.xp / LVL);
 export const tierAt = (level) => Math.min(9, Math.floor((level - 1) / TUNE.levelPerTier));
-const goldAt = (level) => GOLD.win * TUNE.priceGrowth ** ((level - 1) / TUNE.levelPerTier);
-export const chestGold = (k = 0) => Math.round(goldAt(VARLDAR[k].banor[CHEST + 1].rec) * GOLD.chest / 10) * 10;
-export const doneOf = (P, k, i) => (P.done[VARLDAR[k].id] || [])[i] || 0;
-const again = (k, i) => (k ? VARLDAR[k].id + ':' : '') + i;                // stadens banor sparades med bara sitt nummer, och det gäller fortfarande
+const PRIS = TIERS.map((_, ti) => { const x = ITEMS4.filter((i) => i.ti === ti && (i.slot !== 'instrument' || i.spell === 'strale')); return x.reduce((n, i) => n + i.price, 0) / x.length; });      // snittpriset per steg
+const goldAt = (level) => { const t = (level - 1) / TUNE.levelPerTier, a = Math.min(8, Math.floor(t)); return GOLD.win * (PRIS[a] + (PRIS[a + 1] - PRIS[a]) * Math.min(1, t - a)); };
+export const chestGold = (k = 0) => Math.round(goldAt(VARLDAR[k].banor[VARLDAR[k].kista + 1].rec) * GOLD.chest / 10) * 10;
+// i är alltid banans plats på kartan. Det som sparas är banans nummer (nr i banor.js), så att nya banor kan läggas in mitt i.
+export const doneOf = (P, k, i) => (P.done[VARLDAR[k].id] || [])[VARLDAR[k].nr[i]] || 0;
+const again = (k, i) => (k ? VARLDAR[k].id + ':' : '') + VARLDAR[k].nr[i];                // stadens banor sparades med bara sitt nummer, och det gäller fortfarande
+const satt = (P, k, i, n) => { const V = VARLDAR[k], d = P.done[V.id] ||= [], j = V.nr[i]; while (d.length < j) d.push(0); d[j] = Math.max(d[j] || 0, n); };
+export const clear = (P, k) => !!doneOf(P, k, VARLDAR[k].banor.length - 1);                // världen är klar när sista bossen är besegrad
+// Världen som kartan ska visa den: 0 = låst eller på tur, annars öppen. En bana som ligger före den längsta klarade banan men som
+// barnet inte har spelat (den kom till i efterhand) är öppen, så att inget låses igen. ny(P, k, i) säger vilka de är.
+export function karta(P, k) { const d = VARLDAR[k].nr.map((_, i) => doneOf(P, k, i)), sist = d.reduce((m, n, i) => (n ? i : m), -1); return d.map((n, i) => n || (i < sist ? 1 : 0)); }
+export const ny = (P, k, i) => !doneOf(P, k, i) && !!karta(P, k)[i];
 
 export function init(P) {
   P.xp ??= 0; P.gold ??= GOLD.start; P.owned ??= [FREE]; P.worn ??= { instrument: FREE }; P.done ??= {}; P.ear ??= {}; P.again ??= {}; P.seed ??= String(Math.random()).slice(2, 10);
   P.owned = P.owned.filter((id) => BY4[id]); for (const k of Object.keys(P.worn)) if (!P.owned.includes(P.worn[k])) delete P.worn[k];
   return P;
 }
-export const wornOf = (P, extra) => ({ ...Object.fromEntries(Object.entries(P.worn).map(([k, id]) => [k, BY4[id]]).filter(([, it]) => it)), ...(extra ? { [extra.slot]: extra } : {}) });
+// Det hjälten bär. En sak som kräver en högre nivå än hjälten har ligger kvar i ryggsäcken men går inte att använda än: då bärs
+// den bästa av de andra i stället, och saken kommer på av sig själv när nivån är nådd. (Nivåerna sänktes 2026-12-30.)
+export const last = (P, it) => it.level > levelOf(P);
+const bast = (P, slot) => P.owned.map((id) => BY4[id]).filter((it) => it && it.slot === slot && !last(P, it)).sort((a, b) => b.power - a.power)[0];
+export const wornOf = (P, extra) => ({ ...Object.fromEntries(Object.entries(P.worn).map(([k, id]) => [k, BY4[id] && last(P, BY4[id]) ? bast(P, k) : BY4[id]]).filter(([, it]) => it)), ...(extra ? { [extra.slot]: extra } : {}) });
 export function stats(level, worn) {
   const h = heroStats({ level, eq: {} }), sum = (st) => SLOTS4.filter((s) => s.stat === st).reduce((n, s) => n + (worn[s.id] ? worn[s.id].power : 0), 0), a = sum('atk'), b = sum('hp');
   return { atk: h.baseAtk + a, maxHp: h.baseHp + b, baseAtk: h.baseAtk, baseHp: h.baseHp, gearAtk: a, gearHp: b };
@@ -46,15 +59,15 @@ export function shelf(P, day = dayOf()) {
 // ---------- Belöningen ----------
 const timesToday = (P, k, i, day) => (P.again.day === day ? P.again[again(k, i)] || 0 : 0);
 export const replayFactor = (P, k, i, day = dayOf()) => Math.max(0.15, GOLD.tired ** timesToday(P, k, i, day));
-export const levelGold = (k, i, first, factor = 1) => { const L = VARLDAR[k].banor[i]; return Math.round(goldAt(L.rec) * (L.boss ? GOLD.boss : 1) * (first ? 1 : GOLD.again * factor)); };
+export const levelGold = (k, i, first, factor = 1) => { const L = VARLDAR[k].banor[i]; return Math.round(goldAt(L.rec) * (L.boss ? GOLD.boss : L.mitt ? GOLD.mitt : 1) * (first ? 1 : GOLD.again * factor)); };
 // Räknar ut och bokför vad en strid gav. res = stridens eget resultat (win, stars, gold, gaveUp).
 export function settle(P, k, i, res, day = dayOf()) {
-  const V = VARLDAR[k], XP = V.xp, first = !doneOf(P, k, i), f = first ? 1 : replayFactor(P, k, i, day), gold = Math.round(res.gold * (res.win ? 1 : GOLD.lost)), xp = res.win ? (first ? (V.banor[i].boss ? XP.boss : XP.first) : Math.round(XP.again * f)) : res.gaveUp ? 0 : XP.lost;
+  const V = VARLDAR[k], first = !doneOf(P, k, i), f = first ? 1 : replayFactor(P, k, i, day), gold = Math.round(res.gold * (res.win ? 1 : GOLD.lost)), xp = res.win ? (first ? (V.banor[i].boss ? XP.boss : V.banor[i].mitt ? XP.mitt : XP.first) : Math.round(XP.again * f)) : res.gaveUp ? 0 : XP.lost;
   P.gold += gold; P.xp += xp;
-  if (res.win) { const d = P.done[V.id] ||= []; while (d.length < i) d.push(0); d[i] = Math.max(d[i] || 0, res.stars); if (!first) { if (P.again.day !== day) P.again = { day }; const n = again(k, i); P.again[n] = (P.again[n] || 0) + 1; } }
+  if (res.win) { satt(P, k, i, res.stars); if (!first) { if (P.again.day !== day) P.again = { day }; const n = again(k, i); P.again[n] = (P.again[n] || 0) + 1; } }
   return { gold, xp, first, f };
 }
-export function openChest(P, k = 0) { const g = chestGold(k), d = P.done[VARLDAR[k].id]; P.gold += g; d[CHEST] = 1; return g; }
+export function openChest(P, k = 0) { const g = chestGold(k); P.gold += g; satt(P, k, VARLDAR[k].kista, 1); return g; }
 
 // ---------- Fienderna ----------
 // Det en hjälte brukar ha på en nivå: ett instrument från förra steget och inga kläder. Den som har köpt nytt slår snabbare
@@ -69,7 +82,7 @@ export function expected(level) {
 export function foes(k, i, defs, P, day = dayOf()) {
   const B = VARLDAR[k].banor[i], ex = expected(Math.min(B.rec, levelOf(P))), first = !doneOf(P, k, i), gold = levelGold(k, i, first, first ? 1 : replayFactor(P, k, i, day)), size = (t) => (t === 'boss' ? 5 : t), w = B.fights.reduce((n, [t]) => n + size(t), 0);
   return B.fights.map(([tier, id]) => {
-    const f = R.enemyStats(B.rec, 1, tier, defs[id]), Q = FOE[tier], easy = i === 0 && k === 0 ? 0.85 : 1;
+    const f = R.enemyStats(B.rec, 1, tier, defs[id]), Q = FOE[tier === 'boss' && B.mitt ? 'mitt' : tier], easy = i === 0 && k === 0 ? 0.85 : 1;
     f.hpEach = Math.max(1, Math.round(ex.atk * Q.hp * easy / f.n)); f.atk = Math.max(1, Math.round(ex.maxHp * Q.atk * easy)); f.gold = Math.round(gold * size(tier) / w); f.every = Q.every || 0; return f;
   });
 }

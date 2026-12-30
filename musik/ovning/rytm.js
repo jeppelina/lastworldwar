@@ -8,6 +8,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad, T } from './bas.js';
 import { tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
+import { klocka, tryckTid, ljudGar, ljudtid, utvag, nyRunda, trumVid, pulsVid } from './klocka.js';
 if (typeof document !== 'undefined' && document.head) addStyle(new URL('./rytm.css', import.meta.url));
 
 // ---------- Rytmer som rutor ----------
@@ -126,30 +127,10 @@ function valj(namn, quiz, nyckel) {
 }
 
 // ---------- Klocka och ljud ----------
-// Modulens klocka är plattans egen klocka (performance.now), aldrig ljudets. Ljudklockan kan stå still eller hoppa på en
-// platta (ljudet somnar vid skärmlås och appbyte), och då låste sig en uppgift i takt: inget hördes och varje tryck efter
-// det första räknades som samma tryck (2026-12-30). Nu går uppgiften alltid, också utan ljud.
-// Ett ljud läggs på ljudklockan först när det ska låta: ljudtid(t) räknar om tiden t till ljudets klocka, så att ljudet
-// hörs vid t (vägen ut till högtalaren är avdragen). null = ljudet går inte just nu.
-const nu = () => performance.now() / 1000;
-const hors = (perf = performance.now()) => perf / 1000;
-const stamp = (e) => { const n = performance.now(), p = e && e.timeStamp; return p > 0 && n - p >= 0 && n - p < 120 ? p : n; };     // när fingret landade
+// Klockan är plattans egen (klocka.js), aldrig ljudets: uppgifterna går också utan ljud.
+const nu = klocka, hors = (perf) => (perf == null ? klocka() : perf / 1000), stamp = (e) => tryckTid(e) * 1000;
 const efter = (t) => Math.max(0, t - nu());                      // sekunder tills tiden t
-let sist = null, lever = true, diff = null;                      // förra mätningen [ljudklocka, klocka], om ljudklockan rör sig, och skillnaden mellan klockorna
-export function ljudGar() {
-  if (!A.ready()) { sist = null; lever = true; return false; }
-  const a = A.now(), d = nu();
-  if (!sist || d - sist[1] > 2) { sist = [a, d]; lever = true; } else if (d - sist[1] > 0.15) { lever = a - sist[0] > (d - sist[1]) * 0.5; sist = [a, d]; }
-  return lever;
-}
-const utvag = () => { const c = A.context(); return c ? Math.max(0, Math.min(0.25, c.outputLatency || c.baseLatency || 0)) : 0; };
-function ljudtid(t) {
-  if (!ljudGar()) { diff = null; return null; }
-  const d = A.now() - nu(); if (diff === null || Math.abs(d - diff) > 0.05) diff = d;      // mäts om när klockorna har glidit isär (ljudet har stått still)
-  return t + diff - utvag();
-}
-const start = (s) => { diff = null; return nu() + s; };          // en ny runda börjar om s sekunder: klockorna mäts mot varandra på nytt
-const trum = (namn, o = {}) => { if (!A.ready()) return null; if (o.when == null) return A.drum(namn, o); const w = ljudtid(o.when); return w === null ? null : A.drum(namn, { ...o, when: w }); };
+const start = nyRunda, trum = trumVid;
 // Trumljuden räknas fram genast (ett i taget, så att prepare gör det direkt), innan något läggs i takt.
 const varm = (...namn) => { if (A.context()) for (const x of namn) A.prepare([['d', x]]); };
 // Lägger ut en rytm på ljudklockan och svarar med slagens tider. under = pulsen hörs svagt under rytmen.
@@ -244,7 +225,7 @@ addSort('puls', {
     const runda = () => {
       ui.quiz.stop(); slag = []; rem.tomDu(); igang = true; const nr = ++varv; prickar.forEach((p) => p.classList.remove('traff', 'miss')); if (tunnel) tunnel.classList.remove('oppen');
       const t0 = start(0.45), slut = (n - 1) * ib; tider = plan.map((_, i) => t0 + i * ib);
-      if (ui.pulse) { const w = ljudtid(t0); ui.pulse(w === null ? 0 : task.bpm, w || 0); }
+      pulsVid(ui, task.bpm, t0);
       plan.forEach((s, i) => {
         // Klicket läggs på ljudklockan en kvarts sekund i förväg, så att det kommer i gång också om ljudet vaknar mitt i rundan.
         if (s.ljud) L(() => { if (trum(KLICK, { when: tider[i], vel: 1.5 })) klick++; else stum++; }, efter(tider[i] - 0.25));
@@ -471,7 +452,7 @@ addSort('ekotakt', {
     const pulsen = (t0, k) => { for (let i = 0; i < k; i++) trum(i % 4 === 0 ? 'tick' : KLICK, { when: t0 + i * ib, vel: i % 4 === 0 ? 1.2 : 1.4 }); };
     const runda = () => {
       ui.quiz.stop(); slag = []; rem.tomDu(); rem.tomMal(); rem.mal.appendChild(kula); tur = false; pad.peka(false); rot.classList.remove('tur');
-      const t0 = start(0.3), fraga = t0 + IN * ib; svar = fraga + 4 * ib; tider = mal.map((p) => svar + p * ib); pulsen(t0, IN + 8); if (ui.pulse) { const w = ljudtid(t0); ui.pulse(w === null ? 0 : task.bpm, w || 0); }
+      const t0 = start(0.3), fraga = t0 + IN * ib; svar = fraga + 4 * ib; tider = mal.map((p) => svar + p * ib); pulsen(t0, IN + 8); pulsVid(ui, task.bpm, t0);
       for (let i = 0; i < IN; i++) L(() => blixt(rem.el, 'rakna'), efter(t0 + i * ib));
       mal.forEach((p) => { const t = fraga + p * ib; trum(TRUMMA, { when: t }); L(() => { pad.slar(); blixt(rem.malPrick(p), 'tand'); }, efter(t)); });
       for (let i = 0; i < 8; i++) L(() => { if (ui.progress) ui.progress((i + 1) / 8); }, efter(fraga + i * ib));

@@ -27,9 +27,12 @@ canvas, img { image-rendering:pixelated; }
 #map-frame { flex:1; width:100%; border:0; }
 #map-bar { position:absolute; left:8px; right:8px; bottom:max(8px, env(safe-area-inset-bottom)); display:flex; gap:8px; align-items:flex-end; pointer-events:none; }
 #map-bar button { pointer-events:auto; position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 10px; min-width:64px; border-radius:14px; background:#15172af0; border:2px solid #f0c050; font-size:11px; }
+#map-bar button.hem i { font-size:26px; line-height:36px; color:#ffd84a; } #title > .hem { position:absolute; z-index:5; left:max(12px, env(safe-area-inset-left)); top:max(10px, env(safe-area-inset-top)); min-height:44px; padding:8px 14px; border-radius:12px; font-size:15px; background:#15172acc; border:2px solid #ffffff44; }
 #map-bar button i { font-style:normal; font-size:24px; line-height:28px; } #map-bar canvas { width:36px; height:36px; } #map-bar canvas.wide { width:60px; }
 #me { margin-left:auto; pointer-events:none; background:#15172af0; border:2px solid #3a3f60; border-radius:14px; padding:6px 12px; font-size:13px; display:flex; flex-direction:column; gap:3px; min-width:110px; }
 #me span { color:var(--dim); }
+/* Smal skärm: fyra knappar och nivårutan på samma rad */
+@media (max-width:480px) { #map-bar { gap:5px; } #map-bar button { min-width:54px; padding:8px 5px; white-space:nowrap; } #map-bar canvas.wide { width:46px; } #me { min-width:0; padding:6px 9px; } }
 
 /* Strid */
 #battle { background:#0d0e17; }
@@ -595,7 +598,7 @@ button.teach.meet.noread span { display:none; }
 
 /* Målet (goal.js, 2026-12-26): starka ord väcker bossen */
 .goalbar { display:flex; align-items:center; gap:8px; color:#fff; font:inherit; font-weight:800; background:#15172af0; border:3px solid #ffd84a; border-radius:16px; padding:4px 10px 4px 6px; cursor:pointer; } .goalbar[hidden], #goal[hidden] { display:none; }
-#goal-bar { position:absolute; left:50%; bottom:max(12px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(420px, 42vw); z-index:4; box-shadow:0 4px 0 #0006; }
+#goal-bar { position:absolute; left:336px; bottom:max(12px, env(safe-area-inset-bottom)); width:min(420px, calc(100vw - 336px - 190px)); z-index:4; box-shadow:0 4px 0 #0006; }
 .goalbar.open { animation:nudge .8s infinite alternate ease-in-out; } #goal-bar.open { animation:gpulse 1s infinite alternate; } @keyframes gpulse { to { box-shadow:0 0 0 6px #ffd84a88; } } .goalbar em { font-style:normal; color:#ffd84a; }
 .gfoe { flex:none; width:40px; height:40px; object-fit:cover; object-position:50% 8%; image-rendering:pixelated; background:#2b2f55; border-radius:10px; } .gfoe.zz { filter:brightness(.45) saturate(.6); }
 .gbar { position:relative; flex:1; height:28px; border-radius:999px; background:#0f1120; overflow:hidden; box-shadow:inset 0 0 0 2px #0009; } .gbar i { display:block; height:100%; min-width:10px; border-radius:999px; background:linear-gradient(#9ad2ff, #3f8fe0 55%, #2f74c0); transition:width 1.3s cubic-bezier(.2,.8,.3,1); } .gbar.full i { background:linear-gradient(#fff0a0, #ffc83a 55%, #d8901c); }
@@ -617,7 +620,8 @@ button.teach.meet.noread span { display:none; }
 @media (max-height:480px) { .gbox { padding:8px 10px; gap:10px; } .gleft { gap:5px; } .gleft p { font-size:13px; } .gleft p b { font-size:16px; } .gleft p.sv { font-size:11px; } .gleft .gbar { height:30px; } .gleft .gbar b { font-size:18px; } .gleft h2 { font-size:17px; } .gw { width:40px; } .gw span { height:28px; font-size:20px; } .gw .pimg { width:28px; height:28px; } .gacts .btn { min-height:38px; } }
 .gfoe.zz { filter:brightness(.6) saturate(.7); }
 #goal-bar .gbar { height:32px; } #goal-bar.under { visibility:hidden; }
-@media (max-width:700px) { #goal-bar { bottom:104px; width:min(420px, 72vw); } .gbox { grid-template-columns:1fr; grid-template-rows:auto 1fr; } .gleft .gfoe.big { flex:none; height:120px; } }
+@media (max-width:760px) { #goal-bar { left:50%; transform:translateX(-50%); bottom:104px; width:min(420px, 72vw); } }
+@media (max-width:700px) { .gbox { grid-template-columns:1fr; grid-template-rows:auto 1fr; } .gleft .gfoe.big { flex:none; height:120px; } }
 /* material i stället för "strong", samma färger som i boken */
 .gchip { display:inline-block; width:.8em; height:.8em; border-radius:3px; box-shadow:0 0 0 2px #0f1120; margin-right:.25em; vertical-align:-.06em; text-shadow:none; }
 .gmats { display:flex; height:20px; border-radius:7px; overflow:hidden; box-shadow:0 0 0 2px #0f1120; width:100%; margin:3px 0; } .gmats i { font-style:normal; font-size:12px; font-weight:800; color:#1b1630; line-height:20px; text-align:center; overflow:hidden; white-space:nowrap; min-width:10px; }

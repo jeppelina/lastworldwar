@@ -208,7 +208,8 @@ function enterAs(p) {
   unlock(); P = p;
   adopt(P); sync.sync(); enterMap(true); greetSparks(); storyEnter();
 }
-$('hub').onclick = () => { sync.push(); location.href = 'start/'; };
+// Tillbaka till den gemensamma startsidan, där man väljer spel: från titeln, från valet av spelare och från kartan.
+for (const b of [$('hub'), ...document.querySelectorAll('.hem')]) b.onclick = () => { sync.push(); location.href = 'start/'; };
 // Bara de spelare som finns visas: en annan familj som får länken skapar sina egna på startsidan (start/) och ser aldrig tomma platser.
 // Demospelaren syns bara för ett hushåll som är inloggat, och där den redan är upplåst.
 const syns = (p) => (p.demo ? sync.status().signedIn || sync.status().needsLogin || sessionStorage.getItem('lv-demo') === '1' : finns(S.profiles.indexOf(p)));

@@ -16,6 +16,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad, T } from './bas.js';
 import { tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
+import { klocka, trumVid, pulsVid } from './klocka.js';
 addStyle(new URL('./beat.css', import.meta.url));
 
 // ---------- Komp: det som går att räkna på ----------
@@ -189,11 +190,10 @@ export class Slinga {
 }
 
 // ---------- Ljud ----------
-// Klockan är ljudklockan. Går inte ljudet (inget tryck har släppt fram det än) räknas tiden på sidans klocka, så att
-// markören ändå går och uppgiften går att lösa.
-const klocka = () => (A.ready() ? A.now() : performance.now() / 1000);
-const hord = () => (A.ready() ? A.heard() : performance.now() / 1000);        // tiden på klockan som hörs just nu: dit räknas ett tryck
-const slag = (d, when = 0, vel = 1) => { if (A.ready()) A.drum(d, { when, vel }); };
+// Klockan är plattans egen (klocka.js), aldrig ljudets: slingan går och uppgiften går att lösa också när ljudet står still.
+// Ett slag läggs på ljudklockan först när det ska låta, så att det hörs vid sin tid på plattans klocka.
+const hord = klocka;                                             // dit räknas ett tryck
+const slag = (d, when = 0, vel = 1) => { trumVid(d, when ? { when, vel } : { vel }); };
 const slagNu = (d) => slag(d, 0, d === 'hat' ? 0.75 : 1);
 const styrka = (d, c, n) => (d === 'kick' ? 1 : d === 'snare' ? 0.9 : c % (n / 4) === 0 ? 0.6 : 0.42);       // hi-hatten svagare mellan slagen
 const forbered = () => A.prepare(TRUMMOR.map((d) => ['d', d]));       // trummorna räknas fram medan rösten läser frågan
@@ -268,7 +268,7 @@ function robot(task, ui, nasta, paus = 0.24) {
   task.auto = () => { const g = () => { if (task.done) return; if (ui.el.classList.contains('wait')) return ui.quiz.later(g, 0.12); const b = nasta(); if (b) b.click(); ui.quiz.later(g, paus); }; g(); };
 }
 const vantan = (ui) => Math.max(ui.lead, 0.3);       // börja låta när rösten har läst frågan (och trummorna är framräknade)
-const puls = (ui, takt, tid) => { if (ui.pulse) ui.pulse(takt && A.ready() ? 240 / takt : 0, tid || 0); };
+const puls = (ui, takt, tid) => pulsVid(ui, takt && tid ? 240 / takt : 0, tid || 0);
 const fram = (ui, p) => { if (ui.progress) ui.progress(p); };
 
 // ---------- Rutnätet som uppgift: maskin, beatkopia, beatlucka, beatflytt, beatlager, egetbeat ----------

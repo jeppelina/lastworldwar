@@ -274,7 +274,7 @@ function ritaSteg(task, ui) {
 function ritaFri(task, ui) {
   const S = scen(task, ui), sk = S.skylt('<span class="sc-prickar">' + '<i></i>'.repeat(task.antal) + '</span>'), kb = S.klav({ onPress: tryck }), tryckta = [];
   vila(kb); ui.noListen();
-  const nu = () => A.now() || performance.now() / 1000;
+  const nu = () => performance.now() / 1000;                    // plattans klocka: ljudets kan stå still
   let under = true;
   const bas = () => { if (!under) return; A.note('keys', BAS[0], { dur: 2.6, vel: 0.45 }); A.note('keys', BAS[1], { dur: 2.6, vel: 0.3 }); S.later(bas, 2.4); };
   function tryck(m) {

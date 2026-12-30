@@ -19,10 +19,13 @@ window.MAP_SV = [
   ["'No stars here'", "'Inga stjärnor här'"],
   ["notes.push(closed || 'Locked. Finish the levels before this one.')", "notes.push(closed || 'Låst. Klara banorna före den här först.')"],
   ["'Too easy now: small reward.'", "'Lätt för dig nu: mindre guld.'"],
-  ["'Done. All words here are learned!' : 'Done. Play again for more stars and gold.'", "'Klar!' : 'Klar. Spela igen för fler stjärnor.'"],
-  ["'Beat the boss to open the next world.' : 'You are here.'", "'Vinn över bossen för att klara världen.' : 'Du är här.'"],
-  ["locked ? 'Locked' : nd.type === 'chest' ? 'Open' : d ? 'Play again' : 'Play'", "locked ? 'Låst' : nd.type === 'chest' ? 'Öppna' : d ? 'Spela igen' : 'Spela'"],
+  ["'Done. All words here are learned!' : 'Done. Play again for more stars and gold.'", "'Klar!' : inf && inf.ny ? 'Ny bana! Spela den när du vill.' : 'Klar. Spela igen för fler stjärnor.'"],
+  ["'Beat the boss to open the next world.' : 'You are here.'", "(i < w.nodes.length - 1 ? 'Vinn över bossen för att komma vidare.' : 'Vinn över bossen för att klara världen.') : 'Du är här.'"],
+  ["locked ? 'Locked' : nd.type === 'chest' ? 'Open' : d ? 'Play again' : 'Play'", "locked ? 'Låst' : nd.type === 'chest' ? 'Öppna' : d && !(inf && inf.ny) ? 'Spela igen' : 'Spela'"],
   ["'You finished all of ' + D.continent.name + '!' : w.name + ' is done! ' + worlds[k + 1].name + ' is open.'", "'Du har klarat ' + D.continent.name + '!' : w.name + ' är fri! Nästa värld: ' + worlds[k + 1].name + '.'"],
   ["': en ny kontinent som kommer senare.'", "' kommer senare.'"],
   ["' is locked. Finish ' + worlds[best - 1].name + ' first.'", "' är låst. Klara ' + worlds[best - 1].name + ' först.'"],
+  // En bana som har lagts till i efterhand, före den längsta klarade: öppen men ospelad (B.ny i bag.js). Den ser ut som banan på tur.
+  ["st = done[i] ? 'done' : i === ci", "st = done[i] ? ((nodeInf(w, i) || {}).ny ? 'ny' : 'done') : i === ci"],
+  ["st === 'done' ? doneSpr : st === 'cur' ? C.nodeCur : C.nodeLock", "st === 'done' ? doneSpr : st === 'lock' ? C.nodeLock : C.nodeCur"],
 ];

@@ -19,7 +19,7 @@ import { drawMusician, fight, LOOKS, W as SW, H as SH, GY } from '../stil/scene.
 import { FOES } from './monster.js';
 import { VARJE_FOE } from './alla-foes.js';
 import { CityBattle, LAND } from './strid.js';
-import { VARLDAR, CHEST } from './banor.js';
+import { VARLDAR } from './banor.js';
 import { nivaAv } from './plan.js';
 import * as B from './bag.js';
 import { T, lang, tierName, itemName, slotName, spellName, hairName } from './text.js';
@@ -34,7 +34,7 @@ const $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLoca
 const S = JSON.parse(localStorage.getItem(KEY) || 'null') || { profiles: [0, 1, 2].map((i) => ({ name: '', look: { ...LOOKS[i] } })) };
 S.profiles.forEach(B.init); if (DEMO) { S.profiles[0].name ||= DEMONAMN; S.profiles[0].egen = true; }
 // Varje bana räknas som klarad, också banor som har kommit till sedan sparfilen gjordes.
-if (ALL) for (const p of S.profiles) { for (const v of VARLDAR) p.done[v.id] = v.banor.map((_, i) => Math.max(1, (p.done[v.id] || [])[i] || 0)); if (!p.oppnad) { p.oppnad = 1; p.xp = Math.max(p.xp, 4200); p.gold = Math.max(p.gold, DEMO ? 30000 : 9000); } }      // ?alla: allt öppet, för den som vill titta runt
+if (ALL) for (const p of S.profiles) { for (const v of VARLDAR) p.done[v.id] = v.banor.map((_, i) => Math.max(1, (p.done[v.id] || [])[i] || 0)); if (p.oppnad !== 2) { p.oppnad = 2; p.xp = Math.max(p.xp, 42 * B.LVL); p.gold = Math.max(p.gold, DEMO ? 30000 : 9000); } }      // ?alla: allt öppet, för den som vill titta runt
 let P = null, MAP = null, screen = 'who', battle = null, quiz = null, auto = false, toastT;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* fullt eller avstängt: spelet går ändå */ } if (redo && screen !== 'battle') sand(); };
 // Synken: sand() skriver det som är nytt till loggen, tagEmot() läser in loggen (aldrig mitt i en strid). Av vid ?alla och när en robot spelar.
@@ -93,15 +93,15 @@ function renderWho() {
 }
 
 // ---------- Karta ----------
-const doneOf = (i, k = 0) => B.doneOf(P, k, i), shopOpen = (k = 0) => !!doneOf(0, k), clear = (k) => VARLDAR[k].banor.every((_, i) => doneOf(i, k));
+const doneOf = (i, k = 0) => B.doneOf(P, k, i), shopOpen = (k = 0) => !!doneOf(0, k), clear = (k) => B.clear(P, k);
 const here = () => { const k = VARLDAR.findIndex((_, i) => !clear(i)); return k < 0 ? VARLDAR.length - 1 : k; };      // världen som spelaren är i nu: den första som inte är klar
 let alla = null; const ovningar = () => (alla ??= import('../ovning/alla.js'));            // alla övningstrådar. Läses in i bakgrunden på kartan.
 window.GAME = {
   mapReady(m) { MAP = m; if (P) syncMap(true); },
-  play(k, i, node, done) {
+  play(k, i, node) {
     if (!VARLDAR[k]) return toast(T('soon'));
     if (node.type === 'shop') return openShop(k);
-    if (node.type === 'chest') { if (done) return toast(T('empty')); const g = B.openChest(P, k); save(); toast(`${T('chest')} ${fmt(g)} ${T('gold')}!`); MAP.state.gold = P.gold; MAP.finish(k, i, 1); return pushMap(); }
+    if (node.type === 'chest') { if (doneOf(i, k)) return toast(T('empty')); const g = B.openChest(P, k); save(); toast(`${T('chest')} ${fmt(g)} ${T('gold')}!`); MAP.state.gold = P.gold; MAP.finish(k, i, 1); return pushMap(); }
     startBattle(i, node, null, k);
   },
   view() {}, card() {}, goal() {}, practice() {},
@@ -109,11 +109,11 @@ window.GAME = {
 function mapHero() { const g = new G(40, 38), c = document.createElement('canvas'); g.push(0, 0, 0, 0.5); hero(g, P); g.pop(); c.width = 40; c.height = 38; g.paint(c.getContext('2d')); MAP.setHero(c, 19, 31); }
 function pushMap() {
   MAP.state.gold = P.gold; const lv = B.levelOf(P), worlds = {};
-  MAP.worlds.forEach((w, k) => { worlds[w.id] = { best: -1, gate: null, side: [], nodes: w.nodes.map((nd, i) => (!VARLDAR[k] ? {} : i === CHEST ? { gold: B.chestGold(k) } : { rec: Math.min(VARLDAR[k].banor[i].rec, B.levelOf(P)), f: doneOf(i, k) && B.replayFactor(P, k, i) < 0.6 ? 0.5 : 1, bonus: doneOf(i, k) ? 0 : B.levelGold(k, i, true) })) }; });
+  MAP.worlds.forEach((w, k) => { worlds[w.id] = { best: -1, gate: null, side: [], nodes: w.nodes.map((nd, i) => (!VARLDAR[k] ? {} : i === VARLDAR[k].kista ? { gold: B.chestGold(k), ny: B.ny(P, k, i) } : { ny: B.ny(P, k, i), stars: doneOf(i, k), rec: Math.min(VARLDAR[k].banor[i].rec, B.levelOf(P)), f: doneOf(i, k) && B.replayFactor(P, k, i) < 0.6 ? 0.5 : 1, bonus: doneOf(i, k) ? 0 : B.levelGold(k, i, true) })) }; });
   VARLDAR.forEach((V, k) => { worlds[V.id].side = [{ shop: { sells: `${T('gear').toLowerCase()} i ${tierName(B.tierAt(lv)).toLowerCase()}`, fresh: shopOpen(k) && (B.shelf(P), !P.shelf.seen) } }]; });
   MAP.setInfo({ level: lv, free: 0, worlds }); MAP.updateHud(); renderBar(); save();
 }
-function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V) => [V.id, P.done[V.id] || []])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar(); }
+function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V, k) => [V.id, B.karta(P, k)])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar(); }
 function enterMap(jump) { if (quiz) quiz.stop(); if (battle) battle.destroy(); battle = quiz = null; $('result').hidden = true; show('map'); renderBar(); if (!$('map-frame').src) $('map-frame').src = 'karta/index.html' + (lang === 'en' ? '?lang=en' : ''); else if (MAP) syncMap(jump); }
 function renderBar() {
   $('me-name').textContent = nameOf(P); $('me-lw').textContent = T('level'); $('me-level').textContent = B.levelOf(P); $('me-xp').style.width = 100 * (P.xp % B.LVL) / B.LVL + '%';
@@ -170,7 +170,7 @@ function icon(it) {
   const o = document.createElement('canvas'); o.width = o.height = n * 3; g.paint(o.getContext('2d')); x.globalCompositeOperation = 'source-atop'; x.drawImage(o, 0, 0); return (ICON[it.id] = c.toDataURL());
 }
 const tierCol = (it) => TIERS[it.ti].glow || '#8b93a8', sign = (it) => (it.stat === 'atk' ? '⚔' : '♥');
-const statLine = (it) => { const cur = P.worn[it.slot] ? BY4[P.worn[it.slot]].power : 0, d = it.power - cur; return `<b style="color:#fff">+${it.power} ${sign(it)}</b>` + (d ? ` <span style="color:${d > 0 ? '#8dffb0' : '#ef7d7d'}">(${d > 0 ? '+' : ''}${d} ${T('now')})</span>` : ''); };
+const statLine = (it) => { const nu = B.wornOf(P)[it.slot], cur = nu ? nu.power : 0, d = it.power - cur; return `<b style="color:#fff">+${it.power} ${sign(it)}</b>` + (d ? ` <span style="color:${d > 0 ? '#8dffb0' : '#ef7d7d'}">(${d > 0 ? '+' : ''}${d} ${T('now')})</span>` : ''); };
 const powerLine = (it) => (it.spell ? `<small class="power"><i class="pw" style="--pw:${SPELL[it.spell].hex || tierCol(it)}"></i>${T('power')}: ${spellName(it.spell)}</small>` : '');
 
 // ---------- Prylar: hjälten i mitten med fyra platser, och det man äger för vald plats ----------
@@ -185,7 +185,7 @@ function renderGear() {
   $('gear-stats').innerHTML = `<div class="pill atk"><i>⚔</i><b>${tmp.atk}</b>${diff(cur.atk, tmp.atk)}<span>${T('attack')}</span><small>${T('you')} ${cur.baseAtk} + ${T('stuff')} ${tmp.gearAtk}</small></div><div class="pill hp"><i>♥</i><b>${tmp.maxHp}</b>${diff(cur.maxHp, tmp.maxHp)}<span>${T('health')}</span><small>${T('you')} ${cur.baseHp} + ${T('stuff')} ${tmp.gearHp}</small></div>`;
   for (const [col, ids] of [['gs-left', ['huvud', 'klader']], ['gs-right', ['instrument', 'tillbehor']]]) {
     $(col).innerHTML = '';
-    for (const id of ids) { const s = SLOT4[id], it = BY4[P.worn[id]], b = document.createElement('button'); b.className = 'slot' + (gFilter === id && gTab === 'items' ? ' on' : '') + (it ? '' : ' empty'); if (it) b.style.setProperty('--rc', tierCol(it)); b.innerHTML = `<img${it ? '' : ' class="ghost"'} src="${icon(it || Object.values(BY4).find((x) => x.slot === id))}" alt=""><small>${slotName(s)}</small>`; b.onclick = () => { gFilter = id; gSel = null; gTab = 'items'; renderGear(); }; $(col).append(b); }
+    for (const id of ids) { const s = SLOT4[id], it = B.wornOf(P)[id], b = document.createElement('button'); b.className = 'slot' + (gFilter === id && gTab === 'items' ? ' on' : '') + (it ? '' : ' empty'); if (it) b.style.setProperty('--rc', tierCol(it)); b.innerHTML = `<img${it ? '' : ' class="ghost"'} src="${icon(it || Object.values(BY4).find((x) => x.slot === id))}" alt=""><small>${slotName(s)}</small>`; b.onclick = () => { gFilter = id; gSel = null; gTab = 'items'; renderGear(); }; $(col).append(b); }
   }
   $('bag-tabs').innerHTML = ''; for (const [id, label] of [['items', T('things')], ['look', T('look')]]) { const b = document.createElement('button'); b.textContent = label; b.className = gTab === id ? 'on' : ''; b.onclick = () => { gTab = id; gSel = null; renderGear(); }; $('bag-tabs').append(b); }
   const grid = $('gear-grid'), sh = $('gear-sheet'); grid.innerHTML = ''; sh.hidden = !gSel;
@@ -200,10 +200,10 @@ function renderGear() {
   const slot = SLOT4[gFilter], list = P.owned.map((id) => BY4[id]).filter((i) => i.slot === gFilter).sort((a, b) => b.power - a.power);
   $('bag-title').innerHTML = `${slotName(slot)} <span>${T('gives')} ${slot.stat === 'atk' ? '⚔ ' + T('attack') : '♥ ' + T('health')}</span>`;
   if (!list.length) { const e = document.createElement('div'), b = document.createElement('button'), ok = shopOpen(); e.className = 'emptybag'; e.innerHTML = `<p>${T('none')}</p>`; b.className = 'btn'; b.textContent = T(ok ? 'goShop' : 'toMap'); b.onclick = () => (ok ? openShop(shopOpen(here()) ? here() : 0) : enterMap(false)); e.append(b); grid.append(e); }
-  for (const it of list) { const eq = P.worn[it.slot] === it.id, c = document.createElement('button'); c.className = 'cell' + (eq ? ' eq' : '') + (gSel === it ? ' sel' : ''); c.style.setProperty('--rc', tierCol(it)); c.innerHTML = `<img src="${icon(it)}" alt="${itemName(it)}"><small>+${it.power} ${sign(it)}</small>${eq ? '<span class="worn">✓</span>' : ''}`; c.onclick = () => { gSel = gSel === it ? null : it; renderGear(); }; grid.append(c); }
-  if (!gSel) return; const it = gSel, eq = P.worn[it.slot] === it.id, b = document.createElement('button'); sh.style.setProperty('--rc', tierCol(it));
+  for (const it of list) { const nu = B.wornOf(P)[it.slot], eq = nu === it, last = B.last(P, it), c = document.createElement('button'); c.className = 'cell' + (eq ? ' eq' : '') + (last ? ' last' : '') + (gSel === it ? ' sel' : ''); c.style.setProperty('--rc', tierCol(it)); c.innerHTML = `<img src="${icon(it)}" alt="${itemName(it)}"><small>+${it.power} ${sign(it)}</small>${eq ? '<span class="worn">✓</span>' : last ? `<span class="tag">${T('level')} ${it.level}</span>` : ''}`; c.onclick = () => { gSel = gSel === it ? null : it; renderGear(); }; grid.append(c); }
+  if (!gSel) return; const it = gSel, eq = B.wornOf(P)[it.slot] === it, last = B.last(P, it), b = document.createElement('button'); sh.style.setProperty('--rc', tierCol(it));
   sh.innerHTML = `<img src="${icon(it)}" alt=""><div><b>${itemName(it)}</b><small style="color:${tierCol(it)}">${tierName(it.ti)}</small><small>${statLine(it)}</small>${powerLine(it)}</div>`;
-  if (!(eq && it.slot === 'instrument')) { b.className = 'btn'; b.textContent = T(eq ? 'off' : 'on'); b.onclick = () => { if (eq) delete P.worn[it.slot]; else P.worn[it.slot] = it.id; gSel = null; save(); renderGear(); }; sh.append(b); }      // instrumentet byts, men tas aldrig av: utan det går det inte att slåss
+  if (!(eq && it.slot === 'instrument')) { b.className = 'btn'; b.disabled = last; b.textContent = last ? `${T('level')} ${it.level}` : T(eq ? 'off' : 'on'); b.onclick = () => { if (eq) delete P.worn[it.slot]; else P.worn[it.slot] = it.id; gSel = null; save(); renderGear(); }; sh.append(b); }      // instrumentet byts, men tas aldrig av: utan det går det inte att slåss
 }
 
 // ---------- Butik: hyllan till höger, hjälten i strid till vänster så att både utseende och kraft syns ----------
@@ -232,7 +232,7 @@ function renderShop() {
 // ---------- Start ----------
 document.title = T('title'); document.querySelector('#who h1').textContent = T('who'); document.querySelector('#gear h2').textContent = T('gear'); $('b-gear').querySelector('span').textContent = T('gear'); $('b-who').querySelector('span').textContent = T('players'); $('turn').textContent = T('turn');
 document.querySelectorAll('.back').forEach((b) => { b.textContent = '◀ ' + T('map'); b.onclick = () => enterMap(false); });
-$('b-gear').onclick = openGear; $('hub').textContent = '◀ ' + T('games'); $('hub').onclick = () => hem(); $('b-who').onclick = () => { sand(); D.sync.push(); P = null; renderWho(); show('who'); };
+$('b-gear').onclick = openGear; $('b-hem').querySelector('span').textContent = T('games'); $('b-hem').onclick = () => hem(); $('hub').textContent = '◀ ' + T('games'); $('hub').onclick = () => hem(); $('b-who').onclick = () => { sand(); D.sync.push(); P = null; renderWho(); show('who'); };
 
 // ---------- Titeln, och sedan vem som spelar ----------
 // Trycket på knappen behövs: utan det får sidan inte spela ljud på en iPad. p = en nyskapad spelare, som går rakt in. Det gör också en ensam spelare.
@@ -269,7 +269,7 @@ function autoSolve(b) {
 async function run(k = 0) {
   const log = window.STAD.log, zz = (s) => new Promise((r) => setTimeout(r, s * 1000)), N = MAP.worlds[k].nodes, res = $('result'); auto = true;
   for (let i = 0; i < N.length; i++) {
-    if (doneOf(i, k)) continue; if (i === CHEST) { window.GAME.play(k, i, N[i], false); log.push('kista, guld ' + P.gold); await zz(1.5); continue; }
+    if (doneOf(i, k)) continue; if (i === VARLDAR[k].kista) { window.GAME.play(k, i, N[i]); log.push('kista, guld ' + P.gold); await zz(1.5); continue; }
     if (i) for (let n = 0; n < 4; n++) { const w = B.wornOf(P), it = B.shelf(P).filter((x) => !P.owned.includes(x.id) && x.level <= B.levelOf(P) && x.price <= P.gold && x.power > (w[x.slot] ? w[x.slot].power : 0))[0]; if (it) B.buy(P, it.id); }
     const t = performance.now(); await startBattle(i, N[i], null, k); const b = battle; while (res.hidden) await zz(0.3);
     log.push(`${N[i].name}: ${Math.round((performance.now() - t) / 1000)} s, ${b.quiz.n} svar, liv ${b.run.hero.hp}/${b.run.hero.maxHp}, nivå ${B.levelOf(P)}, guld ${P.gold}, ${P.owned.length} saker, ${res.querySelector('h2').textContent}`);

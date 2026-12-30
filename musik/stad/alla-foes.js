@@ -4,5 +4,6 @@ import { OKENFOES } from './oken-monster.js';
 import { BUNKERFOES } from './bunker-monster.js';
 import { NATFOES } from './nat-monster.js';
 import { TORNFOES } from './torn-monster.js';
+import { MITTFOES } from './mitt-monster.js';
 export const ALLA_FOES = { stad: FOES, oken: OKENFOES, bunker: BUNKERFOES, nat: NATFOES, torn: TORNFOES };
-export const VARJE_FOE = Object.assign({}, ...Object.values(ALLA_FOES));
+export const VARJE_FOE = Object.assign({}, ...Object.values(ALLA_FOES), MITTFOES);

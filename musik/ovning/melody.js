@@ -14,6 +14,7 @@ import { addSort, addText, addTrad } from './bas.js';
 import { el, addStyle } from './ton.js';
 import { keyboard } from './klav.js';
 import { kulrad } from './kulrad.js';
+import { klocka, nyRunda, trumVid, tonVid, pulsVid } from './klocka.js';
 addStyle(new URL('./melody.css', import.meta.url));
 
 // ---------- Melodierna ----------
@@ -173,8 +174,8 @@ function render(task, ui) {
   const lyssna = lage === 'lyssna', takt = lage === 'takt', guide = !!task.guide && !lyssna;
   const slagAntal = task.slagAntal, slag0 = toner[0].slag, langder = toner.map((t) => t.len);
   const unika = [...new Set(toner.map((t) => t.m))], tonset = [...new Set(B.toner.map((t) => t.m))], basset = [...new Set(B.bas)];
-  // Ljudklockan är måttet. Utan ljud (prov i en flik som aldrig fått ett tryck) står den still, och då får sidans klocka duga.
-  const ljud = A.ready(), klocka = () => (ljud ? A.now() : performance.now() / 1000), tid = () => (ljud ? A.heard() : performance.now() / 1000);
+  // Plattans klocka är måttet (klocka.js), aldrig ljudets: uppgiften går också när ljudet står still.
+  const tid = klocka;
 
   const root = el('div', `mel mel-${lage} wait`), topp = el('div', 'mel-topp'), lampa = el('span', 'mel-puls'), klavdel = el('div', 'mel-klav');
   const rad = kulrad({ toner, visa: lage === 'minne' ? 'dold' : 'bokstav', brott: B.fraser.map(([x]) => x - task.a).filter((x) => x > 0 && x < n) });
@@ -200,15 +201,15 @@ function render(task, ui) {
   // Spelar biten: kulorna blinkar i takt och tangenterna lyser (alla, eller bara den första). komp = bas och trumma till.
   // Svarar med hur många sekunder det tar. t0 = starttid på klockan (annars strax).
   const spela = ({ tempo = M.bpm, slow = false, ljus = 'alla', komp = false, t0 = null } = {}) => {
-    if (ljud) { A.warm('keys', unika); if (komp) A.warm('bassline', basset); }      // först räknas ljuden fram, sedan läggs de i tid
-    const st = (60 / tempo) * (slow ? 1.5 : 1), start = t0 ?? klocka() + 0.1, vantan = start - klocka();
+    if (A.ready()) { A.warm('keys', unika); if (komp) A.warm('bassline', basset); }      // först räknas ljuden fram, sedan läggs de i tid
+    const st = (60 / tempo) * (slow ? 1.5 : 1), start = t0 ?? nyRunda(0.1), vantan = start - klocka();
     rad.spela({ slag: st, vantan, later,
-      lagg: (i, t, s, sek) => { if (ljud) A.note('keys', t.m, { when: start + s, dur: Math.max(0.3, sek * 0.95), vel: 0.85 }); },
+      lagg: (i, t, s, sek) => { tonVid('keys', t.m, { when: start + s, dur: Math.max(0.3, sek * 0.95), vel: 0.85 }); },
       vid: (i, t, sek) => { if (ljus === 'alla' || i === 0) kb.flash(t.m, Math.max(0.1, Math.min(0.32, sek * 0.6))); } });
-    if (komp && ljud) for (let b = 0; b < slagAntal; b++) {
+    if (komp) for (let b = 0; b < slagAntal; b++) {
       const t = start + b * st, abs = slag0 + b;
-      A.drum('hat', { when: t, vel: 0.5 });
-      if (abs % 2 === 0) { A.note('bassline', B.bas[abs / 2] ?? 36, { when: t, dur: st * 1.9, vel: 0.8 }); if (abs % 4 === 0) A.drum('kick', { when: t, vel: 0.7 }); }
+      trumVid('hat', { when: t, vel: 0.5 });
+      if (abs % 2 === 0) { tonVid('bassline', B.bas[abs / 2] ?? 36, { when: t, dur: st * 1.9, vel: 0.8 }); if (abs % 4 === 0) trumVid('kick', { when: t, vel: 0.7 }); }
     }
     return vantan + slagAntal * st;
   };
@@ -229,7 +230,7 @@ function render(task, ui) {
     while (T0 + slagNr * ts < nu + 0.3) {
       const k = slagNr++, t = T0 + k * ts, tung = (k - ankare) % 4 === 0;
       if (t < nu - 0.05) continue;                                // ett slag som redan är förbi (sidan har sovit) hoppas över
-      if (ljud) { A.drum('hat', { when: t, vel: 0.7 }); if (tung) A.drum('kick', { when: t, vel: 0.75 }); }
+      trumVid('hat', { when: t, vel: 0.7 }); if (tung) trumVid('kick', { when: t, vel: 0.75 });
       later(() => slagRitas(k, tung), t - nu);
     }
     later(puls, 0.1);
@@ -237,8 +238,8 @@ function render(task, ui) {
   // Pulsen börjar, biten hörs en gång i takt (bara korta bitar), sedan är det barnets tur. Pulsen går tills barnet är klart.
   const startaTakt = () => {
     stang(); pos = 0; fel = 0; hjalp = 0; hjalpt = false; tryck.length = 0; rad.rensa(); if (ui.progress) ui.progress(0);
-    if (ljud) A.warm('keys', unika);
-    T0 = klocka() + 0.3; slagNr = 0; ankare = RAKNA_IN; pulsPa = true; if (ljud && ui.pulse) ui.pulse(task.taktBpm, T0);
+    if (A.ready()) A.warm('keys', unika);
+    T0 = nyRunda(0.3); slagNr = 0; ankare = RAKNA_IN; pulsPa = true; pulsVid(ui, task.taktBpm, T0);
     puls();
     let s = RAKNA_IN * ts;
     if (guide || slagAntal <= 8) { spela({ tempo: task.taktBpm, t0: T0 + s, ljus: 'alla' }); s += (slagAntal - 0.25) * ts; }
@@ -251,7 +252,7 @@ function render(task, ui) {
     const vill = toner[pos].m;
     if (lyssna) {                                                 // möt-kortet för en melodi: tryck där den börjar. Melodin tystnar då
       if (m !== vill) return;
-      open = false; Q.stop(); rad.stopp(); if (ljud) A.note('keys', m, { dur: 0.6, vel: 0.9 });
+      open = false; Q.stop(); rad.stopp(); tonVid('keys', m, { dur: 0.6, vel: 0.9 });
       kb.enable(false).clear('lyser', 'tapme').mark(m, 'ratt'); rad.nu(-1).satt(0);
       return ui.finish({ meet: true }, 0.4);
     }
