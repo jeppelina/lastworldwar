@@ -149,10 +149,16 @@ export function fx(kind) {
 }
 // När hörs det som ligger på ljudklockan? Används för att bedöma tryck i takt.
 // heard() = den tid på ljudklockan som just nu kommer ur högtalaren, enligt webbläsaren.
+// Webbläsarens egen uppgift (getOutputTimestamp) används bara när den är rimlig: det som hörs ska ligga strax efter ljudklockan.
+// På en del enheter ger den en tid som är fel med flera sekunder, och då står en uppgift i takt still eller rusar (2026-12-30).
 export function heard(perf = performance.now()) {
   if (!ctx) return 0;
-  try { const ts = ctx.getOutputTimestamp(); if (ts && ts.performanceTime > 0) return ts.contextTime + (perf - ts.performanceTime) / 1000; } catch { /* stöds inte */ }
-  return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+  const nu = performance.now(), sedan = (perf - nu) / 1000;
+  try {
+    const ts = ctx.getOutputTimestamp();
+    if (ts && ts.performanceTime > 0) { const h = ts.contextTime + (nu - ts.performanceTime) / 1000, efter = ctx.currentTime - h; if (efter > -0.1 && efter < 1) return h + sedan; }
+  } catch { /* stöds inte */ }
+  return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) + sedan;
 }
 export const latency = () => (ctx ? { base: ctx.baseLatency || 0, out: ctx.outputLatency || 0, sr: ctx.sampleRate } : null);
 

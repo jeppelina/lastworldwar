@@ -193,12 +193,12 @@ function valkort(task, ui, bilder, ratt, ljud, cls = '') {
 addText({
   sv: { rt_trumma: 'Trumma', q_puls: 'Trumma i takt med pulsen', q_tempo: 'Vilken var snabbast?', q_langd: 'Lång eller kort ton?', q_langd3: 'Hur lång var tonen?', q_harmarytm: 'Härma rytmen',
     q_rytmbild: 'Vilken bild är rytmen?', q_lasrytm: 'Trumma klossarna', q_byggrytm: 'Bygg rytmen du hör', q_ekotakt: 'Eko: svara i takt',
-    m_rt_puls: 'Trumma när trumman blinkar', m_rt_pulstyst: 'Pulsen tystnar. Fortsätt trumma', m_rt_snabb: 'Den som blinkar var snabbast', m_rt_langton: 'En lång ton', m_rt_kortton: 'En kort ton',
+    m_rt_puls: 'Lyssna på fyra slag. Trumma sedan med', m_rt_pulstyst: 'Pulsen tystnar. Fortsätt trumma', m_rt_snabb: 'Den som blinkar var snabbast', m_rt_langton: 'En lång ton', m_rt_kortton: 'En kort ton',
     m_rt_harma: 'Lyssna. Trumma sedan likadant', m_rt_kloss: 'Varje kloss är ett slag', m_rt_kortkort: 'Två korta klossar är två snabba slag', m_rt_paus: 'En tom ruta är en paus',
     m_rt_las: 'Trumma en gång för varje kloss', m_rt_bygg: 'Tryck på rutan och byt kloss', m_rt_eko: 'Trumman frågar. Svara likadant i takt' },
   en: { rt_trumma: 'Drum', q_puls: 'Drum along with the beat', q_tempo: 'Which was fastest?', q_langd: 'Long or short note?', q_langd3: 'How long was the note?', q_harmarytm: 'Copy the rhythm',
     q_rytmbild: 'Which picture is the rhythm?', q_lasrytm: 'Drum the blocks', q_byggrytm: 'Build the rhythm you hear', q_ekotakt: 'Echo: answer in time',
-    m_rt_puls: 'Drum when the drum blinks', m_rt_pulstyst: 'The beat goes quiet. Keep drumming', m_rt_snabb: 'The one that blinks was fastest', m_rt_langton: 'A long note', m_rt_kortton: 'A short note',
+    m_rt_puls: 'Listen to four beats. Then drum along', m_rt_pulstyst: 'The beat goes quiet. Keep drumming', m_rt_snabb: 'The one that blinks was fastest', m_rt_langton: 'A long note', m_rt_kortton: 'A short note',
     m_rt_harma: 'Listen. Then drum the same', m_rt_kloss: 'Each block is one beat', m_rt_kortkort: 'Two short blocks are two quick beats', m_rt_paus: 'An empty box is a rest',
     m_rt_las: 'Drum once for each block', m_rt_bygg: 'Tap the box to change the block', m_rt_eko: 'The drum asks. Answer the same, in time' },
 });
@@ -207,21 +207,22 @@ addText({
 // Pulsen hörs och barnet slår med. Fyra slag att lyssna in sig på, sedan bedöms slagen. I tunneln tystnar pulsen, kulan
 // rullar in och barnet håller takten själv. När rundan är slut öppnas tunneln och man ser om slagen låg kvar på pulsen.
 // Första missade rundan är gratis och körs om med blinkande trumma. Andra gången är det fel, och pulsen visas och hörs.
+// Möt-kortet har samma fyra slag att lyssna på som frågan (Jesper 2026-12-30: "lyssna först på fyra och häng på" var bättre).
 addSort('puls', {
   label: 'Trumma i takt', max: PULS.length - 1, weight: 2, meets: ['rt_puls'], meetAt: (s) => (s === 2 ? 'rt_pulstyst' : null),
   make(s) { const p = steg(PULS, s), bpm = rnd(...p.bpm); return { bpm, puls: 60 / bpm, blink: !!p.blink, tol: p.tol, kvot: 0.75, slagen: pulsPlan(p) }; },
-  meet(task, key) { task.bpm = 100; task.puls = 0.6; task.blink = true; task.slagen = key === 'rt_pulstyst' ? pulsPlan({ inr: 0, hord: 4, tyst: 4, ater: 2 }) : pulsPlan({ inr: 0, hord: 8 }); },
+  meet(task, key) { task.bpm = 100; task.puls = 0.6; task.blink = true; task.slagen = key === 'rt_pulstyst' ? pulsPlan({ inr: 0, hord: 4, tyst: 4, ater: 2 }) : pulsPlan({ hord: 4 }); },      // första kortet: fyra slag att lyssna på, fyra att trumma med i
   render(task, ui) {
     const L = (fn, s) => ui.quiz.later(fn, s), plan = task.slagen, n = plan.length, ib = task.puls;
     const rot = el('div', 'rt rt-trum rt-puls'), rem = remsa(n, 0.5), pad = platta(); rot.append(rem.el, pad.el); ui.el.appendChild(rot);
     const prickar = plan.map((s, i) => rem.malPrick(i, s.typ)), tysta = plan.map((s, i) => (s.typ === 'tyst' ? i : -1)).filter((i) => i >= 0);
     const kula = el('i', 'rt-kula dold'); rem.mal.appendChild(kula);
     let tunnel = null; if (tysta.length) { tunnel = el('div', 'rt-tunnel'); tunnel.style.left = (tysta[0] / n) * 100 + '%'; tunnel.style.width = (tysta.length / n) * 100 + '%'; rem.mal.appendChild(tunnel); }
-    let slag = [], tider = [], fel = 0, robot = false, igang = false, stod = task.blink || !!task.guide;
+    let slag = [], tider = [], fel = 0, varv = 0, robot = false, igang = false, stod = task.blink || !!task.guide;
     varm(KLICK, TRUMMA);
     const robotslag = () => plan.forEach((s, i) => { if ((s.rakna || task.guide) && tider[i] - hors() > 0.03) L(() => pad.el.click(), efter(tider[i])); });
     const runda = () => {
-      ui.quiz.stop(); slag = []; rem.tomDu(); igang = true; prickar.forEach((p) => p.classList.remove('traff', 'miss')); if (tunnel) tunnel.classList.remove('oppen');
+      ui.quiz.stop(); slag = []; rem.tomDu(); igang = true; varv++; prickar.forEach((p) => p.classList.remove('traff', 'miss')); if (tunnel) tunnel.classList.remove('oppen');
       const t0 = nu() + 0.3, slut = (n - 1) * ib; tider = plan.map((_, i) => t0 + i * ib); if (ui.pulse) ui.pulse(task.bpm, t0);
       plan.forEach((s, i) => {
         if (s.ljud) trum(KLICK, { when: tider[i], vel: 1.5 });
@@ -237,7 +238,7 @@ addSort('puls', {
       igang = false; pad.peka(false); if (ui.pulse) ui.pulse(0);
       const r = bedomPuls(plan, tider, slag, { tol: task.tol, kvot: task.kvot });
       if (tunnel) tunnel.classList.add('oppen');
-      if (task.guide) { if (slag.length >= 3) return ui.finish({ meet: true }); L(runda, 0.9); return; }      // möt-kortet bedöms inte
+      if (task.guide) { if (slag.length >= 3 || varv >= 3) return ui.finish({ meet: true }); L(runda, 0.9); return; }      // möt-kortet bedöms inte, och efter tre varv går det vidare ändå
       let k = 0; plan.forEach((s, i) => { if (!s.rakna) return; prickar[i].classList.remove('traff', 'miss'); prickar[i].classList.add(r.hit[k++] ? 'traff' : 'miss'); });
       if (r.ok) return ui.finish({ right: true });
       if (++fel === 1) { ui.slip(); stod = true; L(runda, 1.8); return; }      // en gång till, nu med blinkande trumma
@@ -476,7 +477,7 @@ addSort('ekotakt', {
 // Varje tecken har hörts och trummats innan det visas. mot = ett möt-kort.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 addTrad({ id: 'rytm', namn: 'Puls och rytm', om: 'Känna en puls och hålla den, och härma, läsa och bygga korta rytmer med långa slag, korta slag och pauser.', steg: [
-  R('puls', 0, 'Pulsen hörs och trumman blinkar. Tryck på trumman varje gång den blinkar.', 'en puls: slag som kommer jämnt', 5, 'rt_puls'),
+  R('puls', 0, 'Pulsen hörs och trumman blinkar. Lyssna på fyra slag och trumma sedan med.', 'en puls: slag som kommer jämnt', 5, 'rt_puls'),
   R('puls', 0, 'Trumma i takt med pulsen. Trumman blinkar på varje slag. Fyra slag att lyssna på, sedan åtta som räknas.', '', 5),
   R('tempo', 0, 'Två trummor spelar efter varandra. Den som blinkar var snabbast.', 'en puls kan vara snabb eller långsam', 5, 'rt_snabb'),
   R('tempo', 0, 'Två trummor, den ena dubbelt så snabb. Vilken var snabbast?', '', 5),
