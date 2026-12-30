@@ -16,15 +16,23 @@
 <link rel="stylesheet" href="./start.css">
 </head>
 <body>
-<!-- Den gemensamma startsidan: vem som spelar, och vilket spel. start.js -->
+<!-- Den gemensamma startsidan: vem som spelar, och vilket spel. start.js, och bilderna i scen.js -->
 <section id="hem" class="screen on">
-  <h1>Vem spelar?</h1>
+  <h1>Vem möter kejsaren?</h1>
+  <div id="hjaltar"></div>
+  <button id="ny" hidden>+ Ny spelare</button>
   <button id="cloud" class="grey" aria-label="För föräldrar: logga in och synka">☁</button>
-  <div id="barn"></div>
   <div id="spel">
-    <button class="dorr engelska"><span class="bild"><canvas></canvas><canvas></canvas></span><span class="skylt"><b>The Last World War</b><small><i>Engelska</i><em></em></small></span></button>
-    <button class="dorr musik"><span class="bild"><canvas></canvas><canvas></canvas></span><span class="skylt"><b>Musikriket</b><small><i>Musik</i><em></em></small></span><span class="hanglas" hidden aria-hidden="true"></span></button>
+    <button class="dorr engelska" aria-label="The Last World War, engelska"><canvas></canvas><span>Engelska<em></em></span></button>
+    <button class="dorr musik" aria-label="Musikriket, musik"><canvas></canvas><span>Musik<em></em></span><i class="hanglas" hidden></i></button>
   </div>
+  <form id="skapa" hidden autocomplete="off">
+    <input id="s-namn" maxlength="12" placeholder="Vad heter du?" aria-label="Namn" autocapitalize="words" autocorrect="off" spellcheck="false">
+    <div id="s-har"><button type="button" data-d="-1" aria-label="Förra frisyren">◀</button><b></b><button type="button" data-d="1" aria-label="Nästa frisyr">▶</button></div><div class="sw" id="s-harfarg"></div><div class="sw" id="s-hud"></div>
+    <div class="val" id="s-laser"><button type="button" data-l="1">Kan läsa lite</button><button type="button" data-l="0">Läser inte än</button></div>
+    <div class="acts"><button type="button" class="btn alt" id="s-av">Tillbaka</button><button class="btn" id="s-klar">Klar</button></div>
+    <button type="button" id="s-in">Har ni spelat förut? Logga in</button>
+  </form>
 </section>
 
 <section id="parent" class="screen">

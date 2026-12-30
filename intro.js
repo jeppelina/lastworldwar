@@ -460,7 +460,7 @@ function vista(pal, o) {
         g.push(kx, at(kx), 0, 1); drawKidBack(g, kids[0], t, { ph: 0 }); g.pop();
         g.push(kx + 24, at(kx + 24)); drawPage(g, t, { back: true, hop: max(0, round(sin(t * 4) * 3)) }); g.pop();
       } else {
-        const spots = [[-20, 0.8, 1, {}], [-2, 1, 2, {}], [16, 0.9, 0, { point: true }]];
+        const spots = kids.length === 1 ? [[4, 1, 0, { point: true }]] : kids.length === 2 ? [[-12, 0.9, 1, {}], [10, 1, 0, { point: true }]] : [[-20, 0.8, 1, {}], [-2, 1, 2, {}], [16, 0.9, 0, { point: true }]];      // så många barn som familjen har spelare
         for (const [dx, k, li, oo] of spots) { g.push(kx + dx, at(kx + dx) + (k > 1 ? 1 : 0), 0, k); drawKidBack(g, kids[li % kids.length], t, { ...oo, ph: dx }); g.pop(); }
       }
       // Ordgnistor som svävar uppåt
@@ -852,7 +852,7 @@ function makeStage(root, fixedT) {
 
 // Titelskärmen. Fyller elementet el, animerad pixelscen, spelets namn och en stor Play-knapp. Anropar onPlay vid tryck.
 // Returnerar en funktion som städar bort allt (timrar, DOM). Skärmen ligger kvar tills städfunktionen anropas.
-// Valfritt: looks (de tre barnens utseende, samma format som hjältens look), t (fryst tid, för arket).
+// Valfritt: looks (barnens utseende, en till tre, samma format som hjältens look), t (fryst tid, för arket).
 export function showTitle(el, { onPlay, looks, t } = {}) {
   const root = makeRoot(el), stage = makeStage(root, t);
   stage.set(vista(DUSK, { title: true, kids: looks && looks.length ? looks : LOOKS, sparks: 26 }));
@@ -901,4 +901,4 @@ export function playIntro(el, { play, onDone, look, base = 'audio/intro/', scene
 }
 
 // Byggstenar som berättelsens scener (story-scenes.js) återanvänder: scenen med rot och bildslinga, figurerna och småverktygen.
-export { makeRoot, makeStage, drawPage, drawFarTower, shard, spark, halo, glow, cloud, disc, box, sceneStar, C as PAL, hash, ease, clamp, lerp };
+export { DUSK, sky, ridge, fill, bay, fbm, mix, rays, mod, makeRoot, makeStage, drawPage, drawFarTower, shard, spark, halo, glow, cloud, disc, box, sceneStar, C as PAL, hash, ease, clamp, lerp };

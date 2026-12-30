@@ -25,7 +25,7 @@ import * as B from './bag.js';
 import { T, lang, tierName, itemName, slotName, spellName, hairName } from './text.js';
 import * as D from '../../start/gemensam.js';
 import { skicka, hamta } from './synk.js';
-import { scen, varldAv } from './kort.js';
+import { buhne, musiktitel } from '../../start/scen.js';
 
 const Q = new URLSearchParams(location.search), ALL = Q.has('alla'), KEY = 'musik-stad' + (ALL ? '-alla' : '');
 const $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLocaleString('sv-SE'), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -233,11 +233,10 @@ $('b-gear').onclick = openGear; $('b-who').onclick = () => { if (Q.has('p') || P
 // Trycket på knappen behövs: utan det får sidan inte spela ljud på en iPad.
 const PUBLIK = location.protocol === 'https:', hem = () => { sand(); D.sync.push(); location.href = START; };
 function titel(p) {
-  const el = document.createElement('div'); el.id = 'titel'; el.innerHTML = `<canvas></canvas><canvas></canvas><h1>${T('title')}</h1><button class="spela">▶ ${T('play')}</button><button class="hem">◀ ${T('games')}</button>`; document.body.append(el);
-  const [a, b] = el.querySelectorAll('canvas'); let rita = null, bredd = 0, slut = false;
-  const matt = () => { const w = el.clientWidth || 1024, h = el.clientHeight || 768, H2 = 112, W2 = Math.max(120, Math.min(260, Math.round(H2 * w / h))); if (W2 !== bredd) { bredd = W2; rita = scen(a, b, W2, H2, { P: p, look: look(p), varld: varldAv(p) }, { x: W2 * 0.4, k: 1, gy: 88 }); } };
-  const loop = () => { if (slut) return; matt(); rita(performance.now() / 1000); setTimeout(loop, 50); }; loop();
-  el.querySelector('.hem').onclick = hem; el.querySelector('.spela').onclick = () => { slut = true; el.remove(); A.unlock(); D.helskarm(); P = p; enterMap(true); introFilm(here()); };
+  const el = document.createElement('div'); el.id = 'titel'; el.innerHTML = `<h1>${T('title')}</h1><button class="spela">▶ ${T('play')}</button><button class="hem">◀ ${T('games')}</button>`; document.body.append(el);
+  const alla = D.aktiva().map((i) => S.profiles[i]); if (!alla.includes(p)) alla.push(p);
+  const b = buhne(el, musiktitel({ hjaltar: alla.map((q) => ({ q, jag: q === p })), rita: (g, h, t) => hero(g, h.q, null, { t }) }));
+  el.querySelector('.hem').onclick = hem; el.querySelector('.spela').onclick = () => { b.stop(); el.remove(); A.unlock(); D.helskarm(); P = p; enterMap(true); introFilm(here()); };
 }
 if (PUBLIK && !ALL && !(Q.has('p') && D.musikOppen())) location.replace(START);
 else {

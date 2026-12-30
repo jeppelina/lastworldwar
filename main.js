@@ -12,6 +12,7 @@ import * as R from './rules.js';
 import { K, version as BV, nodes as BAL_NODES } from './balance.js';
 import * as sync from './sync.js';
 import { SYNC_CONFIG } from './sync-config.js';
+import { finns, SKAPAD } from './start/gemensam.js';
 import { openGym } from './gym.js';
 import { openWordPage } from './wordpage.js';
 import { MINI, miniFor } from './minigames/index.js';
@@ -208,9 +209,12 @@ function enterAs(p) {
   adopt(P); sync.sync(); enterMap(true); greetSparks(); storyEnter();
 }
 $('hub').onclick = () => { sync.push(); location.href = 'start/'; };
+// Bara de spelare som finns visas: en annan familj som får länken skapar sina egna på startsidan (start/) och ser aldrig tomma platser.
+// Demospelaren syns bara för ett hushåll som är inloggat, och där den redan är upplåst.
+const syns = (p) => (p.demo ? sync.status().signedIn || sync.status().needsLogin || sessionStorage.getItem('lv-demo') === '1' : finns(S.profiles.indexOf(p)));
 function renderWho() {
   const list = $('who-list'); list.innerHTML = ''; stages.length = 0; initStages();
-  S.profiles.forEach((p) => {
+  S.profiles.filter(syns).forEach((p) => {
     const b = document.createElement('button'), c = document.createElement('canvas');
     stage(c, 2, () => gearOf(p), () => p.look, () => p.skills);
     b.append(c, p.name); const sm = document.createElement('small'); sm.textContent = `Level ${p.level}`; b.appendChild(sm);
@@ -400,10 +404,10 @@ function bossGate(k, p = P) {
   const G = K.gate && K.gate.boss, c = contentFor(k, p); if (!G || !c) return null;
   const items = c.items.filter((it) => counts(it, p)), n = items.length, have = countAt(p.words || {}, items, G.tier);
   const need = Math.min(p.young ? K.young.bossMax || Infinity : Infinity, Math.ceil((p.young ? K.young.bossShare : G.share) * n - 1e-9)), forced = !!(p.open && p.open[R.WORLD_IDS[k]]), best = practiceNode(k, p);
-  // Finns ingen bana att öva på hålls bossen öppen: mätaren får aldrig stänga in ett barn.
+  // Finns ingen bana att öva på hålls bossen öppen: mätaren får aldrig stänga in ett barn. (En helt ny spelare har inte klarat första banan, och då sover bossen.)
   // Krav på ord från tidigare världar (K.gate.boss.also, v32), till exempel tio ord från värld 1 på Gold. De övas i den världens
   // ordgym, som alltid finns, så de håller bossen stängd även när det inte finns någon bana att öva på här.
-  const reqs = [{ world: k + 1, tierI: G.tier, tier: TIERS[G.tier].name, color: TIERS[G.tier].color, have, need, ok: have >= need || best < 0, main: true }, ...alsoReqs(k, p)];
+  const reqs = [{ world: k + 1, tierI: G.tier, tier: TIERS[G.tier].name, color: TIERS[G.tier].color, have, need, ok: have >= need || (best < 0 && isDone(k, 0, p)), main: true }, ...alsoReqs(k, p)];
   const miss = reqs.find((r) => !r.ok && !r.main);
   return { n, have, need, left: Math.max(0, need - have), tier: TIERS[G.tier].name, forced, best, reqs, mainOk: reqs[0].ok, gym: miss ? miss.gymWorld : -1, open: forced || reqs.every((r) => r.ok) };
 }
@@ -514,7 +518,7 @@ function renderBar() {
   const cv = (id, w, h) => { const c = $(id); if (c.width !== w * 3) { c.width = w * 3; c.height = h * 3; } return c.getContext('2d'); };
   const ctx = cv('b-gear-c', 24, 24); ctx.clearRect(0, 0, 72, 72); ctx.drawImage(full, 81, 36, 72, 72, 0, 0, 72, 72);
   // Players: familjens tre hjältar bredvid varandra. (Butiken har ingen knapp här sedan 2026-11-16: den är en plats i varje värld.)
-  const pg = new Sharp(40, 24, 3); S.profiles.filter((q) => !q.demo).forEach((p, i) => { pg.push(i * 12 - 15, 2, 0, 0.55); SFX.drawHeroWithSkills(pg, p.look, gearOf(p), { t: 0.9, noShadow: true, noPet: true, noFx: true, busy: true }, lookOf(p.skills), null); pg.pop(); });
+  const pg = new Sharp(40, 24, 3); S.profiles.filter((q) => !q.demo && syns(q)).forEach((p, i, alla) => { pg.push(i * 12 - 15 + (3 - alla.length) * 6, 2, 0, 0.55); SFX.drawHeroWithSkills(pg, p.look, gearOf(p), { t: 0.9, noShadow: true, noPet: true, noFx: true, busy: true }, lookOf(p.skills), null); pg.pop(); });
   pg.paint(cv('b-who-c', 40, 24));
   const bg = new Sharp(24, 24, 3), COVER = ramp('#7a4cc0'), PAGE = ramp('#f4ead0'), GOLD = ramp('#f2b632');
   bg.begin(); bg.poly([[3, 6], [12, 8], [21, 6], [21, 19], [12, 21], [3, 19]], COVER, 3); bg.end();
@@ -1303,6 +1307,7 @@ function namesForm() {
   const pct = (x) => Math.round(x * 100);
   return '<h3>Spelarna</h3><p class="dim">Namnen och inställningarna sparas i hushållets konto och syns på alla enheter som är inloggade.</p><div id="names">' +
     S.profiles.map((p, i) => {
+      if (!syns(p)) return '';
       const k = curWorldIdx(p), g = bossGate(k, p), wid = R.WORLD_IDS[k], forced = !!(p.open && p.open[wid]), bossDone = isDone(k, R.nodeCount(k) - 1, p);
       const gate = !g || bossDone ? '' : `<small>${worldTitle(k)}: ${g.quest ? `${g.have} av ${g.n} uppdrag klara, bossen öppnar när alla är det` : `${g.have} av ${g.n} ord är ${g.tier} eller bättre, bossen öppnar vid ${g.need}`}.</small><button type="button" class="btn alt big" data-o="${i}">${forced ? 'Bossen är öppnad för hand. Stäng igen' : 'Öppna bossen för hand'}</button>`;
       const sp = p.sparks || { earned: 0, level: 0, bosses: 0, book: 0 }, used = p.skills ? SK.spent(p.skills) : 0;
@@ -1348,7 +1353,9 @@ function bindNames() {
 function renderParent(msg = '') {
   const s = sync.status(), box = $('parent-box');
   const when = s.lastSyncAt ? new Date(s.lastSyncAt).toLocaleString('sv-SE') : 'aldrig';
-  if (!s.signedIn) {
+  if (!s.signedIn && localStorage.getItem(SKAPAD)) {      // spelarna är skapade här utan konto: allt ligger på enheten, och ett konto får inte blandas in
+    box.innerHTML = '<p>Allt sparas på den här enheten. Lägg spelet på hemskärmen så rensar inte enheten sparningen.</p>' + namesForm(); bindNames();
+  } else if (!s.signedIn) {
     box.innerHTML = `<p>${s.needsLogin ? 'Inloggningen har gått ut. Logga in igen, inget är förlorat.' : 'Logga in med hushållskontot för att spara framstegen i molnet och dela dem mellan enheter. Utan inloggning sparas allt bara på den här enheten.'}</p>
       <form id="pf"><input id="pf-email" type="email" autocomplete="username" placeholder="E-post" required><input id="pf-pass" type="password" autocomplete="current-password" placeholder="Lösenord" required><button class="btn">Logga in</button><button type="button" class="btn alt" id="pf-new">Skapa nytt konto</button></form>
       <p class="msg">${msg}</p><p class="dim">Väntar på att skickas: ${s.pending}</p>` + namesForm();
@@ -1405,11 +1412,12 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.se
   sync.subscribe(onSync);
   renderWho(); renderCloud();
   // Titelskärm, och introfilmen första gången på den här enheten (går att trycka förbi).
-  const root = $('title-root'), looks = S.profiles.map((p) => p.look);
+  if (FROM_HUB < 0 && !S.profiles.some(syns)) { if (sync.status().signedIn) { await sync.sync(); S.profiles.forEach(adopt); } if (!S.profiles.some(syns)) return location.replace('start/'); renderWho(); }      // ny här: skapa en spelare först
+  const root = $('title-root'), looks = S.profiles.filter((p) => !p.demo && syns(p)).map((p) => p.look);
   const off = showTitle(root, { looks, onPlay: () => {
     unlock(); off(); goFullscreen();
-    const go = () => { S.seenIntro = true; save(); if (FROM_HUB >= 0) { history.replaceState(null, '', location.pathname); return enterAs(S.profiles[FROM_HUB]); } renderWho(); show('who'); };
-    if (S.seenIntro) go(); else playIntro(root, { play, look: looks[0], onDone: go });
+    const go = () => { S.seenIntro = true; save(); if (FROM_HUB >= 0) { history.replaceState(null, '', location.pathname); return enterAs(S.profiles[FROM_HUB]); } const alla = S.profiles.filter(syns); if (alla.length === 1) return enterAs(alla[0]); renderWho(); show('who'); };      // bara en spelare: rakt in
+    if (S.seenIntro) go(); else playIntro(root, { play, look: FROM_HUB >= 0 ? S.profiles[FROM_HUB].look : looks[0], onDone: go });
   } });
   window.__game = { listenStory: (k, i) => maybeStory({ win: true, force: true }, k, i, MAP.worlds[k].nodes[i], MAP.worlds[k], () => console.log('story done')), S: () => S, P: () => P, art, battle: () => battle, map: () => MAP, gate: (k) => bossGate(k), goal: (k) => goalOf(k), openGoal, practice: (k) => practiceTarget(k), openBook, mapInfo: pushMapInfo, startBattle: (k, i) => startBattle(k, i, MAP.worlds[k].nodes[i], MAP.worlds[k]), openShop, shopOpen: (k) => shopOpen(k), openGear, levelUp, mini: () => mini, openMini: (k, slot) => { const w = MAP.worlds[k], nd = typeof slot === 'number' ? w.nodes[slot] : w.side.find((x) => x.slot === slot); openMini(k, slot, nd); }, miniWords, pick: (n) => { P = S.profiles[n]; enterMap(true); }, tempo: (x) => (TEMPO = x), bossData: () => BOSSDATA,
     // banans boksida: sidan som är öppen (eller null), vredena i balance.js, och ljudkön (för provkörning)

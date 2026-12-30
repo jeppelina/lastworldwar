@@ -15,7 +15,7 @@ canvas, img { image-rendering:pixelated; }
 
 #title-root { position:absolute; inset:0; }
 /* Vem spelar */
-#who { align-items:center; justify-content:center; gap:20px; background:radial-gradient(circle at 50% 40%, #3a4380, #171a2e); }
+#who { align-items:center; justify-content:center; gap:20px; background:linear-gradient(#07061a, #1f1856 45%, #46297a 78%, #8c3f74); }
 #who h1 { margin:0; font-size:28px; }
 #who-list { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
 #who-list button { background:var(--panel); border:3px solid var(--line); border-radius:20px; padding:10px 14px 14px; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:20px; }
