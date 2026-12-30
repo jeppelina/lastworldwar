@@ -126,7 +126,15 @@ function pushMap() {
 }
 function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V, k) => [V.id, B.karta(P, k)])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar().catch(() => {}); }
 function enterMap(jump) { if (quiz) quiz.stop(); if (battle) battle.destroy(); battle = quiz = null; $('result').hidden = true; show('map'); renderBar(); if (!$('map-frame').src) $('map-frame').src = 'karta/index.html' + (lang === 'en' ? '?lang=en' : ''); else if (MAP) syncMap(jump); }
+// Trådvyn (tradvy.js) finns bara för provspelaren: alla trådar, hur de ligger i världarna, och varje steg att prova.
+let vyn = null;
+async function openTradar() {
+  A.unlock(); let O, M; try { O = await ovningar(); M = await import('./tradvy.js'); } catch (e) { console.warn('trådvyn', e); return toast(T('intehamtad')); }
+  show('tradar'); if (vyn) return vyn.rita();
+  vyn = M.tradVy($('tradar'), { hem: () => enterMap(false), spela: (k, i) => startBattle(i, MAP.worlds[k].nodes[i], null, k), A, EarQuiz: O.EarQuiz, TRADAR: O.TRADAR, SORTS: O.SORTS, prewarm });
+}
 function renderBar() {
+  $('b-trad').hidden = !(P.demo || DEMO); $('b-trad').onclick = openTradar;
   $('me-name').textContent = nameOf(P); $('me-lw').textContent = T('level'); $('me-level').textContent = B.levelOf(P); $('me-xp').style.width = 100 * (P.xp % B.LVL) / B.LVL + '%';
   const cv = (id, w, h, draw) => { const c = $(id), g = new Sharp(w, h, 3); c.width = w * 3; c.height = h * 3; draw(g); g.paint(c.getContext('2d')); };
   cv('b-gear-c', 24, 24, (g) => { fitInstrument(g, instOf(B.wornOf(P)), 24); });
@@ -307,6 +315,6 @@ async function run(k = 0) {
   }
   log.push('klart');
 }
-window.STAD = { log: [], run, film: visaFilm, S, B, A, FOES, wrong: false, me: () => P, battle: () => battle, map: () => MAP, save, show, openGear, openShop, enterMap, pick(i) { bortTitel(); P = S.profiles[i]; enterMap(true); }, start(i, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], null, k); }, async trad(i, spec, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], (await ovningar()).level(spec), k); }, auto(on) { auto = on; if (on && battle) autoSolve(battle); }, mute(on) { A.unlock(); A.mute(on); }, // STAD.rapport() visar per spelare vilka övningssteg som gått sämst (rätt, fel, andel). Bygger på svaren i barnets sparfil.
+window.STAD = { log: [], tradar: openTradar, vyn: () => vyn, run, film: visaFilm, S, B, A, FOES, wrong: false, me: () => P, battle: () => battle, map: () => MAP, save, show, openGear, openShop, enterMap, pick(i) { bortTitel(); P = S.profiles[i]; enterMap(true); }, start(i, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], null, k); }, async trad(i, spec, k = 0) { return startBattle(i, MAP.worlds[k].nodes[i], (await ovningar()).level(spec), k); }, auto(on) { auto = on; if (on && battle) autoSolve(battle); }, mute(on) { A.unlock(); A.mute(on); }, // STAD.rapport() visar per spelare vilka övningssteg som gått sämst (rätt, fel, andel). Bygger på svaren i barnets sparfil.
   async rapport(n = 15) { const { rapport } = await ovningar(); return S.profiles.map((p, i) => { const r = rapport(p.ear || {}).slice(0, n); console.log(nameOf(p)); console.table(r); return r; }); },
   reset() { localStorage.removeItem(KEY); location.reload(); } };
