@@ -8,7 +8,9 @@ import { VARLDAR, CHEST } from './banor.js';
 
 export const FREE = 'instrument.gitarr.tra.strale';                       // skrotgitarren som alla börjar med
 export const LVL = 100;                                                    // xp per nivå, lika mycket hela vägen
-const GOLD = { start: 60, win: 215, again: 0.4, tired: 0.7, lost: 0.5, boss: 1.6, chest: 1 };      // tired: samma bana igen samma dag ger mindre och mindre
+// win: guld för en bana på nivå 1. 215 till och med 2026-12-30: då gav varje bana ungefär två saker, och efter värld 1 hade ett barn
+// köpt 13 saker. Med 85 räcker första banan till en träsak, och sedan blir det ungefär en sak på varannan eller var tredje bana.
+const GOLD = { start: 60, win: 85, again: 0.4, tired: 0.7, lost: 0.5, boss: 1.6, chest: 1 };      // tired: samma bana igen samma dag ger mindre och mindre
 // Fiendernas liv, mätt i vanliga träffar av en hjälte på banans nivå, och deras skada som andel av hjältens liv.
 const FOE = { 1: { hp: 3.5, atk: 0.18 }, 2: { hp: 4.7, atk: 0.23 }, 3: { hp: 6.1, atk: 0.28 }, boss: { hp: 13, atk: 0.092, every: 4 } };      // every: slår också utan fel, efter så många svar
 
@@ -55,13 +57,14 @@ export function settle(P, k, i, res, day = dayOf()) {
 export function openChest(P, k = 0) { const g = chestGold(k), d = P.done[VARLDAR[k].id]; P.gold += g; d[CHEST] = 1; return g; }
 
 // ---------- Fienderna ----------
-// Det en hjälte brukar ha på en nivå: ett instrument mellan förra och nuvarande steget och en del av dagens kläder. Den som
-// har köpt nytt slår snabbare än så, den som inte har köpt något långsammare. Banans nivå räknas, inte hjältens, så att
-// extra övning på en tidigare bana alltid hjälper.
+// Det en hjälte brukar ha på en nivå: ett instrument från förra steget och inga kläder. Den som har köpt nytt slår snabbare
+// än så. Antagandet sänktes 2026-12-30 tillsammans med guldet (förut ett instrument mellan förra och nuvarande steget och en
+// del av kläderna): med mindre guld har barnen färre saker, och banorna ska gå att klara ändå. bag.test.mjs visar försöken
+// per bana. Banans nivå räknas, inte hjältens, så att extra övning på en tidigare bana alltid hjälper.
 const pw = (slot, type, ti) => BY4[`${slot}.${type}.${TIERS[ti].mat}${slot === 'instrument' ? '.strale' : ''}`].power;
 export function expected(level) {
-  const h = heroStats({ level, eq: {} }), t = tierAt(level), p = Math.max(0, t - 1);
-  return { atk: h.baseAtk + (pw('instrument', 'gitarr', t) + pw('instrument', 'gitarr', p)) / 2, maxHp: h.baseHp + (level > 1 ? 0.35 : 0) * (pw('klader', 'nit', p) + pw('huvud', 'phones', p) + pw('tillbehor', 'ampback', p)) };
+  const h = heroStats({ level, eq: {} }), p = Math.max(0, tierAt(level) - 1);
+  return { atk: h.baseAtk + pw('instrument', 'gitarr', p), maxHp: h.baseHp };
 }
 export function foes(k, i, defs, P, day = dayOf()) {
   const B = VARLDAR[k].banor[i], ex = expected(Math.min(B.rec, levelOf(P))), first = !doneOf(P, k, i), gold = levelGold(k, i, first, first ? 1 : replayFactor(P, k, i, day)), size = (t) => (t === 'boss' ? 5 : t), w = B.fights.reduce((n, [t]) => n + size(t), 0);
