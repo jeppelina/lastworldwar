@@ -136,7 +136,8 @@ function renderBar() {
 // ---------- Strid ----------
 // Provspelaren (Demo, ?demo) möter varje bana så som ett barn gör första gången: banans nya steg är nya, med sina möt-kort, och det
 // gamla sitter. Annars hoppas allt över som provspelaren redan har klarat, och de lätta första stegen syns aldrig. Läget börjar om i varje
-// bana. Det som inte är läge (eget komp, mätningar) sparas som vanligt.
+// bana. Det som inte är läge (eget komp, mätningar) sparas som vanligt. Hjälten slåss med den styrka som just den banan är gjord för (rec):
+// på nivå 43 tar en strid slut efter ett par frågor, och det mesta i banan hinner aldrig komma.
 const LAGE = ['step', 'streak', 'fel', 'seen', 'klar', 'sist', 'svar', 'nr'];
 function demoLage(p, level) {
   const E = { ...p.ear, step: {}, streak: {}, fel: {}, seen: {}, klar: {}, sist: {}, svar: {}, nr: 5 };
@@ -157,7 +158,7 @@ async function startBattle(i, node, prov, k = 0) {                              
   if (battle) battle.destroy(); show('battle');
   const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear;
   quiz = new EarQuiz({ level, state: lage, save: prova ? () => { for (const x in lage) if (!LAGE.includes(x)) P.ear[x] = lage[x]; save(); } : save }); const mine = quiz;
-  battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
+  battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: prova ? B.expected(L.rec) : B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
     words: [], quiz, mini: false, play: () => Promise.resolve(), sfx, voiceIdle: () => mine.idle(), onEnd: (r) => endBattle(r, i, node, k) });
   battle.$('.flee').textContent = T('giveup'); const tint = document.createElement('div'); tint.className = V.land + '-tint'; battle.$('.scene').insertBefore(tint, battle.$('.floaters'));
   quiz.onSlip = (task) => { if (task) task.slips = (task.slips || 0) + 1; if (battle) battle.note(T('oops'), '#ffe14d'); }; quiz.onProgress = (p) => battle && battle.charge(p); quiz.onPulse = (bpm, start) => battle && battle.pulse(bpm, start); if (auto) autoSolve(battle);
