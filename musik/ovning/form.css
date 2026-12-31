@@ -1,0 +1,52 @@
+/* Form: musikens delar (form.js). Allt eget börjar på fo-. */
+
+/* Korten i fo_lika och fo_rad: en rad plattor per kort. Fyra kort ligger två och två, så att plattorna blir stora. */
+.card.ear .fo-ic { width:min(90cqw, calc(78cqh * var(--kvot, 3))); height:auto; overflow:visible; }
+.cards.n3:has(.fo-ic), .cards.n4:has(.fo-ic) { max-width:900px; }
+.cards.n4:has(.fo-ic) { grid-template-columns:repeat(2, 1fr); }
+.cards.wait .card.ear:has(.fo-ic) { opacity:.74; }
+/* Plattan vars del låter just nu */
+.fo-p { transform-box:fill-box; transform-origin:center; transition:transform .12s, filter .12s; }
+.fo-p.fo-nu { transform:scale(1.13); filter:drop-shadow(0 0 3px #ffd84a) drop-shadow(0 0 3px #ffd84a) brightness(1.08); }
+
+/* Ytan i fo_lagg, fo_pussel och fo_lat: överst raden av platser, under den bitarna att lägga, pilen och bocken. */
+.fo { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; gap:clamp(6px, 1.4vmin, 10px); container-type:size; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  --fo-plats:min(33cqh, 116px, calc((100cqw - 40px) / var(--n, 4) - 12px)); --fo-bit:min(44cqh, 150px, calc((100cqw - 240px) / var(--k, 3) - 16px)); --fo-knapp:min(32cqh, 92px); }
+.fo button { font-family:inherit; margin:0; padding:0; border:0; background:none; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+.fo-svg { display:block; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.fo-rad { flex:none; display:flex; align-items:center; justify-content:center; gap:clamp(6px, 1.6vmin, 12px); padding:clamp(5px, 1.2vmin, 9px) 14px; background:#fffdf4; border:3px solid #1d1b2e; border-radius:18px; box-sizing:border-box; }
+.fo-plats { flex:none; width:var(--fo-plats); height:var(--fo-plats); border-radius:20%; box-sizing:border-box; transition:box-shadow .12s, transform .12s; }
+.fo-plats:not(.fo-lagd) { border:3px dashed #1d1b2e55; background:#1d1b2e0d; }
+.fo-plats.fo-ram-r:not(.fo-lagd), .fo-plats.fo-ram-x:not(.fo-lagd) { border-style:solid; }
+.fo-plats.fo-ram-r { box-shadow:0 0 0 4px #e0483c; }
+.fo-spoke { opacity:.3; }
+/* Nästa plats: där hamnar biten */
+.fo-plats.fo-nasta { border-color:#12924a; background:#b9ffd655; animation:fo-nasta .9s ease-in-out infinite; }
+.fo-plats.fo-ram-r.fo-nasta { animation-name:fo-nasta-r; }
+@keyframes fo-nasta { 50% { box-shadow:0 0 0 5px #b9ffd6; } }
+@keyframes fo-nasta-r { 50% { box-shadow:0 0 0 4px #e0483c, 0 0 0 9px #b9ffd6; } }
+.fo-nere { flex:1; min-height:0; align-self:stretch; display:flex; align-items:center; justify-content:center; gap:clamp(10px, 2.4vmin, 22px); }
+.fo-val { display:flex; align-items:center; justify-content:center; gap:clamp(8px, 2vmin, 16px); }
+.fo-bit { flex:none; width:var(--fo-bit); height:var(--fo-bit); border-radius:20%; transition:filter .2s, transform .12s; }
+.fo-bit.fo-borta { visibility:hidden; }
+.fo-knappar { display:flex; align-items:center; gap:clamp(8px, 2vmin, 14px); }
+.fo .fo-pil, .fo .fo-bock { flex:none; width:var(--fo-knapp); height:var(--fo-knapp); border-radius:50%; display:grid; place-items:center; box-sizing:border-box; opacity:.32; transition:opacity .2s; }
+.fo .fo-pil { background:linear-gradient(#7c6cff, #4b3bd6); border:3px solid #2c2190; box-shadow:0 5px 0 #2c2190; padding:4%; }
+.fo .fo-bock { background:linear-gradient(#5fe39a, #27b866); border:3px solid #12924a; box-shadow:0 5px 0 #12924a; color:#04220f; font-size:calc(var(--fo-knapp) * .52); font-weight:900; line-height:1; }
+.fo .fo-redo { opacity:1; }
+/* Det som låter just nu lyser gult. Det som pekas ut pulserar grönt. */
+.fo-plats.fo-nu, .fo-bit.fo-nu { box-shadow:0 0 0 5px #ffd84a; transform:scale(1.07); }
+.fo-plats.fo-ram-r.fo-nu { box-shadow:0 0 0 4px #e0483c, 0 0 0 9px #ffd84a; }
+.fo .tapme { animation:fo-peka .9s ease-in-out infinite; }
+@keyframes fo-peka { 50% { transform:scale(1.08); box-shadow:0 0 0 7px #b9ffd6; } }
+/* Ett tryck syns alltid, också när ytan är låst */
+.fo .fo-ner > svg, .fo .fo-bock.fo-ner, .fo .fo-pil.fo-ner > svg { animation:fo-ner .16s ease-out; }
+@keyframes fo-ner { 0%, 45% { transform:scale(.9); } }
+.fo .fo-nej, .fo .fo-skaka { animation:fo-skaka .45s; }
+@keyframes fo-skaka { 20% { transform:translateX(-7px); } 50% { transform:translateX(7px); } 80% { transform:translateX(-4px); } }
+/* Lyssna först: bitarna är nedtonade tills förlagan har hörts */
+.fo.wait .fo-bit, .fo.wait .fo-knappar { filter:saturate(.45) brightness(.72); }
+.fo.fo-klar .fo-rad { border-color:#12924a; box-shadow:0 0 0 4px #b9ffd6; }
+.fo.fo-facit .fo-rad { border-color:#12924a; box-shadow:0 0 0 4px #b9ffd6; }
+/* På en låg skärm (liggande mobil) får frågerutan mer höjd, så att platser och bitar blir stora nog att trycka på */
+@media (max-height: 500px) { .quiz:has(.fo) { height:min(62dvh, 250px); } .quiz:has(.cards.n4 .fo-ic) { height:min(58dvh, 230px); } }

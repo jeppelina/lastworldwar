@@ -1,0 +1,44 @@
+/* Uttryck (uttryck.js). Allt eget börjar på ut-. Ytan fyller frågerutan: bredd upp till 940 px, höjd 140 till 360 px. */
+
+/* Kortens bilder: kulorna i fartbilderna blinkar i tur och ordning när korten har öppnats, i samma takt som mellanrummen. */
+.ut-bl { transform-box:fill-box; transform-origin:center; }
+.cards:not(.wait) .ut-bl { animation:ut-bl 2.6s linear infinite; }
+@keyframes ut-bl { 0%, 6% { fill:#ffe35c; transform:scale(1.25); } 11%, 100% { fill:#2b8fe0; transform:none; } }
+
+/* Tryck när musiken ändras: till vänster ringen som visar musiken, till höger den stora knappen. */
+.ut { flex:1; min-width:0; min-height:0; display:flex; gap:14px; align-items:stretch; justify-content:center; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+.ut button { font-family:inherit; margin:0; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+.ut-scen { flex:1; min-width:0; position:relative; display:grid; place-items:center; overflow:hidden; border-radius:18px; border:3px solid #fff3; background:linear-gradient(#2a2740, #1d1b2e); container-type:size; }
+.ut-lage { --d:min(44cqw, 56cqh); width:var(--d); height:var(--d); transform:translateY(var(--y, 0)) scale(var(--s, 1)); transition:transform .12s ease-out; }
+.ut-ring { width:100%; height:100%; box-sizing:border-box; display:grid; place-items:center; border-radius:50%; border:calc(var(--d) * .1) solid #c9641a; background:radial-gradient(circle at 36% 30%, #ffe9c4, #f5a94a 58%, #ee8f2c); box-shadow:0 0 0 4px #1d1b2e; transition:background-color .1s, border-color .1s, opacity .15s; }
+.ut-ring.ut-slar { animation:ut-slar .24s ease-out; } @keyframes ut-slar { 0%, 35% { transform:scale(1.17); filter:brightness(1.3); } }
+.ut-ikon { width:62%; display:grid; place-items:center; pointer-events:none; } .ut-ikon .ic { width:100%; height:auto; display:block; }
+.ut-vanta .ut-ring { opacity:.55; }
+/* Ändringen syns i samma stund som den hörs. Ringen byter färg, och varje sorts ändring har sin egen bild. */
+.ut-bytt .ut-ring { border-color:#0f8f7a; background:radial-gradient(circle at 36% 30%, #dcfff6, #5fdcc4 58%, #2fc9b0); }
+/* Tyst: ringen fryser, blek och stilla. */
+.ut-h-tyst.ut-bytt .ut-ring { border-color:#8fb7e8; background:radial-gradient(circle at 36% 30%, #ffffff, #dcebff 58%, #b9d3f5); opacity:.8; }
+.ut-h-tyst.ut-bytt .ut-lage { --s:.86; }
+/* Stark: liten ring blir stor. */
+.ut-h-stark .ut-lage { --s:.42; } .ut-h-stark.ut-bytt .ut-lage { --s:1.5; }
+/* Ljusare: som kulorna i örats tråd. Mörk ton sitter lågt, är stor och mörk. Ljus ton sitter högt, är liten och ljus. */
+.ut-h-ljus .ut-lage { --y:34%; --s:.84; } .ut-h-ljus.ut-bytt .ut-lage { --y:-40%; --s:.56; }
+.ut-h-ljus .ut-ring { border-color:#2b2470; background:radial-gradient(circle at 36% 30%, #a99cf0, #5b47c8 58%, #4634a8); }
+.ut-h-ljus.ut-bytt .ut-ring { border-color:#c79a12; background:radial-gradient(circle at 36% 30%, #fffbe0, #ffe25c 58%, #f5cf3a); }
+/* Hackigt blir mjukt: en streckad kant blir hel. */
+.ut-h-mjuk .ut-ring { border-style:dashed; } .ut-h-mjuk.ut-bytt .ut-ring { border-style:solid; }
+/* Nytt instrument: bilden i ringen byts (uttryck.js) och ringen byter färg. */
+.ut-h-inst .ut-ring { background:radial-gradient(circle at 36% 30%, #fff8ea, #ffe2b0 58%, #f8c987); } .ut-h-inst.ut-bytt .ut-ring { background:radial-gradient(circle at 36% 30%, #f1fffb, #b9f1e6 58%, #8fe3d3); }
+
+/* Knappen: stor, rund och röd. Den trycks ner vid varje tryck, också när det inte räknas. */
+.ut-knapp { flex:none; align-self:center; height:min(92%, 250px); aspect-ratio:1; max-width:44%; padding:0; border:0; border-radius:50%; display:grid; place-items:center; background:radial-gradient(circle at 36% 28%, #ff9c92, #e5484d 55%, #b82d33); box-shadow:0 8px 0 #7d1a1f, 0 0 0 6px #1d1b2e; touch-action:none; }
+.ut-topp { width:56%; aspect-ratio:1; border-radius:50%; border:5px solid #fff8; background:radial-gradient(circle at 36% 28%, #ffc2bb, #ee5f63 60%); pointer-events:none; }
+.ut-knapp.ut-ner { animation:ut-ner .16s ease-out; } @keyframes ut-ner { 0%, 55% { transform:translateY(6px) scale(.95); box-shadow:0 2px 0 #7d1a1f, 0 0 0 6px #1d1b2e; } }
+.ut-knapp.ut-skaka { animation:ut-skaka .4s; } @keyframes ut-skaka { 20%, 60% { transform:translateX(-9px); } 40%, 80% { transform:translateX(9px); } }
+.ut-knapp.tapme { animation:ut-peka .9s ease-in-out infinite; } @keyframes ut-peka { 50% { transform:scale(1.06); box-shadow:0 8px 0 #7d1a1f, 0 0 0 6px #1d1b2e, 0 0 0 16px #b9ffd6; } }
+.ut-vanta .ut-knapp { filter:saturate(.6) brightness(.85); }
+/* Facit: här, när musiken ändras, skulle knappen tryckas. */
+.ut-knapp.ut-har { box-shadow:0 8px 0 #12924a, 0 0 0 6px #1d1b2e, 0 0 0 16px #b9ffd6; animation:ut-har .5s ease-out 3; } @keyframes ut-har { 0%, 40% { transform:scale(1.1); } }
+.ut-ratt .ut-knapp { background:radial-gradient(circle at 36% 28%, #c9ffdc, #27b866 55%, #12924a); box-shadow:0 8px 0 #0b6a35, 0 0 0 6px #1d1b2e, 0 0 0 14px #b9ffd6; }
+.ut-ratt .ut-topp { border-color:#fffc; background:radial-gradient(circle at 36% 28%, #e4ffee, #49d17d 60%); }
+@media (max-height: 520px) { .ut { gap:10px; } .ut-knapp { height:min(96%, 190px); box-shadow:0 5px 0 #7d1a1f, 0 0 0 4px #1d1b2e; } }

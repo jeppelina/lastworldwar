@@ -1,0 +1,41 @@
+/* Hemtonens ytor (hem.js). Kulraden står i kulrad.css, tangenterna i klav.css och korten i game/style.css. Här står bara det egna. */
+.hm { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px; --hm-kula:clamp(32px, 6.2vmin, 50px); }
+.hm-topp { flex:none; display:flex; align-items:center; gap:8px; min-width:0; }
+.hm .kulrad { flex:1; --kula:var(--hm-kula); }
+.hm-klav { flex:1; min-height:0; }
+/* Huset efter raden: dit ska melodin. Det pulserar när sista tonen ska bytas. */
+.hm-mal { flex:none; width:calc(var(--hm-kula) * 1.9); display:grid; place-items:center; }
+.hm-mal svg, .hm-hus svg { display:block; width:100%; height:auto; overflow:visible; }
+.hm-mal.hm-pek { animation:hmpuls .8s ease-in-out infinite; }
+/* Den tomma platsen sist i raden syns som ett hål */
+.hm .kulrad .kr-paus .kr-hal { display:block; }
+/* Neutrala kulor: tonernas färg och bokstav visas inte, så att bara örat avgör */
+.hm-neutral .kulrad .tonkula circle:first-child { fill:#9fb0d8; }
+.hm-neutral .kulrad .tonkula text { display:none; }
+.hm-neutral .kulrad .kr-streck { background:#9fb0d8; }
+/* Lyssna först: tangenterna är nedtonade tills det är barnets tur. Det som lyser eller är rättat syns ändå. */
+.hm .klav .tang { transition:filter .2s; }
+.hm-vanta .klav .tang:not(.lyser):not(.ratt):not(.fel) { filter:brightness(.74) saturate(.7); }
+/* Huset på hemtangenten */
+.hm .klav .tang .hm-hus { position:absolute; left:50%; top:36%; width:min(66%, 58px); transform:translate(-50%, -50%); pointer-events:none; }
+
+/* Ta melodin hem: kulorna att välja bland och bocken */
+.hm-nere { flex:1; min-height:0; display:flex; align-items:stretch; justify-content:center; gap:clamp(10px, 2vw, 22px); }
+.hm-val { flex:1 1 0; min-width:60px; max-width:190px; min-height:60px; padding:0; margin:0; cursor:pointer; display:grid; place-items:center; container-type:size; border-radius:18px; border:3px solid #1d1b2e; background:linear-gradient(#f7f1e3, #e3d8bf); box-shadow:0 5px 0 #8f8266; transition:opacity .2s, filter .2s, transform .1s; -webkit-tap-highlight-color:transparent; }
+/* Kulan sitter lite högre ju ljusare tonen är (--h går från 0 till 1) */
+.hm-val svg { display:block; width:min(60cqw, 60cqh, 104px); height:auto; transform:translateY(calc((.5 - var(--h, .5)) * 24cqh)); }
+.hm-val.hm-ner, .hm-bock.hm-ner { transform:translateY(3px); }
+.hm-val.hm-vald { background:linear-gradient(#fff9c2, #ffe35c); box-shadow:0 0 0 5px #ffd84a, 0 5px 0 #c9a11e; }
+.hm-val.hm-ratt { background:linear-gradient(#d9ffe6, #7fe0a4); border-color:#12924a; box-shadow:0 0 0 4px #b9ffd6, 0 5px 0 #12924a; }
+.hm-val.hm-fel { background:linear-gradient(#ffd3d3, #ff8a8a); border-color:#9c1f1f; box-shadow:0 0 0 4px #ffc9c9, 0 5px 0 #9c1f1f; animation:shake .35s; }
+.hm-bock { flex:none; align-self:center; width:clamp(64px, 13vmin, 100px); aspect-ratio:1; padding:0; margin:0 0 0 clamp(4px, 2vw, 22px); cursor:pointer; display:grid; place-items:center; border-radius:50%; border:3px solid #1d1b2e; background:#2fae62; box-shadow:0 5px 0 #1b7a43; transition:opacity .2s, filter .2s, background .2s; -webkit-tap-highlight-color:transparent; }
+.hm-bock svg { display:block; width:62%; height:auto; }
+.hm-bock.av { background:#9aa0b8; box-shadow:0 5px 0 #6b7190; }
+.hm-bock.hm-nej { animation:shake .35s; }
+.hm-vanta .hm-val, .hm-vanta .hm-bock { opacity:.5; filter:saturate(.6); }
+.hm-klar .hm-val:not(.hm-ratt):not(.hm-fel) { opacity:.35; } .hm-klar .hm-bock { opacity:.35; }
+.hm-val.hm-pek, .hm-bock.hm-pek { animation:hmpuls .8s ease-in-out infinite; }
+@keyframes hmpuls { 50% { transform:scale(1.07); box-shadow:0 0 0 7px #ffd84a, 0 5px 0 #8f8266; filter:brightness(1.06); } }
+.hm-mal.hm-pek { border-radius:12px; }
+/* På en låg skärm (liggande mobil) får frågerutan lite mer höjd, så att både kulrad och knappar ryms */
+@media (max-height: 500px) { .quiz:has(.hm) { height:min(56dvh, 240px); } .hm { gap:5px; } }

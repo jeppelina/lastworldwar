@@ -1,0 +1,32 @@
+/* Ytan till an_var (andring.js): en rad neutrala kulor, en per ton. Storleken styrs av --an-kula (kulans diameter). */
+.an-var { --an-kula:clamp(60px, min(10.5vw, 15dvh), 92px); --an-lyft:1; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; gap:8px; user-select:none; -webkit-user-select:none; }
+/* Lamporna över raden: en prick lyser första gången frasen hörs, två prickar andra gången */
+.an-varv { flex:none; display:flex; gap:12px; }
+.an-pip { display:flex; gap:6px; align-items:center; justify-content:center; min-width:52px; height:28px; padding:0 12px; box-sizing:border-box; border-radius:14px; background:#3b4263; border:3px solid #1d1b2e; opacity:.6; transition:transform .12s, background .12s, opacity .12s; }
+.an-pip b { width:10px; height:10px; border-radius:50%; background:#fff; }
+.an-pip.an-pa { background:#ffd84a; opacity:1; transform:scale(1.14); } .an-pip.an-pa b { background:#1d1b2e; }
+.an-en .an-varv { visibility:hidden; }
+/* Raden: varje plats är en knapp som är lika hög som raden, så att träffytan är stor */
+.an-rad { flex:1; min-height:0; align-self:stretch; display:flex; align-items:stretch; justify-content:center; padding:0 10px; border-radius:20px; background:#f3efe2; box-shadow:inset 0 -3px 0 #d6cfb9; }
+.an-plats { position:relative; flex:0 1 calc(var(--an-kula) * 1.24); min-width:60px; min-height:60px; margin:0; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.an-kula, .an-skugga { position:absolute; left:50%; top:50%; width:var(--an-kula); height:var(--an-kula); margin:calc(var(--an-kula) / -2) 0 0 calc(var(--an-kula) / -2); box-sizing:border-box; border-radius:50%; }
+.an-kula { background:radial-gradient(circle at 34% 30%, #ffffffb8 0 12%, #8d9bc4 13%); border:4px solid #1d1b2e; transition:transform .3s cubic-bezier(.3, 1.35, .5, 1), box-shadow .1s, opacity .2s, filter .2s; }
+.an-skugga { display:none; border:4px dashed #8d8672; background:#fffdf4; transition:transform .1s, background .1s; }
+/* Lyssna först: kulorna är nedtonade tills frasen har hörts. Kulan som låter syns ändå tydligt. */
+.an-var.wait .an-kula { opacity:.55; filter:saturate(.6); } .an-var.wait .an-blink .an-kula { opacity:1; filter:none; }
+.an-plats.an-blink .an-kula { transform:scale(1.16); box-shadow:0 0 0 6px #ffd84a; transition:none; }
+/* Ett tryck när det inte är barnets tur: kulan nickar till */
+.an-plats.an-nej .an-kula { animation:an-nej .28s ease-out; } @keyframes an-nej { 40% { transform:scale(.9); } }
+/* Möt-kortet: kulan som ändrades pekas ut */
+.an-plats.an-tapme .an-kula { animation:an-tapme .9s ease-in-out infinite; } @keyframes an-tapme { 50% { transform:scale(1.12); box-shadow:0 0 0 8px #b9ffd6, 0 0 0 11px #12924a; } }
+.an-plats.an-fel .an-kula { background:radial-gradient(circle at 34% 30%, #ffffffb8 0 12%, #e2473d 13%); animation:an-skak .45s; } @keyframes an-skak { 20%, 60% { transform:translateX(-7px); } 40%, 80% { transform:translateX(7px); } }
+/* Facit: en streckad ring står kvar där tonen var, och kulan flyttar sig dit tonen hamnade. Gul och uppåt = ljusare, mörk och neråt = mörkare. */
+.an-plats.an-flytt .an-skugga { display:block; }
+.an-plats.an-flytt .an-kula { transform:translateY(calc(var(--an-kula) * var(--an-f, 0) * var(--an-lyft))); box-shadow:0 0 0 5px #49d17d; }
+.an-plats.an-upp .an-kula { background:radial-gradient(circle at 34% 30%, #ffffffd0 0 12%, #ffe25c 13%); }
+.an-plats.an-ner .an-kula { background:radial-gradient(circle at 34% 30%, #ffffff90 0 12%, #4a36b0 13%); }
+.an-plats.an-nu-var .an-skugga { background:#ffd84a; border-style:solid; border-color:#1d1b2e; transform:scale(1.12); }
+.an-plats.an-nu-blev .an-kula { transform:translateY(calc(var(--an-kula) * var(--an-f, 0) * var(--an-lyft))) scale(1.16); box-shadow:0 0 0 5px #49d17d, 0 0 0 11px #ffd84a; transition:none; }
+.an-var.an-facit .an-plats:not(.an-flytt):not(.an-fel) .an-kula { opacity:.5; }
+/* På en låg skärm (liggande mobil) är lamporna mindre och kulan flyttar sig kortare, så att den ryms i raden */
+@media (max-height: 500px) { .an-var { --an-kula:60px; --an-lyft:.62; gap:4px; } .an-pip { height:20px; min-width:42px; border-width:2px; } .an-pip b { width:8px; height:8px; } }

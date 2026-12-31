@@ -1,0 +1,70 @@
+/* Slag: stora och små, starka och svaga (meter.js). Allt eget börjar på ta-. Ytan fyller frågerutan: bredd upp till 940 px, höjd 140 till 360 px. */
+.ta { flex:1; min-width:0; min-height:0; display:flex; gap:10px; user-select:none; -webkit-user-select:none; touch-action:manipulation; --ta-stor:#f08a2c; --ta-liten:#35b0a0; --ta-ink:#1d1b2e; }
+.ta button { font-family:inherit; margin:0; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+
+/* Uppgifterna i takt: kulraden överst och trumman (eller plattorna) under. På en låg skärm (liggande mobil) ligger de bredvid varandra. */
+.ta-takt { flex-direction:column; align-items:stretch; }
+.ta-nere { flex:1; min-height:0; display:flex; gap:10px; align-items:stretch; justify-content:center; }
+@media (max-height: 520px) { .ta-takt { flex-direction:row; } .ta-takt .ta-remsa { flex:1; height:auto; } .ta-takt > .ta-platta { flex:none; width:clamp(120px, 21vw, 190px); align-self:stretch; border-radius:20px; } .ta-takt .ta-nere { flex:none; width:clamp(200px, 36vw, 300px); } .ta-skylt { width:38%; } }
+
+/* Kulraden: tiden från vänster till höger. Stora kulor är stora eller starka slag, små kulor små eller svaga. Under dem barnets egna slag. */
+.ta-remsa { position:relative; flex:none; height:clamp(80px, 34%, 116px); display:flex; flex-direction:column; background:#fffdf4; border:3px solid var(--ta-ink); border-radius:16px; overflow:hidden; --d:clamp(20px, 4.2vmin, 32px); }
+.ta-storsma .ta-remsa { --d:clamp(24px, 5.2vmin, 40px); }
+.ta-rad { position:relative; min-height:0; } .ta-mal { flex:2.4; } .ta-du { flex:1; background:#ece4cf; border-top:2px dashed #1d1b2e33; }
+.ta-zon { position:absolute; top:0; bottom:0; }
+.ta-zon.in { background:#1d1b2e17; border-right:2px dashed #1d1b2e44; } .ta-zon.in::before { content:"👂"; position:absolute; left:4px; top:0; font-size:clamp(14px, 2.8vmin, 21px); opacity:.8; }
+.ta-zon.stor { background:#ffedcf; } .ta-zon.sma { background:#d8f3ee; }
+.ta-kula { position:absolute; top:50%; width:var(--d); aspect-ratio:1; border-radius:50%; background:var(--ta-stor); border:3px solid var(--ta-ink); transform:translate(-50%, -50%); box-sizing:border-box; }
+.ta-kula.liten { width:calc(var(--d) * .52); border-width:2.5px; background:var(--ta-liten); }
+.ta-kula.in { opacity:.6; }
+.ta-kula.nu { animation:ta-nu .24s ease-out; } @keyframes ta-nu { 0%, 55% { transform:translate(-50%, -50%) scale(1.5); box-shadow:0 0 0 6px #ffd84a; opacity:1; } }
+.ta-kula.traff { background:#27b866; box-shadow:0 0 0 3px #b9ffd6; }
+.ta-kula.miss { background:#fff; border-color:#e03a3a; }
+.ta-streck { position:absolute; top:50%; width:7px; height:64%; border-radius:4px; background:#2b6fe0; transform:translate(-50%, -50%); animation:ta-ner2 .16s ease-out; } @keyframes ta-ner2 { 0% { transform:translate(-50%, -50%) scale(1.7); } }
+.ta-streck.stor { width:11px; height:84%; background:#d9602f; }
+.ta-ring { position:absolute; top:50%; z-index:1; width:calc(var(--d) * 1.5); aspect-ratio:1; border-radius:50%; border:4px solid #f0a020; transform:translate(-50%, -50%); box-sizing:border-box; pointer-events:none; }
+.ta-ring.dold { display:none; }
+/* När svaret är givet sätter frågerutan ett märke uppe till höger. Kulraden drar sig undan, så att sista slaget syns. */
+@media (min-height: 521px) { .quiz.ok .ta-remsa, .quiz.bad .ta-remsa { margin-right:84px; } }
+
+/* Trumman: en stor platta att slå på. Den svarar alltid på ett tryck. Före barnets tur är den nedtonad. */
+.ta-platta { flex:1; min-width:0; min-height:60px; display:grid; place-items:center; padding:0; border:0; border-radius:26px; background:linear-gradient(#4a5190, #2f3565); box-shadow:0 6px 0 #171b30; container-type:size; touch-action:none; transition:filter .2s; }
+.ta-platta.ta-ensam { align-self:center; width:min(100%, 480px); }
+.ta-skinn { width:min(70cqw, 70cqh); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 38% 32%, #fffdf4, #f3e7c6 58%, #dcc999); border:4px solid var(--ta-ink); box-shadow:0 0 0 7px #d9602f, 0 0 0 10px var(--ta-ink); pointer-events:none; }
+.ta-platta.slar .ta-skinn { animation:ta-slar .22s ease-out; } @keyframes ta-slar { 0%, 45% { transform:scale(1.09); background:#ffe35c; box-shadow:0 0 0 7px #d9602f, 0 0 0 10px #1d1b2e, 0 0 0 18px #ffd84a; } }
+.ta-platta.ner .ta-skinn { animation:ta-ner .14s ease-out; } @keyframes ta-ner { 0%, 40% { transform:scale(.92); background:#cfe3ff; } }
+.ta-platta.tapme { box-shadow:0 6px 0 #171b30, 0 0 0 7px #b9ffd6; }      /* ramen lyser stilla: en ram som blinkar i egen takt stör pulsen */
+.ta-takt:not(.tur) .ta-platta { filter:saturate(.5) brightness(.76); }
+/* Spela starkt och svagt: en stor platta (bastrumman) och en liten (hi-hat) */
+.ta-platta.ta-stor { flex:1.7; } .ta-platta.ta-liten { flex:1; background:linear-gradient(#3f6f6a, #24504b); box-shadow:0 6px 0 #12302d; }
+.ta-liten .ta-skinn { width:min(46cqw, 46cqh); background:radial-gradient(circle at 38% 32%, #fff8d0, #f2d25a 58%, #c9a11e); box-shadow:0 0 0 5px var(--ta-liten), 0 0 0 8px var(--ta-ink); }
+.ta-platta.ta-liten.tapme { box-shadow:0 6px 0 #12302d, 0 0 0 7px #b9ffd6; }
+
+/* Skylten vid trumman: en stor kula = slå stora slag, små kulor = slå små slag. Den poppar till när bilden byter. */
+.ta-skylt { flex:none; width:clamp(120px, 24%, 220px); display:grid; place-items:center; background:#ffedcf; border:3px solid var(--ta-ink); border-radius:18px; overflow:hidden; }
+.ta-skylt[data-lager="sma"] { background:#d8f3ee; }
+.ta-skylt .ic { width:92%; height:auto; max-height:92%; overflow:visible; }
+.ta-skylt.byt { animation:ta-byt .5s ease-out; } @keyframes ta-byt { 0%, 40% { transform:scale(1.12); box-shadow:0 0 0 7px #ffd84a; } }
+
+/* Delarna i kortens bilder lyser när de låter (möt-kort och facit) */
+.ta-sl { transform-box:fill-box; transform-origin:center; transition:transform .07s, filter .07s; }
+.ta-sl.ta-nu { transform:scale(1.32); filter:brightness(1.3) drop-shadow(0 0 3px #ffb400); }
+
+/* Vilka slag var starka: en rad kulor att trycka på (liten = svag, stor = stark) och en bock */
+.ta-vilka { align-items:stretch; justify-content:center; }
+.ta-platser { flex:1; min-width:0; max-width:820px; display:flex; align-items:stretch; padding:6px 8px; background:#fffdf4; border:3px solid var(--ta-ink); border-radius:16px; }
+.ta-plats { flex:1; min-width:0; min-height:64px; position:relative; display:grid; place-items:center; padding:0; border:0; border-radius:12px; background:none; transition:opacity .2s; }
+.ta-boll { width:clamp(20px, 2.9vw, 30px); aspect-ratio:1; border-radius:50%; background:var(--ta-liten); border:3px solid var(--ta-ink); box-sizing:border-box; transition:width .12s ease-out, background .12s; pointer-events:none; }
+.ta-plats.stor .ta-boll { width:clamp(38px, 5.4vw, 56px); background:var(--ta-stor); }
+.ta-plats.fast .ta-boll { box-shadow:0 0 0 4px #1d1b2e22; }
+.ta-plats.nu .ta-boll { animation:ta-blink .24s ease-out; } @keyframes ta-blink { 0%, 55% { transform:scale(1.3); box-shadow:0 0 0 6px #ffd84a; } }
+.ta-plats.nustark .ta-boll { animation:ta-blinkstark .28s ease-out; } @keyframes ta-blinkstark { 0%, 55% { transform:scale(1.22); box-shadow:0 0 0 9px #ffd84a; filter:brightness(1.2); } }
+.ta-plats.bytt .ta-boll { animation:ta-bytt .18s ease-out; } @keyframes ta-bytt { 0% { transform:scale(.7); } }
+.ta-plats.tapme { animation:ta-peka .9s ease-in-out infinite; } @keyframes ta-peka { 50% { background:#b9ffd6; box-shadow:0 0 0 4px #12924a; } }
+.ta-plats.streck::before { content:""; position:absolute; left:-3px; top:10%; bottom:10%; width:6px; border-radius:3px; background:var(--ta-ink); }
+.ta-plats.rattad .ta-boll { border-color:#e03a3a; box-shadow:0 0 0 4px #ffc9c9; }
+.ta-klar { flex:none; width:clamp(72px, 11%, 104px); min-height:60px; padding:0; border:0; border-radius:16px; color:#fff; font-size:clamp(26px, 5.4vmin, 44px); line-height:1; background:linear-gradient(#4fd68a, #1fa25a); box-shadow:0 4px 0 #0f6a37; transition:opacity .2s, filter .2s; }
+.ta-klar:active { transform:translateY(3px); }
+.ta-klar.tapme { animation:ta-klarpeka .9s ease-in-out infinite; } @keyframes ta-klarpeka { 50% { transform:scale(1.06); box-shadow:0 0 0 7px #b9ffd6, 0 4px 0 #0f6a37; } }
+.ta-vilka.vanta .ta-plats, .ta-vilka.vanta .ta-klar { pointer-events:none; } .ta-vilka.vanta .ta-klar { opacity:.5; filter:saturate(.6); }
+.ta-vilka.klart .ta-platser { border-color:#12924a; background:#e9fbe9; box-shadow:0 0 0 4px #b9ffd6; }

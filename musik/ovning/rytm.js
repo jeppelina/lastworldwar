@@ -247,7 +247,7 @@ addSort('puls', {
       kula.classList.toggle('dold', !(stod || tunnel)); kula.style.transition = 'none'; kula.style.left = rem.x(0);
       L(() => { kula.style.transition = `left ${slut}s linear`; kula.style.left = rem.x(n - 1); }, efter(t0));
       const klart = efter(tider[n - 1] + ib * 0.6); L(dom, klart); pad.peka(false); if (robot) robotslag();
-      clearTimeout(vakt); vakt = setTimeout(() => { if (igang && nr === varv && !task.done && rot.isConnected) dom(); }, (klart + 1.2) * 1000);
+      clearTimeout(vakt); vakt = setTimeout(() => { if (igang && nr === varv && !task.done && rot.isConnected && !(typeof rot.closest === 'function' && rot.closest('[hidden]'))) dom(); }, (klart + 1.2) * 1000);      // en gömd yta (trådvyn stänger så) döms inte
     };
     // Mätning som följer med barnets läge till databasen, så att det går att se vad som hände på en platta som krånglar.
     const matt = (r) => { try { const st = ui.quiz.state; if (!st) return; (st.matt ||= {}).puls = { os: OS, ljud: A.ready() ? (ljudGar() ? 'gar' : 'still') : (A.context() ? A.context().state : 'inget'), ut: Math.round(utvag() * 1000), klick, stum, tryck, slag: slag.length, traff: r.traff, av: r.n, skift: Math.round((r.skift || 0) * 1000), takt: Math.round((r.takt || 0) * 100), varv }; } catch { /* mätningen får aldrig stoppa uppgiften */ } };
