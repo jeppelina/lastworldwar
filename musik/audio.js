@@ -1,9 +1,12 @@
 // Musiklabbet: uppspelning med Web Audio. Ljuden räknas fram av synth.js, sparas som buffertar och läggs ut på ljudklockan.
 // En enda AudioContext, en gemensam utgång med kompressor (så att ackord inte spricker) och lite rumsklang.
 import * as S from './synth.js';
+import { ljudvakt, packaUpp } from '../ljudvakt.js';
 
-let ctx = null, master = null, send = null;
-const cache = new Map(), live = new Set();
+let ctx = null, master = null, send = null, tyst = false, rum = null, vakt = null;
+let omFn = null; export const onOm = (fn) => { omFn = fn; };           // får veta varför ljudet gjordes om
+// Framräknade ljud sparas, men bara så många som får plats: en platta med lite minne låser sig eller startar om sidan.
+const cache = new Map(), live = new Set(), TAK = 40e6; let vikt = 0;
 const KEY = 'musik-sound';
 // Valen på sidan Sounds: trumset, bas, gitarr och tangenter. De gäller i hela labbet.
 export const prefs = Object.assign({ kit: 'tight', bass: 'bass', gtr: 'crunch', keys: 'piano', vol: 0.9 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
@@ -24,7 +27,7 @@ const BASE = new URL('./samples/', import.meta.url);
 let manifest = null, manifestP = null;
 const sbuf = new Map(), sstate = new Map(), swait = new Map(); let hatFlip = 0;
 const getManifest = () => manifestP || (manifestP = fetch(new URL('manifest.json', BASE)).then((r) => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); }).then((m) => (manifest = m)));
-const decode = (ab) => new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+export const decode = packaUpp;       // går också när ljudet har somnat
 // 'none', 'loading', 'ready' eller 'error' för ett inspelat instrument eller trumset.
 export const sampleState = (id) => sstate.get(id) || 'none';
 export const isSampled = (id) => id in FALLBACK || id in KITBACK;
@@ -52,39 +55,31 @@ export const ready = () => !!ctx && ctx.state === 'running';
 export const now = () => (ctx ? ctx.currentTime : 0);
 export const context = () => ctx;
 export const output = () => master;       // hit kopplas annat ljud (rösten), så att volym och tyst läge gäller det också
-// Varje tryck väcker ljudet om det har somnat. En platta stänger av ljudet vid skärmlås, samtal och appbyte, och släpper
-// bara fram det igen från ett tryck (och kartan är en egen ram, så trycket där räknas inte här). Ibland säger ljudet
-// att det går fast klockan står still: då stängs det av och slås på igen (2026-12-30).
-let vaktTid = -1, vaktNar = 0;
-function vakna() {
-  if (!ctx) return;
-  if (ctx.state !== 'running') { ctx.resume().catch(() => {}); vaktNar = 0; return; }
-  const n = performance.now();
-  if (vaktNar && n - vaktNar > 400 && n - vaktNar < 30000 && ctx.currentTime === vaktTid) { ctx.suspend().catch(() => {}); ctx.resume().catch(() => {}); }
-  vaktTid = ctx.currentTime; vaktNar = n;
+// Ljudet: en utgång med kompressorer och rumsklang. Görs om från början när plattan har stängt av det gamla (ljudvakt.js).
+// Ljud som redan är framräknade fungerar i den nya också.
+function bygg() {
+  const AC = window.AudioContext || window.webkitAudioContext, gammal = ctx; ctx = new AC({ latencyHint: 'interactive' });
+  if (gammal) { for (const h of live) { try { h.src.onended = null; h.src.stop(); } catch { /* redan slut */ } } live.clear(); try { gammal.close().catch(() => {}); } catch { /* redan stängd */ } }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* äldre iOS */ }   // låter också när tyst-knappen är på
+  master = ctx.createGain(); master.gain.value = tyst ? 0 : prefs.vol;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16;
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+  master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
+  if (!rum || rum.sampleRate !== ctx.sampleRate) { rum = ctx.createBuffer(2, Math.round(1.3 * ctx.sampleRate), ctx.sampleRate); rum.copyToChannel(S.room(ctx.sampleRate, 1.3, 5), 0); rum.copyToChannel(S.room(ctx.sampleRate, 1.3, 6), 1); }
+  const conv = ctx.createConvolver(); conv.buffer = rum; send = ctx.createGain(); send.gain.value = 1; send.connect(conv); conv.connect(master);
 }
 // Måste anropas från ett tryck: webbläsaren släpper inte fram ljud annars.
 export function unlock() {
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC({ latencyHint: 'interactive' });
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* äldre iOS */ }   // låter också när tyst-knappen är på
-    master = ctx.createGain(); master.gain.value = prefs.vol;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16;
-    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
-    master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
-    const conv = ctx.createConvolver(), ir = ctx.createBuffer(2, Math.round(1.3 * ctx.sampleRate), ctx.sampleRate);
-    ir.copyToChannel(S.room(ctx.sampleRate, 1.3, 5), 0); ir.copyToChannel(S.room(ctx.sampleRate, 1.3, 6), 1); conv.buffer = ir;
-    send = ctx.createGain(); send.gain.value = 1; send.connect(conv); conv.connect(master);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume(); });
-    for (const typ of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(typ, vakna, true);
-    loadChosen();
-  }
-  if (ctx.state !== 'running') ctx.resume();      // också efter ett samtal eller appbyte ('interrupted' i Safari)
+  if (!ctx) { bygg(); vakt = ljudvakt({ ctx: () => ctx, nytt: bygg, logg: (varfor) => { if (omFn) omFn(varfor); } }); loadChosen(); }
+  else vakt.kolla();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});      // också efter ett samtal eller appbyte ('interrupted' i Safari)
   return ctx;
 }
 function buffer(key, make) {
   let b = cache.get(key);
-  if (!b) { const x = make(ctx.sampleRate); b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.copyToChannel(x, 0); cache.set(key, b); }
+  if (b) { cache.delete(key); cache.set(key, b); return b; }                 // det som används sist ligger sist
+  const x = make(ctx.sampleRate); b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.copyToChannel(x, 0); cache.set(key, b); vikt += b.length * 4;
+  for (const [k, g] of cache) { if (vikt <= TAK || k === key) break; cache.delete(k); vikt -= g.length * 4; }
   return b;
 }
 // Spela en buffert. dur = hur länge tonen hålls innan den släpps (annars klingar den ut själv).
@@ -134,7 +129,7 @@ export function drum(name, o = {}) {
   return fire(buf, { when, gain: (DGAIN[name] || 0.5) * vel, room: DROOM[name] || 0.03, rate });
 }
 // Tyst läge utan att ändra det sparade valet (för automatiska prov).
-export function mute(on) { if (master) master.gain.value = on ? 0 : prefs.vol; }
+export function mute(on) { tyst = on; if (master) master.gain.value = on ? 0 : prefs.vol; }
 export function stopAll() { for (const h of [...live]) h.stop(); }
 // Räkna fram ljud i förväg i små bitar, så att första tonen inte hackar. list = [[inst, midi], ...] eller ['d', namn].
 export async function prepare(list) {
@@ -184,6 +179,7 @@ export class Loop {
     this.iv = setInterval(() => this.tick(), 25); this.tick(); return this;
   }
   tick() {
+    if (this.next > ctx.currentTime + 1) this.next = ctx.currentTime + 0.05;      // ljudet gjordes om och klockan började om från noll
     while (this.on && this.next < ctx.currentTime + 0.14) {
       const s = this.step, n = this.count, t = this.next;
       if (this.onStep) this.onStep(s, t, n);

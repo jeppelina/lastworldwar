@@ -11,6 +11,7 @@
 //   pool                 ord barnet har mött, som felkort kan väljas bland
 //   young                yngre läget: färre luckor, paus före ordet, högst tre kort
 //   onAnswer(item, right) första försöket på en lucka.  onDone({ right, n }) när barnet trycker Continue.
+import { packaUpp, hogst } from './ljudvakt.js';
 import { apart } from './words.js';
 const rnd = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
 const norm = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -28,17 +29,17 @@ export function playStory(o) {
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s); $('.ls-title').textContent = ST.title;
   let src = null, gen = 0, dead = false;
-  const BUF = {}, actx = o.ctx();
-  const buf = (f) => (BUF[f] = BUF[f] || fetch(`audio/story/${f}.mp3`).then((r) => r.arrayBuffer()).then((a) => new Promise((ok, no) => actx.decodeAudioData(a, ok, no))));
+  const BUF = {}; let actx = o.ctx();
+  const buf = (f) => (BUF[f] = BUF[f] || hogst(fetch(`audio/story/${f}.mp3`).then((r) => r.arrayBuffer()).then(packaUpp), 6000).catch((e) => { delete BUF[f]; throw e; }));
   const litOff = () => el.querySelectorAll('.lit').forEach((e) => e.classList.remove('lit'));
   function stop() { gen++; if (src) { const s = src; src = null; try { s.stop(); } catch (e) {} } litOff(); }
   async function play(file, slow, onTime) {
     const my = gen, k = slow ? 1 / 0.75 : 1; let b; try { b = await buf(file + (slow ? '.slow' : '')); } catch (e) { return !dead; }      // saknas ett klipp går berättelsen vidare
     if (my !== gen || dead) return false;
-    const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); src = s; const at = actx.currentTime + 0.02; s.start(at);
+    actx = o.ctx(); const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); src = s; const at = actx.currentTime + 0.02; s.start(at);
     return new Promise((done) => {
       let fin = false; const end = (ok) => { if (fin) return; fin = true; if (src === s) src = null; if (onTime) onTime(-1); done(ok); };
-      s.onended = () => end(my === gen && !dead);
+      s.onended = () => end(my === gen && !dead); setTimeout(() => end(my === gen && !dead), (b.duration + 0.8) * 1000);      // har plattan stängt av ljudet kommer onended aldrig, och berättelsen stod still
       const tick = () => { if (fin) return; if (my !== gen) return end(false); if (onTime) onTime((actx.currentTime - at) / k); requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });

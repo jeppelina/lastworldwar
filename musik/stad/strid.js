@@ -39,7 +39,30 @@ const WHITE = ramp('#ffffff'), NOTE = { 'Free hit!': 'free' };
 
 export class CityBattle extends Battle {
   // o.worn: det hjälten bär (bag.js), o.hero: liv och skada, o.fights: banans fiender med värden.
-  constructor(el, o) { super(el, o); Object.assign(this.run.hero, { hp: o.hero.maxHp, maxHp: o.hero.maxHp, atk: o.hero.atk }); this.dress(); this.hud(); this.$('.again').innerHTML = knapp('again'); this.$('.slow').innerHTML = knapp('slow'); }
+  constructor(el, o) { super(el, o); Object.assign(this.run.hero, { hp: o.hero.maxHp, maxHp: o.hero.maxHp, atk: o.hero.atk }); this.dress(); this.hud(); this.$('.again').innerHTML = knapp('again'); this.$('.slow').innerHTML = knapp('slow'); this.livlina(); }
+  // Livlinan: striden får aldrig bli stående (Jesper 2026-12-31: "man måste starta om det"). En gång i sekunden kollas att något
+  // händer. Går en uppgift sönder, eller svarar den inte på trycken, kommer en ny fråga. Fastnar en attack går striden vidare.
+  // o.onStopp(vad, sort, steg) får veta det, så att orsaken syns i loggen efteråt.
+  livlina() {
+    const q = this.$('.quiz'); let sist = '', sedan = performance.now(), rort = sedan, tick = sedan, last = 0, tryck = 0;
+    const om = new MutationObserver(() => { rort = performance.now(); tryck = 0; }); om.observe(q, { subtree: true, childList: true, attributes: true, characterData: true });
+    q.addEventListener('pointerdown', (e) => { if (!e.target.closest) return; if (e.target.closest('.cards')) tryck++; else if (e.target.closest('.speak')) last = 0; }, true);      // lyssna igen låser korten på nytt, det är inget fel
+    this.liv = setInterval(() => {
+      const n = performance.now(), sov = n - tick > 4000; tick = n; if (this.over) return;
+      const nu = [this.phase, this.run.fi, this.anim ? this.anim.t0 : '', this.fragor].join(); if (nu !== sist || sov || this.paused || document.hidden) { sist = nu; sedan = rort = n; tryck = 0; last = 0; return; }
+      if (this.phase === 'ask') {
+        const last0 = !!q.querySelector('.cards.wait'); if (!last0) last = 0; else last ||= n;
+        if (tryck >= 6 && n - rort > 20000 || last && n - last > 45000) { this.stopp(last0 ? 'last' : 'svararinte'); this.quiz.stop(); this.quiz.busyUntil = 0; this.ask(); }
+        return;
+      }
+      const max = this.phase === 'wait' || this.phase === 'over' ? 15000 : this.anim ? 9000 : 7000; if (n - sedan < max) return;
+      this.stopp('stod-' + this.phase); this.anim = null; if (this.quiz) this.quiz.busyUntil = 0;
+      if (R.defeated(this.run)) super.finish(false); else if (this.alive().length) this.ask(); else if (this.run.fi + 1 < this.run.fights.length) this.nextFight(); else super.finish(true);
+    }, 1000);
+    this.stadaLiv = () => { clearInterval(this.liv); om.disconnect(); };
+  }
+  stopp(vad, fel) { const t = this.task || {}; console.warn('striden stod still:', vad, t.type, t.step, fel || ''); if (this.onStopp) try { this.onStopp(vad, t.type, t.step, fel); } catch { /* bara till loggen */ } }
+  destroy() { if (this.stadaLiv) this.stadaLiv(); super.destroy(); }
   dress() {
     const w = this.worn; this.inst = instOf(w); this.kit = kitOf(w); this.spell = w.instrument ? w.instrument.spell : 'strale'; this.mk = null;
     this.gear = { weapon: { type: 'musik', mat: TIERS[this.inst.ti].mat, hex: SPELL[this.spell].hex || (this.inst.ti ? TIERS[this.inst.ti].glow : '#c9ced6') } };      // färgen på gnistorna när kraften träffar
@@ -56,7 +79,9 @@ export class CityBattle extends Battle {
   ask() {
     const kvar = this.quiz && !this.over ? this.quiz.busyUntil - performance.now() : 0;      // övningen spelar fortfarande: också första frågan mot en ny fiende väntar
     if (kvar > 50) return void setTimeout(() => { if (!this.over) this.ask(); }, Math.min(this.idleMax, kvar));
-    this.sista(); super.ask(); if (this.quiz) this.quiz.kort = false;            // kort gäller bara den första frågan, också när den kom ur övningens egen kö
+    this.fragor = (this.fragor || 0) + 1;
+    for (let i = 0; i < 4; i++) try { if (!i) this.sista(); super.ask(); break; } catch (e) { this.stopp('fel', String(e && e.message || e).slice(0, 80)); if (this.quiz) this.quiz.stop(); }      // en uppgift som inte går att rita byts mot nästa
+    if (this.quiz) this.quiz.kort = false;            // kort gäller bara den första frågan, också när den kom ur övningens egen kö
   }
   // Barnets egen musik slår det sista slaget (level.final = [sort, steg], plan.js). När bara så mycket är kvar som ett solo
   // brukar ta kommer den uppgiften, en gång, och slaget räcker alltid. Den kan inte bli fel.

@@ -1,4 +1,5 @@
 // Spelets skal: vem spelar, karta, strid, resultat, utrustning och dagens butik.
+import { ljudvakt, packaUpp, hogst } from './ljudvakt.js';
 import { G, ramp } from './pixel.js';
 import { Sharp } from './sharp.js';
 import { W, H, drawHero, drawIcon, HAIR_STYLES, drawPet } from './hero.js';
@@ -136,7 +137,9 @@ const gearOf = (p, preview) => { const eq = { ...p.eq }; if (preview) eq[preview
 
 // ---------- Ljud: en AudioContext som låses upp av första trycket (krav i Safari på iOS) ----------
 let actx; const buffers = new Map();
-function unlock() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+const nyttLjud = () => { const old = actx; actx = new (window.AudioContext || window.webkitAudioContext)(); if (old) try { old.close().catch(() => {}); } catch (e) {} };      // har plattan stängt av ljudet görs ett nytt (ljudvakt.js)
+let vakt = null;
+function unlock() { if (!actx) { nyttLjud(); vakt = ljudvakt({ ctx: () => actx, nytt: nyttLjud }); } else vakt.kolla(); if (actx.state !== 'running') actx.resume().catch(() => {}); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
 // Röstklipp spelas i tur och ordning, aldrig ovanpå varandra (en instruktion hinner bli klar innan ordet sägs).
 // Högst ett klipp får vänta bakom det som spelas, så att upprepade tryck inte bygger en lång kö.
 // hush() tystar allt: klippet som spelas bryts och kön töms (vgen byts, så att det som väntade aldrig börjar).
@@ -145,7 +148,7 @@ let voice = Promise.resolve(), waiting = 0, vgen = 0, vcur = null;
 function playNow(url, g = vgen) {
   return new Promise(async (res) => {
     try {
-      unlock(); if (!buffers.has(url)) buffers.set(url, await actx.decodeAudioData(await (await fetch(url)).arrayBuffer()));
+      unlock(); if (!buffers.has(url)) buffers.set(url, await hogst(fetch(url).then((r) => r.arrayBuffer()).then(packaUpp), 6000));      // ett klipp som fastnar får inte tysta alla ord efter det
       if (g !== vgen) return res();                              // tystat medan klippet hämtades
       const s = actx.createBufferSource(); s.buffer = buffers.get(url); s.connect(actx.destination);
       let done = false; const end = () => { if (done) return; done = true; if (vcur && vcur.s === s) vcur = null; res(); };

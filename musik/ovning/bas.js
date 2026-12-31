@@ -10,19 +10,32 @@ export function addText(t) { for (const l of ['sv', 'en']) Object.assign(TEXT[l]
 export const T = (k) => TEXT[lang][k] ?? TEXT.sv[k] ?? k;
 
 // ---------- Röst ----------
-// Rösten läser frågan (bara svenska än). voice/index.json listar de klipp som finns, så att inget saknat klipp efterfrågas.
-const VOICE = {}; let vsrc = null, vload = null;
-export function loadVoice() {
-  const ctx = A.context(); if (!ctx || lang !== 'sv') return Promise.resolve();
-  const get = (k) => fetch(new URL(`voice/${k}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }).then((ab) => ctx.decodeAudioData(ab)).then((b) => { VOICE[k] = b; }).catch(() => {});
-  return vload || (vload = fetch(new URL('voice/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((keys) => Promise.all(keys.map(get))));
+// Rösten läser frågan (bara svenska än). voice/index.json säger vilka klipp som finns och hur många sekunder de är.
+// Filerna hämtas några åt gången och ligger packade. Ett klipp packas upp först när det ska läsas, och bara de senaste
+// ligger kvar uppackade: alla på en gång tog 340 MB, och då låste sig plattan eller tappade ljudet (2026-12-31).
+const FIL = new Map(), VOICE = new Map(), KVAR = 24; let LANGD = {}, vsrc = null, vload = null, vnr = 0;
+const hamta = (k) => { if (!FIL.has(k)) FIL.set(k, fetch(new URL(`voice/${k}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }).catch(() => { FIL.delete(k); return null; })); return FIL.get(k); };
+async function klipp(k) {
+  let b = VOICE.get(k); if (b) { VOICE.delete(k); VOICE.set(k, b); return b; }
+  const ab = await hamta(k); if (!ab) return null; b = await A.decode(ab.slice(0)).catch(() => null); if (!b) return null;
+  VOICE.set(k, b); for (const x of VOICE.keys()) { if (VOICE.size <= KVAR) break; VOICE.delete(x); } return b;
 }
-export function hush() { if (vsrc) { try { vsrc.stop(); } catch { /* redan slut */ } vsrc = null; } }
-// Läser en rad och svarar med hur många sekunder den tar (0 om rösten saknas).
+export function loadVoice() {
+  if (lang !== 'sv') return Promise.resolve();
+  return vload || (vload = fetch(new URL('voice/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : {})).then(async (x) => {
+    LANGD = x; const ko = Object.keys(x), en = async () => { while (ko.length) await hamta(ko.shift()); }; await Promise.all([en(), en(), en(), en()]);
+  }).catch(() => { vload = null; }));
+}
+export function hush() { vnr++; if (vsrc) { try { vsrc.stop(); } catch { /* redan slut */ } vsrc = null; } }
+// Läser en rad och svarar genast med hur många sekunder den tar (0 om rösten saknas). Kommer klippet för sent hoppas det över.
 export function say(key) {
-  const ctx = A.context(), b = VOICE[key]; if (!ctx || !b) return 0;
-  hush(); const s = ctx.createBufferSource(); s.buffer = b; s.connect(A.output() || ctx.destination); s.start(); vsrc = s;
-  return b.duration;
+  if (!A.context() || !LANGD[key]) return 0;
+  hush(); const nr = vnr, t0 = performance.now();
+  klipp(key).then((b) => {
+    if (!b || nr !== vnr || performance.now() - t0 > 700) return;
+    const ctx = A.context(), s = ctx.createBufferSource(); s.buffer = b; s.connect(A.output() || ctx.destination); s.start(); vsrc = s;
+  }).catch(() => {});
+  return LANGD[key] + 0.05;
 }
 
 // ---------- Sorter ----------

@@ -89,10 +89,10 @@ export function tradVy(root, { hem, spela, film, A, EarQuiz, TRADAR, SORTS, prew
     clearTimeout(timer); if (quiz) quiz.stop(); const mitt = nu;
     quiz = new EarQuiz({ level: { types: { [r.sort]: r.step }, fresh: [] }, state: { step: { [r.sort]: r.step }, streak: {}, seen: {}, klar: { [r.sort + '@' + r.step]: 1 } }, save() {} }); const min = quiz;
     quiz.onSlip = () => {}; quizEl.classList.remove('ok', 'bad'); const task = mot ? quiz.makeMeet(r.sort, mot) : quiz.make(r.sort); root.dispatchEvent(new CustomEvent('tradtask', { detail: task }));
-    quiz.render(task, quizEl, wordEl, (s) => {
+    try { quiz.render(task, quizEl, wordEl, (s) => {
       quizEl.classList.add(s.right || s.meet ? 'ok' : 'bad');
       const nasta = () => { if (nu !== mitt || quiz !== min) return; if (performance.now() < min.busyUntil) timer = setTimeout(nasta, 200); else visa(r, null); }; timer = setTimeout(nasta, s.right || s.meet ? 1300 : 2800);
-    });
+    }); } catch (e) { console.error('steget', r.sort, r.step, e); timer = setTimeout(() => { if (nu === mitt) visa(r, null); }, 1500); }
   }
   rita();
   return { rita, stang, till, prova(id, i) { prova(TRADAR.find((t) => t.id === id), i); }, nu: () => nu, quiz: () => quiz };

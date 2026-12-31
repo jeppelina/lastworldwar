@@ -61,7 +61,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 // En kort film (film.js, film-scener.js) första gången en spelare kommer till en värld. Rösten står i voice/, en fil per scen.
 // P.intro = true är från tiden med bara en värld.
 const rost = {}; let filmen = null, talar = null;
-const klipp = (id) => (rost[id] ??= (async () => A.context().decodeAudioData(await (await fetch(new URL(`voice/${id}.mp3`, import.meta.url))).arrayBuffer()))().catch((e) => { console.warn('introrösten', id, e); return null; }));
+const klipp = (id) => (rost[id] ??= (async () => A.decode(await (await fetch(new URL(`voice/${id}.mp3`, import.meta.url))).arrayBuffer()))().catch((e) => { console.warn('introrösten', id, e); return null; }));
 function saga(id) {                                                             // spelar en replik, och tystar den förra
   const nu = (saga.n = (saga.n || 0) + 1);
   if (talar) { try { talar.stop(); } catch { /* redan slut */ } } talar = null; if (!id || lang !== 'sv') return; 
@@ -70,7 +70,7 @@ function saga(id) {                                                             
 async function visaFilm(k) {                                                    // k = världens plats, eller en films namn ('slutet')
   const V = VARLDAR[k], F = FILMER[V ? V.id : k]; if (!F || filmen) return; filmen = () => {}; if (lang === 'sv') F.scener.forEach((s) => klipp(s.id));
   for (let i = 0; i < 8 && !A.ready(); i++) await new Promise((r) => setTimeout(r, 100));                             // ljudet vaknar strax efter trycket
-  const w = B.wornOf(P); filmen = playFilm(document.body, F, { hero: { look: look(P), kit: kitOf(w), inst: instOf(w) }, voice: saga, A, lang, onDone() { filmen = null; saga(null); } });
+  const w = B.wornOf(P); try { filmen = playFilm(document.body, F, { hero: { look: look(P), kit: kitOf(w), inst: instOf(w) }, voice: saga, A, lang, onDone() { filmen = null; saga(null); for (const s of F.scener) delete rost[s.id]; } }); } catch (e) { filmen = null; throw e; }
 }
 function introFilm(k) {
   const V = VARLDAR[k]; if (P.intro === true || !P.intro) P.intro = P.intro ? { staden: 1 } : {}; if (!V || P.intro[V.id] || auto) return; P.intro[V.id] = 1; save(); visaFilm(k);
@@ -130,7 +130,7 @@ function pushMap() {
   MAP.setInfo({ level: lv, free: 0, worlds }); MAP.updateHud(); renderBar(); save();
 }
 function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V, k) => [V.id, B.karta(P, k)])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar().catch(() => {}); }
-function enterMap(jump) { if (quiz) quiz.stop(); if (battle) battle.destroy(); battle = quiz = null; $('result').hidden = true; show('map'); renderBar(); if (!$('map-frame').src) $('map-frame').src = 'karta/index.html' + (lang === 'en' ? '?lang=en' : ''); else if (MAP) syncMap(jump); }
+function enterMap(jump) { pagar(null); if (quiz) quiz.stop(); if (battle) battle.destroy(); battle = quiz = null; $('result').hidden = true; show('map'); renderBar(); if (!$('map-frame').src) $('map-frame').src = 'karta/index.html' + (lang === 'en' ? '?lang=en' : ''); else if (MAP) syncMap(jump); }
 // Trådvyn (tradvy.js) finns bara för provspelaren: alla trådar, hur de ligger i världarna, och varje steg att prova.
 let vyn = null;
 async function openTradar() {
@@ -161,6 +161,14 @@ function demoLage(p, level) {
   return E;
 }
 const DEFS = Object.fromEntries(Object.entries(VARJE_FOE).map(([k, f]) => [k, { ...f, name: T(f.name), draw: (g, t, pose) => (battle ? battle.drawFoe(f, g, t, pose) : f.draw(g, t, pose)) }]));
+// Spår av det som gick fel, så att det går att se i loggen efteråt: när striden fick hjälp av livlinan (stopp), när ljudet fick göras om
+// (ljud), fel i koden (fel) och när en strid slutade med att spelet startades om (omstart). Bara det senaste av varje, med ett antal.
+function handelse(slag, x, p = P) { if (!p || auto) return; const M = (p.ear.matt ||= {}), f = M[slag]; M[slag] = { ...JSON.parse(JSON.stringify(x)), n: ((f && f.n) || 0) + 1, nar: Date.now() }; save(); }
+const PAGAR = KEY + '-pagar', pagar = (x) => { try { if (x && !auto) localStorage.setItem(PAGAR, JSON.stringify({ ...x, p: S.profiles.indexOf(P), nar: Date.now() })); else localStorage.removeItem(PAGAR); } catch { /* bara spår */ } };
+try { const x = JSON.parse(localStorage.getItem(PAGAR) || 'null'); localStorage.removeItem(PAGAR); if (x && S.profiles[x.p] && Date.now() - x.nar < 30 * 60e3) handelse('omstart', { bana: x.v + ':' + x.i, efter: Math.round((Date.now() - x.nar) / 1000) }, S.profiles[x.p]); } catch { /* bara spår */ }
+let felN = 0; const felet = (m) => { if (felN++ < 5) handelse('fel', { m: String(m).slice(0, 120), bana: battle ? 1 : 0 }); };
+addEventListener('error', (e) => { if (e.message) felet(e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + e.lineno); }); addEventListener('unhandledrejection', (e) => felet(e.reason && e.reason.message || e.reason));
+A.onOm((varfor) => handelse('ljud', { varfor, bana: battle ? 1 : 0 }));
 async function startBattle(i, node, prov, k = 0) {                                  // prov = en bana ur övningarnas trådar i stället för banans egen (bara STAD.trad)
   A.unlock();
   try { await loadArt(); await ovningar(); } catch (e) {                            // utan nät: säg det, och ladda om sidan om det inte går fast nätet är tillbaka
@@ -171,7 +179,7 @@ async function startBattle(i, node, prov, k = 0) {                              
   if (battle) battle.destroy(); show('battle');
   const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear;
   quiz = new EarQuiz({ level, state: lage, save: prova ? () => { for (const x in lage) if (!LAGE.includes(x)) P.ear[x] = lage[x]; save(); } : save }); const mine = quiz;
-  battle = new CityBattle($('battle-root'), { profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: prova ? B.expected(L.rec) : B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
+  pagar({ v: V.id, i }); battle = new CityBattle($('battle-root'), { onStopp: (vad, sort, steg, fel) => handelse('stopp', { vad, sort, steg, fel, bana: V.id + ':' + i }),  profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: prova ? B.expected(L.rec) : B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
     words: [], quiz, mini: false, play: () => Promise.resolve(), sfx, voiceIdle: () => mine.idle(), onEnd: (r) => endBattle(r, i, node, k) });
   battle.$('.flee').textContent = T('giveup'); const tint = document.createElement('div'); tint.className = V.land + '-tint'; battle.$('.scene').insertBefore(tint, battle.$('.floaters'));
   quiz.onSlip = (task) => { if (task) task.slips = (task.slips || 0) + 1; if (battle) battle.note(T('oops'), '#ffe14d'); }; quiz.onProgress = (p) => battle && battle.charge(p); quiz.onPulse = (bpm, start) => battle && battle.pulse(bpm, start); if (auto) autoSolve(battle);
@@ -181,7 +189,7 @@ function dialog(cls, title, stars, lines, acts) {
   for (const [label, c, fn] of acts) { const b = document.createElement('button'); b.className = 'btn ' + c; b.textContent = label; b.onclick = () => { el.hidden = true; fn(); }; box.append(b); }
 }
 function endBattle(r, i, node, k) {
-  quiz.stop(); const lv0 = B.levelOf(P), st0 = B.stats(lv0, B.wornOf(P)), V = VARLDAR[k], got = B.settle(P, k, i, r); sand(); const lv1 = B.levelOf(P), up = lv1 > lv0, boss = !!V.banor[i].boss; B.shelf(P); save();
+  pagar(null);  quiz.stop(); const lv0 = B.levelOf(P), st0 = B.stats(lv0, B.wornOf(P)), V = VARLDAR[k], got = B.settle(P, k, i, r); sand(); const lv1 = B.levelOf(P), up = lv1 > lv0, boss = !!V.banor[i].boss; B.shelf(P); save();
   const toMap = () => { enterMap(false); if (r.win && MAP) { MAP.finish(k, i, doneOf(i, k)); pushMap(); if (boss) setTimeout(() => screen === 'map' && efterBossen(k), 3500); } };
   if (r.gaveUp) return toMap(); sfx(r.win ? 'win' : 'wrong');
   const go = (fn) => () => (up ? levelUp(lv0, st0, fn) : fn());
