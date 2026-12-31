@@ -8,7 +8,7 @@ import { addSort, addText, addTrad, T } from './bas.js';
 import { BILD } from './ear.js';
 import { rnd, pick, tap, el, addStyle, INK } from './ton.js';
 import { INSTRUMENT } from './bilder-instrument.js';
-import { klocka, tryckTid, nyRunda, trumVid, tonVid, pulsVid } from './klocka.js';
+import { klocka, tryckTid, nyRunda, trumVid, tonVid, pulsVid, vid, synk } from './klocka.js';
 addStyle(new URL('./uttryck.css', import.meta.url));
 
 addText({
@@ -80,7 +80,7 @@ function forbered(inst, toner) {
   const sett = new Set();
   for (const x of toner) { const k = x.m + ':' + Math.ceil(x.dur * 20); if (!sett.has(k)) { sett.add(k); A.note(inst, x.m, { when: A.now(), dur: x.dur, vel: 0.85, gain: 0.0001 }); } }
 }
-const blink = (quiz, kortet, at, sek) => { if (!kortet) return; quiz.later(() => kortet.classList.add('playing'), at); quiz.later(() => kortet.classList.remove('playing'), at + sek); };
+const blink = (quiz, kortet, at, sek) => { if (!kortet) return; vid(quiz, () => kortet.classList.add('playing'), at + 0.06); vid(quiz, () => kortet.classList.remove('playing'), at + 0.06 + sek); };
 
 // Egna små fraser om sex toner i en durskala: stegvis med något språng, i jämn puls. Talen är steg i skalan.
 const SKALA = [0, 2, 4, 5, 7, 9, 11, 12];
@@ -280,7 +280,7 @@ addSort('ut_frys', {
         if (s.t < fran - 1e-6 || s.t >= till) continue;
         const nar = start + s.t;
         if (s.ev.length) Lt(() => { for (const e of s.ev) { if (e.d) trumVid(e.d, { when: nar, vel: e.vel }); else tonVid(e.inst, e.m, { when: nar, dur: e.dur, vel: 0.85, gain: e.gain }); } }, efter(nar - 0.25));
-        if (s.puls) Lt(() => blixt(ring, 'ut-slar'), efter(nar));
+        if (s.puls) synk(ui.quiz, () => blixt(ring, 'ut-slar'), efter(nar));
       }
       if (fran === 0) pulsVid(ui, plan.bpm, start);
       if (plan.byt >= fran && plan.byt < till) Lt(() => {

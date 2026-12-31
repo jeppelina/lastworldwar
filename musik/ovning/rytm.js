@@ -8,7 +8,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad, T } from './bas.js';
 import { tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
-import { klocka, tryckTid, ljudGar, ljudtid, utvag, nyRunda, trumVid, pulsVid } from './klocka.js';
+import { klocka, tryckTid, ljudGar, ljudtid, utvag, nyRunda, trumVid, pulsVid, synk } from './klocka.js';
 if (typeof document !== 'undefined' && document.head) addStyle(new URL('./rytm.css', import.meta.url));
 
 // ---------- Rytmer som rutor ----------
@@ -235,7 +235,7 @@ addSort('puls', {
       plan.forEach((s, i) => {
         // Klicket läggs på ljudklockan en kvarts sekund i förväg, så att det kommer i gång också om ljudet vaknar mitt i rundan.
         if (s.ljud) L(() => { if (trum(KLICK, { when: tider[i], vel: 1.5 })) klick++; else stum++; }, efter(tider[i] - 0.25));
-        L(() => {
+        synk(ui.quiz, () => {
           const visa = stod || s.typ === 'in' || !ljudGar();        // de fyra första slagen visas alltid, och alla slag när ljudet inte går
           if (visa && (s.ljud || task.guide)) { pad.slar(); blixt(prickar[i], 'nu'); }
           if (i === plan.findIndex((x) => x.rakna)) pad.peka(true);  // nu är det barnets tur
@@ -245,7 +245,7 @@ addSort('puls', {
       });
       // Kulan rullar jämnt längs remsan när trumman blinkar eller när det finns en tunnel att rulla in i.
       kula.classList.toggle('dold', !(stod || tunnel)); kula.style.transition = 'none'; kula.style.left = rem.x(0);
-      L(() => { kula.style.transition = `left ${slut}s linear`; kula.style.left = rem.x(n - 1); }, efter(t0));
+      synk(ui.quiz, () => { kula.style.transition = `left ${slut}s linear`; kula.style.left = rem.x(n - 1); }, efter(t0));
       const klart = efter(tider[n - 1] + ib * 0.6); L(dom, klart); pad.peka(false); if (robot) robotslag();
       clearTimeout(vakt); vakt = setTimeout(() => { if (igang && nr === varv && !task.done && rot.isConnected && !(typeof rot.closest === 'function' && rot.closest('[hidden]'))) dom(); }, (klart + 1.2) * 1000);      // en gömd yta (trådvyn stänger så) döms inte
     };
@@ -260,7 +260,7 @@ addSort('puls', {
       if (r.ok) return ui.finish({ right: true });
       if (++fel === 1) { ui.slip(); stod = true; L(runda, 1.8); return; }      // en gång till, nu med blinkande trumma
       // Facit: fyra slag till där trumman själv slår på pulsen.
-      const t0 = start(0.5); for (let i = 0; i < 4; i++) { trum(KLICK, { when: t0 + i * ib, vel: 1.5 }); trum(TRUMMA, { when: t0 + i * ib, vel: 0.8 }); L(() => pad.slar(), efter(t0 + i * ib)); }
+      const t0 = start(0.5); for (let i = 0; i < 4; i++) { trum(KLICK, { when: t0 + i * ib, vel: 1.5 }); trum(TRUMMA, { when: t0 + i * ib, vel: 0.8 }); synk(ui.quiz, () => pad.slar(), efter(t0 + i * ib)); }
       ui.finish({ right: false, part: r.andel }, 0.5 + 4 * ib);
     };
     tap(pad.el, (e) => {
@@ -289,7 +289,7 @@ addSort('tempo', {
       const t00 = start(0.15); let t = t00;
       task.bpm.forEach((bpm, i) => {
         const ib = (60 / bpm) * (slow ? 1.3 : 1), sist = t + (task.antal - 1) * ib;
-        for (let j = 0; j < task.antal; j++) { trum(TRUMMA, { when: t + j * ib }); L(() => blixt(kort[i], 'slar'), efter(t + j * ib)); }
+        for (let j = 0; j < task.antal; j++) { trum(TRUMMA, { when: t + j * ib }); synk(ui.quiz, () => blixt(kort[i], 'slar'), efter(t + j * ib)); }
         L(() => kort[i].classList.add('spelar'), Math.max(0, efter(t) - 0.08)); L(() => kort[i].classList.remove('spelar'), efter(sist) + 0.3); t = sist + 0.8;
       });
       return t - 0.45 - t00;
@@ -329,7 +329,7 @@ function renderTrum(task, ui) {
     ui.quiz.stop(); gen++; lage = 'spelar'; rot.classList.add('vanta'); pad.peka(false);
     const puls = task.puls * (slow ? 1.5 : 1), tider = laggRytm(task.rutor, puls, start(0.15), task.under);
     if (visat) delar.forEach((d) => d.classList.remove('dold'));
-    tider.forEach((t, i) => L(() => { pad.slar(); if (visat) blixt(delar[i], 'tand'); }, efter(t)));
+    tider.forEach((t, i) => synk(ui.quiz, () => { pad.slar(); if (visat) blixt(delar[i], 'tand'); }, efter(t)));
     const s = efter(tider[tider.length - 1]) + Math.max(0.5, puls * 0.9); ui.sounding(s - 0.2); if (sedan) L(sedan, s); return s;
   };
   const oppna = () => { slag = []; rem.tomDu(); lage = 'tur'; rot.classList.remove('vanta'); pad.peka(true); if (task.las) delar[0].classList.add('forst'); if (robot) trumma(); };
@@ -387,7 +387,7 @@ addSort('rytmbild', {
     varm(TRUMMA, 'hat'); const rader = task.val.map((r) => klossrad(r));
     valkort(task, ui, rader.map(() => ''), task.answer, (kort, slow, lage, L) => {
       const puls = task.puls * (slow ? 1.5 : 1), tider = laggRytm(task.rutor, puls, start(0.15), task.under), delar = rader[task.answer].delar();
-      if (task.guide || lage) tider.forEach((t, i) => L(() => blixt(delar[i], 'tand'), efter(t)));      // klossarna lyser när de låter (möt-kort och facit)
+      if (task.guide || lage) tider.forEach((t, i) => synk(ui.quiz, () => blixt(delar[i], 'tand'), efter(t)));      // klossarna lyser när de låter (möt-kort och facit)
       return efter(tider[tider.length - 1]) + Math.max(0.45, puls * 0.7);
     }, 'rt-bild');
     [...ui.el.querySelectorAll('.rt-kort')].forEach((k, i) => k.appendChild(rader[i].el));
@@ -412,7 +412,7 @@ addSort('byggrytm', {
     // Spelar en rytm med pulsen svagt under. Rutorna lyser i tur och ordning, så att man ser var i rytmen man är.
     const spela = (r, slow, min) => {
       const puls = task.puls * (slow ? 1.4 : 1), t0 = start(0.15); laggRytm(r, puls, t0, true);
-      r.forEach((_, i) => L(() => blixt(rutor[i], 'nu'), efter(t0 + i * puls)));
+      r.forEach((_, i) => synk(ui.quiz, () => blixt(rutor[i], 'nu'), efter(t0 + i * puls)));
       hor.classList.toggle('later', !!min); L(() => hor.classList.remove('later'), 0.15 + r.length * puls); if (!min) ui.sounding(0.15 + r.length * puls);
       return 0.15 + r.length * puls;
     };
@@ -461,13 +461,13 @@ addSort('ekotakt', {
     const runda = () => {
       ui.quiz.stop(); slag = []; rem.tomDu(); rem.tomMal(); rem.mal.appendChild(kula); tur = false; pad.peka(false); rot.classList.remove('tur'); varv++;
       const t0 = start(0.45), fraga = t0 + IN * ib; svar = fraga + 4 * ib; tider = mal.map((p) => svar + p * ib); pulsen(t0, IN + 8, false); pulsVid(ui, task.bpm, t0);
-      for (let i = 0; i < IN; i++) L(() => blixt(rem.el, 'rakna'), efter(t0 + i * ib));
-      mal.forEach((p) => { const t = fraga + p * ib; L(() => trum(TRUMMA, { when: t }), efter(t - 0.25)); L(() => { pad.slar(); blixt(rem.malPrick(p), 'tand'); }, efter(t)); });
+      for (let i = 0; i < IN; i++) synk(ui.quiz, () => blixt(rem.el, 'rakna'), efter(t0 + i * ib));
+      mal.forEach((p) => { const t = fraga + p * ib; L(() => trum(TRUMMA, { when: t }), efter(t - 0.25)); synk(ui.quiz, () => { pad.slar(); blixt(rem.malPrick(p), 'tand'); }, efter(t)); });
       for (let i = 0; i < 8; i++) L(() => { if (ui.progress) ui.progress((i + 1) / 8); }, efter(fraga + i * ib));
       kula.classList.remove('dold'); kula.style.transition = 'none'; kula.style.left = rem.x(0);          // kulan visar var i de två takterna man är
-      L(() => { kula.style.transition = `left ${8 * ib}s linear`; kula.style.left = (8.25 / 8) * 100 + '%'; }, efter(fraga));
+      synk(ui.quiz, () => { kula.style.transition = `left ${8 * ib}s linear`; kula.style.left = (8.25 / 8) * 100 + '%'; }, efter(fraga));
       L(() => { tur = true; rot.classList.add('tur'); pad.peka(true); }, efter(svar - ib * 0.45));
-      if (task.guide) mal.forEach((p, i) => { const d = rem.malPrick(4 + p, 'spoke'); L(() => { pad.slar(); blixt(d, 'tand'); }, efter(tider[i])); });       // på möt-kortet visar trumman när
+      if (task.guide) mal.forEach((p, i) => { const d = rem.malPrick(4 + p, 'spoke'); synk(ui.quiz, () => { pad.slar(); blixt(d, 'tand'); }, efter(tider[i])); });       // på möt-kortet visar trumman när
       L(dom, efter(svar + 4 * ib - 0.12));
       if (robot) tider.forEach((t) => L(() => pad.el.click(), efter(t)));
     };
@@ -479,7 +479,7 @@ addSort('ekotakt', {
       if (r.ok) return ui.finish({ right: true });
       if (++fel === 1) { ui.slip(); L(runda, 1.8); return; }
       // Facit: två slag puls, sedan spelar trumman svaret själv över fyra slag.
-      const t0 = start(0.4); pulsen(t0, 6); mal.forEach((p) => { const t = t0 + (2 + p) * ib; trum(TRUMMA, { when: t }); L(() => pad.slar(), efter(t)); });
+      const t0 = start(0.4); pulsen(t0, 6); mal.forEach((p) => { const t = t0 + (2 + p) * ib; trum(TRUMMA, { when: t }); synk(ui.quiz, () => pad.slar(), efter(t)); });
       ui.finish({ right: false, part: r.andel }, 0.4 + 6 * ib);
     };
     tap(pad.el, (e) => {

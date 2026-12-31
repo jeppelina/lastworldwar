@@ -5,6 +5,7 @@ import { addSort, addText, addTrad } from './bas.js';
 import { BILD } from './ear.js';
 import { rnd, pick, shuffle, INK } from './ton.js';
 import { INSTRUMENT } from './bilder-instrument.js';       // sex instrument i spelets stil, ritade av sessionen som bygger världen
+import { vid } from './klocka.js';
 
 addText({
   sv: { q_starksvag: 'Stark eller svag?', q_starkast: 'Vilken var starkast?', q_vaxer: 'Starkare eller svagare?', q_instrument: 'Vilket instrument?',
@@ -46,7 +47,7 @@ function spela(inst, t0, { gain = 1, gap = 0.3, toner = FRAS, vaxer = 0 } = {}) 
 }
 // Räknar fram ljuden innan de läggs i tid (en tyst spelning gör att också de utdragna tonerna finns färdiga).
 function forbered(inst, toner = FRAS, gap = 0.3) { if (inst === 'd') { for (const d of ['kick', 'hat', 'snare']) A.drum(d, { when: A.now(), vel: 0.001 }); } else for (const d of toner) A.note(inst, BASE[inst] + d, { when: A.now(), dur: gap * 1.5, vel: 0.85, gain: 0.0001 }); }
-const blink = (quiz, el, at, sec) => { if (!el) return; quiz.later(() => el.classList.add('playing'), at); quiz.later(() => el.classList.remove('playing'), at + sec); };
+const blink = (quiz, el, at, sec) => { if (!el) return; vid(quiz, () => el.classList.add('playing'), at + 0.06); vid(quiz, () => el.classList.remove('playing'), at + 0.06 + sec); };
 
 // En vanlig fras (mellanstark) och sedan en fras till med styrkan g: det är den andra som frågan gäller.
 function tva(slow, g) { const k = slow ? 1.6 : 1, gap = 0.3 * k, en = (FRAS.length - 1) * gap + gap * 1.6; forbered('piano'); const t0 = A.now() + 0.06; spela('piano', t0, { gain: 0.3, gap }); spela('piano', t0 + en + 0.5 * k, { gain: g, gap }); return 2 * en + 0.5 * k; }

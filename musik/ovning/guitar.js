@@ -38,6 +38,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { nameOf, colorOf, ballSvg, tap, el, addStyle, pick, INK } from './ton.js';
+import { vid } from './klocka.js';
 addStyle(new URL('./guitar.css', import.meta.url));
 
 // ---------- Det som går att räkna på ----------
@@ -404,7 +405,7 @@ addSort('band', {
       if (!first) q.stop(); R.las(); const lead = first ? ui.lead : 0, gap = slow ? 1.3 : 0.85;
       q.later(() => {
         A.warm(h.inst, task.toner); const t0 = A.now() + 0.06;
-        A.note(h.inst, tonAv(s, f0), { when: t0, dur: ora ? gap : 1.1, vel: 0.9 }); h.light(s, f0).ring(s, f0);
+        A.note(h.inst, tonAv(s, f0), { when: t0, dur: ora ? gap : 1.1, vel: 0.9 }); vid(q, () => h.light(s, f0).ring(s, f0), 0.06);
         if (ora) A.note(h.inst, tonAv(s, f1), { when: t0 + gap, dur: 1.1, vel: 0.9 });
         ui.sounding(ora ? gap + 1.1 : 1.1);
       }, lead);
@@ -476,7 +477,7 @@ addSort('gtrharma', {
     // Slingan spelas. Första platsen lyser alltid (där börjar man), resten bara på de lätta stegen. Svarar med hur lång den är.
     const sound = (slow) => {
       const k = slow ? 1.6 : 1, gap = 0.7 * k, dur = 0.62 * k; A.warm(h.inst, task.toner); const t0 = A.now() + 0.06;
-      seq.forEach(([s, f], i) => { A.note(h.inst, tonAv(s, f), { when: t0 + i * gap, dur, vel: 0.85 }); if (task.ljus || i === 0) { q.later(() => h.ring(s, f, dur + 0.3).light(s, f), i * gap + 0.06); q.later(() => h.light(s, f, false), i * gap + 0.06 + Math.min(dur, gap * 0.8)); } });
+      seq.forEach(([s, f], i) => { A.note(h.inst, tonAv(s, f), { when: t0 + i * gap, dur, vel: 0.85 }); if (task.ljus || i === 0) { vid(q, () => h.ring(s, f, dur + 0.3).light(s, f), i * gap + 0.06); vid(q, () => h.light(s, f, false), i * gap + 0.06 + Math.min(dur, gap * 0.8)); } });
       ui.sounding((n - 1) * gap + dur); return (n - 1) * gap + dur;
     };
     const play = (slow, first) => {

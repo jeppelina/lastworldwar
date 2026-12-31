@@ -22,13 +22,16 @@
 .bt-ruta.pa i { transform:scale(1); }
 .bt-ruta.pa.slar i { transform:scale(1.2); filter:brightness(1.2); transition-duration:.04s; }
 /* Rutor som ska fyllas lyser. Blink = rutan visar slaget en kort stund när målet spelas. */
-.bt-ruta.skugga { border:3px dashed var(--c); background:color-mix(in srgb, var(--c) 22%, transparent); animation:bt-skugga 1.2s ease-in-out infinite; }
+.bt-ruta.skugga { border:3px dashed var(--c); background:color-mix(in srgb, var(--c) 30%, transparent); animation:bt-skugga 1.2s ease-in-out infinite; }
 .bt-ruta.skugga i { transform:scale(.82); opacity:.3; box-shadow:none; }
-@keyframes bt-skugga { 50% { background:color-mix(in srgb, var(--c) 40%, transparent); } }
+@keyframes bt-skugga { 50% { background:color-mix(in srgb, var(--c) 62%, transparent); box-shadow:0 0 14px 2px color-mix(in srgb, var(--c) 70%, transparent); } }
 .bt-ruta.blink { background:color-mix(in srgb, var(--c) 45%, transparent); border-color:var(--c); } .bt-ruta.blink i { transform:scale(1); opacity:.9; }
-/* Markören */
-.bt-ruta.nu { border-color:#ffd84a; box-shadow:0 0 0 2px #ffd84a; background:#ffffff42; }
-.bt-lyssnar .bt-ruta.nu { background:#ffd84a40; }
+/* Markören: en liten vit pil som går ovanför rutorna. Själva rutorna lyser inte när den går förbi, för då ser det ut som att det är
+   dem man ska trycka på ("fyll rutorna som lyser"). Bara när ett komp hörs och ytan är låst tonas spalten svagt i grått. */
+.bt-spela .bt-ruta.nu, .bt-mini .bt-ruta.nu { border-color:#ffd84a; box-shadow:0 0 0 2px #ffd84a; background:#ffffff42; }
+.bt-bord .bt-takt { position:relative; } .bt-bord .bt-takt.nu { background:none; color:#fff; }
+.bt-bord .bt-takt.nu::after { content:""; position:absolute; left:50%; bottom:-5px; margin-left:-6px; border:6px solid transparent; border-top:7px solid #fff; border-bottom:0; }
+.bt-bord.bt-lyssnar .bt-ruta.nu { background:#ffffff33; }
 .bt-ruta.fast i { border-color:#1d1b2ecc; filter:saturate(.8); }
 .bt-ruta.fel { background:#e2473d; border-color:#ffc9c9; animation:shake .35s; }
 .bt-ruta.nej, .bt-bock.nej { animation:bt-nej .28s; } @keyframes bt-nej { 30% { transform:translateX(-4px); } 70% { transform:translateX(4px); } }

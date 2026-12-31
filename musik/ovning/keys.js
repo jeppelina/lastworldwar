@@ -11,6 +11,7 @@ import * as A from '../audio.js';
 import { addSort, addText, addTrad, say } from './bas.js';
 import { nameOf, isBlack, ballSvg, tap, el, addStyle, rnd, pick, INK } from './ton.js';
 import { keyboard } from './klav.js';
+import { vid as visaVid } from './klocka.js';
 addStyle(new URL('./keys.css', import.meta.url));
 
 // ---------- Det som går att räkna på ----------
@@ -166,9 +167,9 @@ function spela(ui, kb, toner, { gap = 0.6, dur = 0.55, lys = () => true, slow = 
   Q.later(() => { A.warm('keys', toner); const t0 = A.now() + 0.06; toner.forEach((m, i) => A.note('keys', m, { when: t0 + i * g, dur: d, vel: 0.85 })); ui.sounding(tot); }, wait);
   toner.forEach((m, i) => {
     const s = lys(i, m), t = wait + 0.06 + i * g;
-    if (s === true) { Q.later(() => kb.light(m), t); Q.later(() => kb.light(m, false), t + (toner.length > 1 ? Math.min(d, g * 0.8) : d)); }
-    else if (s) Q.later(() => kb.mark(m, s), t);
-    if (vid) Q.later(() => vid(i, m), t);
+    if (s === true) { visaVid(Q, () => kb.light(m), t); visaVid(Q, () => kb.light(m, false), t + (toner.length > 1 ? Math.min(d, g * 0.8) : d)); }
+    else if (s) visaVid(Q, () => kb.mark(m, s), t);
+    if (vid) visaVid(Q, () => vid(i, m), t);
   });
   return wait + tot;
 }

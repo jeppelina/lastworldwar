@@ -15,7 +15,7 @@ import { addSort, addText, addTrad } from './bas.js';
 import { BILD } from './ear.js';
 import { rnd, pick, shuffle, tap, el, addStyle, INK } from './ton.js';
 import { INSTRUMENT } from './bilder-instrument.js';
-import { klocka, ljudGar, tonVid, trumVid, pulsVid } from './klocka.js';
+import { klocka, ljudGar, tonVid, trumVid, pulsVid, synk, vid } from './klocka.js';
 import { Slinga } from './beat.js';
 addStyle(new URL('./lager.css', import.meta.url));
 
@@ -135,7 +135,7 @@ function ljudAv(plan, svar) {
     const vad = utan && plan.mot ? 'eko' : utan && ratt ? 'facit' : 'allt', k = utan ? 1 : TEMPO(slow), tid = spela(plan, k, vad);
     if (kort && quiz && (plan.mot || ratt)) {
       if (plan.vilka && ratt && !plan.mot) kort.innerHTML = plan.vilka;          // hur många spelar: facit visar vilka det var
-      for (const [fran, till] of ljusen(plan, (30 / plan.lat.bpm) * k, vad)) { quiz.later(() => kort.classList.add('playing'), fran + 0.06); quiz.later(() => kort.classList.remove('playing'), till + 0.06); }
+      for (const [fran, till] of ljusen(plan, (30 / plan.lat.bpm) * k, vad)) { vid(quiz, () => kort.classList.add('playing'), fran + 0.06); vid(quiz, () => kort.classList.remove('playing'), till + 0.06); }
     }
     return tid;
   };
@@ -293,7 +293,7 @@ function renderMix(task, ui) {
   // Tystar en stämma mitt i en ton (eller alla): det som låter och det som redan är utlagt tas bort.
   const tysta = (i) => { for (const k of i == null ? ljuder.keys() : [i]) { for (const x of ljuder[k]) for (const h of x.hs) if (h) h.stop(); ljuder[k] = []; } };
   const vila = () => { root.classList.remove('la-gar'); ui.speak.classList.remove('sounding'); pulsVid(ui, 0); };
-  const S = new Slinga({ n: 16, dur: a0, now: klocka, later: senare, alive: () => root.isConnected,
+  const S = new Slinga({ n: 16, dur: a0, now: klocka, later: senare, bild: (f, s) => synk(ui.quiz, f, s), alive: () => root.isConnected,
     onStep(r, tid, nr) {
       if (kvar-- <= 0) { S.stop(); senare(vila, Math.max(0, tid - klocka())); return null; }
       if (nr === 0) pulsVid(ui, 30 / S.dur, tid);

@@ -6,7 +6,7 @@ import { ljudvakt, packaUpp } from '../ljudvakt.js';
 let ctx = null, master = null, send = null, tyst = false, rum = null, vakt = null;
 let omFn = null; export const onOm = (fn) => { omFn = fn; };           // får veta varför ljudet gjordes om
 // Framräknade ljud sparas, men bara så många som får plats: en platta med lite minne låser sig eller startar om sidan.
-const cache = new Map(), live = new Set(), TAK = 40e6; let vikt = 0;
+const cache = new Map(), live = new Set(), TAK = 60e6; let vikt = 0;
 const KEY = 'musik-sound';
 // Valen på sidan Sounds: trumset, bas, gitarr och tangenter. De gäller i hela labbet.
 export const prefs = Object.assign({ kit: 'tight', bass: 'bass', gtr: 'crunch', keys: 'piano', vol: 0.9 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
@@ -78,9 +78,26 @@ export function unlock() {
 function buffer(key, make) {
   let b = cache.get(key);
   if (b) { cache.delete(key); cache.set(key, b); return b; }                 // det som används sist ligger sist
-  const x = make(ctx.sampleRate); b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.copyToChannel(x, 0); cache.set(key, b); vikt += b.length * 4;
+  return spara(key, make(ctx.sampleRate));
+}
+function spara(key, x) {
+  const b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.copyToChannel(x, 0); cache.set(key, b); vikt += b.length * 4;
   for (const [k, g] of cache) { if (vikt <= TAK || k === key) break; cache.delete(k); vikt -= g.length * 4; }
   return b;
+}
+// Räknar fram ett ljud i en egen tråd, så att bilden inte stannar medan det pågår (en pianoton tar 50 till 100 ms på en platta).
+// Går det inte att starta en tråd räknas ljudet fram här i stället.
+let trad, tradNr = 0; const svar = new Map();
+function iBakgrunden(key, vad, ...arg) {
+  if (!ctx || cache.has(key)) return Promise.resolve();
+  if (trad === undefined) try {
+    trad = new Worker(new URL('./synth.js', import.meta.url), { type: 'module' });
+    trad.onmessage = (e) => { const f = svar.get(e.data.nr); svar.delete(e.data.nr); if (f) f(e.data.x); };
+    trad.onerror = () => { trad = null; for (const f of svar.values()) f(null); svar.clear(); };
+  } catch { trad = null; }
+  const sr = ctx.sampleRate, klar = (x) => { if (ctx && !cache.has(key) && ctx.sampleRate === sr) { if (x) spara(key, x); else buffer(key, (r) => (vad === 'drum' ? S.drum(r, ...arg) : S.render(r, ...arg))); } };
+  if (!trad) return new Promise((r) => setTimeout(r)).then(() => klar(null));
+  return new Promise((r) => { const nr = ++tradNr; svar.set(nr, r); trad.postMessage({ nr, vad, arg: [sr, ...arg] }); }).then(klar);
 }
 // Spela en buffert. dur = hur länge tonen hålls innan den släpps (annars klingar den ut själv).
 function fire(buf, { when = 0, gain = 1, dur = 0, room = 0, release = 0.09, rate = 1 } = {}) {
@@ -131,10 +148,10 @@ export function drum(name, o = {}) {
 // Tyst läge utan att ändra det sparade valet (för automatiska prov).
 export function mute(on) { tyst = on; if (master) master.gain.value = on ? 0 : prefs.vol; }
 export function stopAll() { for (const h of [...live]) h.stop(); }
-// Räkna fram ljud i förväg i små bitar, så att första tonen inte hackar. list = [[inst, midi], ...] eller ['d', namn].
+// Räkna fram ljud i förväg i bakgrunden, så att första tonen inte hackar. list = [[inst, midi], ...] eller ['d', namn].
 export async function prepare(list) {
   if (!ctx) return;
-  for (const [inst, m] of list) { if (inst === 'd') { if (!(prefs.kit in KITBACK)) buffer(`d:${prefs.kit}:${m}`, (sr) => S.drum(sr, m, prefs.kit)); } else { const i = alias(inst); if (!HELD[i] && !(i in FALLBACK)) buffer(`${i}:${[].concat(m).join('.')}:0:`, (sr) => S.render(sr, i, m, 0, { vel: 0.8 })); } await new Promise((r) => setTimeout(r)); }
+  for (const [inst, m] of list) { if (inst === 'd') { if (!(prefs.kit in KITBACK)) await iBakgrunden(`d:${prefs.kit}:${m}`, 'drum', m, prefs.kit); } else { const i = alias(inst); if (!HELD[i] && !(i in FALLBACK)) await iBakgrunden(`${i}:${[].concat(m).join('.')}:0:`, 'ton', i, m, 0, { vel: 0.8 }); } }
 }
 // Räkna fram toner genast (om de inte redan finns), så att en följd av toner kan läggas i takt efteråt. Utan det räknas
 // varje ny ton fram i samma stund som den ska spelas, och på en långsam platta kommer tonerna då för sent och i otakt.

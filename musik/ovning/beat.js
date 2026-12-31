@@ -16,7 +16,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad, T } from './bas.js';
 import { tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
-import { klocka, trumVid, pulsVid } from './klocka.js';
+import { klocka, trumVid, pulsVid, synk } from './klocka.js';
 addStyle(new URL('./beat.css', import.meta.url));
 
 // ---------- Komp: det som går att räkna på ----------
@@ -172,7 +172,7 @@ export function bedom(mal, tryck, { marg = 0.18, fang = 0.3, vid = 0 } = {}) {
 // En slinga i takt. Samma sätt som Loop i ../audio.js (ljuden läggs ut en bit i förväg på klockan), men den drivs av
 // uppgiftens egna timers (later = ui.quiz.later). Då dör den av sig själv när uppgiften byts eller quiz.stop() anropas, och
 // inget komp kan leva kvar in i nästa uppgift. alive() = ytan finns kvar. onStep(ruta, tid, nr) lägger ut ljuden och får
-// svara med något som onDraw(ruta, nr, det) får när rutan hörs. dur (sekunder per ruta) går att ändra medan slingan går.
+// svara med något som onDraw(ruta, nr, det) får när rutan hörs. bild = timern för det som syns (synk i klocka.js). dur (sekunder per ruta) går att ändra medan slingan går.
 export class Slinga {
   constructor(o) { Object.assign(this, o); this.on = false; this.gen = 0; }
   start(delay = 0.1) { this.on = true; const g = ++this.gen; this.c = 0; this.nr = 0; this.sist = this.now(); this.next = this.sist + delay; this.tick(g); return this; }
@@ -186,7 +186,7 @@ export class Slinga {
       const c = this.c, nr = this.nr, tid = this.next;
       this.next += this.dur; this.c = (c + 1) % this.n; this.nr = nr + 1;
       const x = this.onStep ? this.onStep(c, tid, nr) : null;
-      if (this.onDraw && this.on && g === this.gen) this.later(() => { if (this.on && g === this.gen) this.onDraw(c, nr, x); }, Math.max(0, tid - this.now()));
+      if (this.onDraw && this.on && g === this.gen) (this.bild || this.later)(() => { if (this.on && g === this.gen) this.onDraw(c, nr, x); }, Math.max(0, tid - this.now()));
     }
     this.later(() => this.tick(g), 0.025);
   }
@@ -293,7 +293,7 @@ function renderBord(task, ui) {
   const rita = () => { N.rita(nu, task.skuggor && !klar ? mal : null, fast); for (const d of rows) N.rader[d].classList.toggle('hand', hand === d); };
   const peka = () => { N.alla((b) => b.classList.remove('tapme')); if (!task.guide || klar) return; const x = drag(nu, mal, task.flytt && hand === null); if (x) N.ruta(x.d, x.c).classList.add('tapme'); };
   const oppna = () => { kort.classList.remove('wait'); root.classList.remove('bt-lyssnar'); peka(); };
-  const S = new Slinga({ n, dur, now: klocka, later: senare, alive: () => root.isConnected,
+  const S = new Slinga({ n, dur, now: klocka, later: senare, bild: (f, s) => synk(ui.quiz, f, s), alive: () => root.isConnected,
     onStep(c, tid, nr) {
       if (slutKvar === 0) { S.stop(); senare(() => { N.markor(-1); puls(ui, 0); }, tid - klocka()); return null; }
       if (slutKvar > 0) slutKvar--;
@@ -372,7 +372,7 @@ function renderTrumma(task, ui) {
   // Spelar följden och svarar med hur många sekunder den tar. ljus: 'alla', 'forsta' eller inget.
   const spela = (slow, ljus) => {
     const g = GLES * (slow ? 1.5 : 1), t0 = klocka() + 0.1;
-    seq.forEach((d, i) => { slag(d, t0 + i * g, ENSAM[d]); if (ljus === 'alla' || (ljus === 'forsta' && i === 0)) senare(() => P.slar(d, 'playing', Math.min(0.3, g * 0.6) ), 0.1 + i * g); });
+    seq.forEach((d, i) => { slag(d, t0 + i * g, ENSAM[d]); if (ljus === 'alla' || (ljus === 'forsta' && i === 0)) synk(ui.quiz, () => P.slar(d, 'playing', Math.min(0.3, g * 0.6) ), 0.1 + i * g); });
     const sek = 0.1 + (seq.length - 1) * g + 0.35; ui.sounding(sek); return sek;
   };
   const oppna = (efter) => { kort.classList.add('wait'); senare(() => { kort.classList.remove('wait'); at = 0; fram(ui, 0); if (task.meet || flera) P.p[seq[0]].classList.add('tapme'); }, efter); };       // första plattan är utpekad: där börjar man
@@ -404,7 +404,7 @@ function renderTyst(task, ui) {
   const root = el('div', 'bt'), P = plattor(['kick', 'snare', 'hat'], tryck); root.appendChild(P.el); kort.appendChild(root); kort.classList.add('wait'); forbered();
   let slut = false, synligt = !!task.guide, bara = false;          // synligt = plattorna hoppar också när en är tyst. bara = bara den tysta delen (facit)
   const oppna = () => { P.el.classList.remove('bt-gomd', 'bt-alla'); puls(ui, 0); if (slut) return; kort.classList.remove('wait'); if (task.guide) P.p[svar].classList.add('tapme'); };
-  const S = new Slinga({ n, dur, now: klocka, later: senare, alive: () => root.isConnected,
+  const S = new Slinga({ n, dur, now: klocka, later: senare, bild: (f, s) => synk(ui.quiz, f, s), alive: () => root.isConnected,
     onStep(c, tid, nr) {
       const varv = Math.floor(nr / n) + (bara ? 1 : 0);
       if (varv > (bara ? 1 : task.tyst)) { S.stop(); senare(oppna, tid - klocka()); return null; }
@@ -437,7 +437,7 @@ function renderBild(task, ui) {
   const K = bilder.map((b, i) => { const k = el('button', 'card bt-bild'), N = natet(rows, n, { mini: true }); k.type = 'button'; k.style.setProperty('--rader', rows.length); N.rita(b); k.appendChild(N.el); tap(k, () => tryck(i, k)); root.appendChild(k); return { k, N }; });
   if (task.guide) K.forEach(({ k }, i) => { if (i !== svar) k.classList.add('still'); });
   const oppna = () => { K.forEach(({ N }) => N.markor(-1)); puls(ui, 0); if (slut) return; kort.classList.remove('wait'); if (task.guide) K[svar].k.classList.add('tapme'); };
-  const S = new Slinga({ n, dur, now: klocka, later: senare, alive: () => root.isConnected,
+  const S = new Slinga({ n, dur, now: klocka, later: senare, bild: (f, s) => synk(ui.quiz, f, s), alive: () => root.isConnected,
     onStep(c, tid, nr) {
       if (kvar-- <= 0) { S.stop(); senare(oppna, tid - klocka()); return null; }
       if (nr === 0 && !slut) puls(ui, n * S.dur, tid);
@@ -471,7 +471,7 @@ function renderSpela(task, ui) {
   // Möt-kortet: efter maskinens varv pekas plattorna ut en i taget, utan krav på takt.
   const pekaNasta = () => { utpekad(); N.markor(gi < ordning.length ? ordning[gi].c : -1); if (gi < ordning.length) P.p[ordning[gi].d].classList.add('tapme'); };
   const klart = (right, u = utfall) => { slut = true; utpekad(); puls(ui, 0); if (right) { root.classList.add('bt-ratt'); fram(ui, 1); ui.finish({ right: true }, 0.2); } else ui.finish({ right: false, part: u ? u.andel : 0 }, task.takt + 0.2); };
-  const S = new Slinga({ n, dur, now: klocka, later: senare, alive: () => root.isConnected,
+  const S = new Slinga({ n, dur, now: klocka, later: senare, bild: (f, s) => synk(ui.quiz, f, s), alive: () => root.isConnected,
     onStep(c, tid, nr) {
       let i = nr - bas; const da = (f) => senare(f, tid - klocka());
       if (task.guide && i === n) { S.stop(); da(() => { kort.classList.remove('wait'); pekaNasta(); }); return null; }

@@ -13,6 +13,7 @@ import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { BILD } from './ear.js';
 import { tap, el, addStyle, INK } from './ton.js';
+import { vid } from './klocka.js';
 addStyle(new URL('./andring.css', import.meta.url));
 
 // ---------- Det som går att räkna på ----------
@@ -308,8 +309,8 @@ function render(task, ui) {
   const oppna = () => { if (task.done) return; open = true; root.classList.remove('wait'); pips.forEach((p) => p.classList.remove('an-pa')); if (task.guide) platser[task.i].classList.add('an-tapme'); };
   // Kulorna blinkar i takt med en fras som börjar om vantan sekunder. nr = vilken lampa som lyser under tiden.
   const blinka = (toner, vantan, slag, nr) => {
-    later(() => pips.forEach((p, k) => p.classList.toggle('an-pa', k === nr)), vantan);
-    anslag(toner).forEach((a, i) => { later(() => platser[i].classList.add('an-blink'), vantan + a * slag); later(() => platser[i].classList.remove('an-blink'), vantan + a * slag + Math.min(toner[i].len * slag * 0.7, 0.4)); });
+    vid(Q, () => pips.forEach((p, k) => p.classList.toggle('an-pa', k === nr)), vantan);
+    anslag(toner).forEach((a, i) => { vid(Q, () => platser[i].classList.add('an-blink'), vantan + a * slag); vid(Q, () => platser[i].classList.remove('an-blink'), vantan + a * slag + Math.min(toner[i].len * slag * 0.7, 0.4)); });
   };
   // Spelar frasen som den var och sedan som den blev (en känd melodi hörs bara en gång, med den felaktiga tonen).
   // Ytan är låst under tiden. Svarar med hur många sekunder det tar.
@@ -331,7 +332,7 @@ function render(task, ui) {
     A.warm('keys', [task.var, task.blev]); const t0 = A.now() + vantan;
     for (let g = 0; g < ganger; g++) {
       const s = g * (2 * TON + mellan); tonPar(task, t0 + s);
-      ['an-nu-var', 'an-nu-blev'].forEach((c, k) => { later(() => p.classList.add(c), vantan + s + k * TON); later(() => p.classList.remove(c), vantan + s + k * TON + TON * 0.8); });
+      ['an-nu-var', 'an-nu-blev'].forEach((c, k) => { vid(Q, () => p.classList.add(c), vantan + s + k * TON); vid(Q, () => p.classList.remove(c), vantan + s + k * TON + TON * 0.8); });
     }
     return vantan + ganger * 2 * TON + (ganger - 1) * mellan + 0.15;
   };

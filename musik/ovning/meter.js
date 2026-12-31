@@ -11,7 +11,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad, T } from './bas.js';
 import { tap, el, addStyle, pick, INK } from './ton.js';
-import { klocka, tryckTid, ljudGar, nyRunda, trumVid, tonVid, pulsVid } from './klocka.js';
+import { klocka, tryckTid, ljudGar, nyRunda, trumVid, tonVid, pulsVid, synk, vid } from './klocka.js';
 if (typeof document !== 'undefined' && document.head) addStyle(new URL('./meter.css', import.meta.url));
 
 // ---------- Bedömning ----------
@@ -186,7 +186,7 @@ const lagerbild = (lager, dela) => svg(lager === 'stor' ? kula(50, 35, 24, STOR)
 
 // ---------- Ytans delar ----------
 const blixt = (nod, cls) => { nod.classList.remove(cls); void nod.offsetWidth; nod.classList.add(cls); };      // startar om en kort animation
-const lys = (quiz, nod, at, sek = 0.17) => { if (!nod) return; quiz.later(() => nod.classList.add('ta-nu'), at); quiz.later(() => nod.classList.remove('ta-nu'), at + sek); };
+const lys = (quiz, nod, at, sek = 0.17) => { if (!nod) return; vid(quiz, () => nod.classList.add('ta-nu'), at); vid(quiz, () => nod.classList.remove('ta-nu'), at + sek); };
 const narmast = (tider, t) => tider.reduce((b, x, i) => (Math.abs(x - t) < Math.abs(tider[b] - t) ? i : b), 0);
 // En platta att slå på. slar = den blinkar (den spelar själv), ner = barnets slag, peka = här ska du trycka.
 function platta(cls = '', namn = 'ta_trumma') {
@@ -277,7 +277,7 @@ addSort('ta_storsma', {
         rem.tomDu(); rot.classList.remove('tur'); K.forEach((k) => k.classList.remove('traff', 'miss')); visaSkylt(P.seg[0].lager);
         for (let k = 0; k < n * P.dela; k++) { const t = t0 + k * sm; L(() => musik(k, t), efter(t - 0.25)); }
         // Först visar trumman själv: den slår och blinkar på det lager som barnet ska börja med.
-        P.inn.mal.forEach((p, i) => { const t = t0 + p * B; L(() => trum(TRUMMA, { when: t, vel: 0.8 }), efter(t - 0.25)); L(() => { pad.slar(); blixt(inK[i], 'nu'); }, efter(t)); });
+        P.inn.mal.forEach((p, i) => { const t = t0 + p * B; L(() => trum(TRUMMA, { when: t, vel: 0.8 }), efter(t - 0.25)); synk(ui.quiz, () => { pad.slar(); blixt(inK[i], 'nu'); }, efter(t)); });
         L(() => rot.classList.add('tur'), efter(t0 + (P.inn.stora - 0.5) * B));
         P.seg.forEach((s, j) => { if (!j) return; const byt = t0 + s.fran * B; L(() => trum('cowbell', { when: byt - sm, vel: 0.8 }), efter(byt - sm - 0.25)); L(() => visaSkylt(s.lager, true), efter(byt - B / 2)); });
         malP.forEach((p, i) => L(() => {
@@ -295,7 +295,7 @@ addSort('ta_storsma', {
         const t1 = nyRunda(0.5); let fran = 0;
         P.seg.forEach((s) => {
           const f = fran; L(() => visaSkylt(s.lager, true), Math.max(0, efter(t1 + f * B) - 0.1));
-          for (let k = 0; k < 2 * P.dela; k++) { const t = t1 + f * B + k * sm; musik(k, t); if (s.lager === 'sma' || k % P.dela === 0) { trum(TRUMMA, { when: t, vel: 0.9 }); L(() => pad.slar(), efter(t)); } }
+          for (let k = 0; k < 2 * P.dela; k++) { const t = t1 + f * B + k * sm; musik(k, t); if (s.lager === 'sma' || k % P.dela === 0) { trum(TRUMMA, { when: t, vel: 0.9 }); synk(ui.quiz, () => pad.slar(), efter(t)); } }
           fran += 2;
         });
         return 0.5 + fran * B;
@@ -371,7 +371,7 @@ addSort('ta_ettan', {
       bedom: (t0, slag) => bedomEttan(Array.from({ length: N - forst }, (_, k) => t0 + (forst + k) * ib), Array.from({ length: N - forst }, (_, k) => stark(k)), slag, { tol: task.tol }),
       visa(r) { starka.forEach((i) => { K[i].classList.remove('traff', 'miss'); K[i].classList.add(r.hit[i - forst] ? 'traff' : 'miss'); }); },
       // Facit: två grupper till, där trumman själv slår på det starka slaget.
-      facit() { const t1 = nyRunda(0.5); for (let i = 0; i < 2 * g; i++) { const t = t1 + i * ib; slagljud(trum, stark(i), t); if (stark(i)) trum(TRUMMA, { when: t, vel: 0.9 }); L(() => { blixt(K[i], 'nu'); if (stark(i)) pad.slar(); }, efter(t)); } return 0.5 + 2 * g * ib; } };
+      facit() { const t1 = nyRunda(0.5); for (let i = 0; i < 2 * g; i++) { const t = t1 + i * ib; slagljud(trum, stark(i), t); if (stark(i)) trum(TRUMMA, { when: t, vel: 0.9 }); synk(ui.quiz, () => { blixt(K[i], 'nu'); if (stark(i)) pad.slar(); }, efter(t)); } return 0.5 + 2 * g * ib; } };
     const d = driv(task, ui, o);
     tap(pad.el, (e) => {
       if (task.done) return;
@@ -402,7 +402,7 @@ addSort('ta_vilka', {
     // Spelar raden med betoningarna i styrka. Kulorna blinkar alla lika, om inte svaret redan syns (stora = true).
     const spela = (styrka, slow, stora) => {
       const gap = task.gap * (slow ? 1.45 : 1), t0 = nyRunda(0.15);
-      styrka.forEach((s, i) => { const t = t0 + i * gap; slagljud(trum, s, t, task.ljud); L(() => blixt(P[i], stora && s ? 'nustark' : 'nu'), efter(t)); });
+      styrka.forEach((s, i) => { const t = t0 + i * gap; slagljud(trum, s, t, task.ljud); synk(ui.quiz, () => blixt(P[i], stora && s ? 'nustark' : 'nu'), efter(t)); });
       return 0.15 + (styrka.length - 1) * gap + 0.45;
     };
     const robotsteg = () => { if (task.done || !oppen) return; const i = fragan(); (i < 0 ? klar : P[i]).click(); if (i >= 0) L(robotsteg, 0.25); };
@@ -493,7 +493,7 @@ addSort('ta_spela', {
       bedom: (t0, slag) => bedomSpela(Array.from({ length: N - forst }, (_, k) => ({ t: t0 + (forst + k) * ib, stark: stark(k) })), slag, { tol: task.tol, fel: task.fel }),
       visa(r) { for (let i = forst; i < N; i++) { K[i].classList.remove('traff', 'miss'); K[i].classList.add(r.ratt[i - forst] ? 'traff' : 'miss'); } },
       // Facit: två grupper där plattorna spelar själva.
-      facit() { const t1 = nyRunda(0.5); for (let i = 0; i < 2 * g; i++) { const t = t1 + i * ib; trum(KLICK, { when: t, vel: 1.3 }); ljud(stark(i), t); L(() => { blixt(K[i], 'nu'); (stark(i) ? stor : liten).slar(); }, efter(t)); } return 0.5 + 2 * g * ib; } };
+      facit() { const t1 = nyRunda(0.5); for (let i = 0; i < 2 * g; i++) { const t = t1 + i * ib; trum(KLICK, { when: t, vel: 1.3 }); ljud(stark(i), t); synk(ui.quiz, () => { blixt(K[i], 'nu'); (stark(i) ? stor : liten).slar(); }, efter(t)); } return 0.5 + 2 * g * ib; } };
     const d = driv(task, ui, o);
     for (const [pl, st] of [[stor, true], [liten, false]]) tap(pl.el, (e) => {
       if (task.done) return;

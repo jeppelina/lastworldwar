@@ -6,7 +6,7 @@ import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { nameOf, isBlack, colorOf, inkOf, INK, ballSvg, tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
 import { keyboard } from './klav.js';
-import { klocka, nyRunda, ljudtid, pulsVid } from './klocka.js';
+import { klocka, nyRunda, ljudtid, pulsVid, synk } from './klocka.js';
 addStyle(new URL('./chord.css', import.meta.url));
 
 // ---------- Det som går att räkna på ----------
@@ -178,7 +178,7 @@ const sistaStart = (hs) => Math.max(0, ...hs.filter((h) => h.ms).map((h) => h.t)
 // Spelar en lista händelser om wait sekunder. { t, gor } är något som ska synas vid samma tid. Svarar med hur länge det tar.
 function kor(ui, hs, wait = 0) {
   const sek = langd(hs);
-  ui.quiz.later(() => { lagg(hs.filter((h) => h.ms || h.trumma)); for (const h of hs) if (h.gor) ui.quiz.later(h.gor, 0.07 + h.t); ui.sounding(sek); }, wait);
+  ui.quiz.later(() => { lagg(hs.filter((h) => h.ms || h.trumma)); for (const h of hs) if (h.gor) synk(ui.quiz, h.gor, 0.07 + h.t); ui.sounding(sek); }, wait);
   return wait + sek + 0.07;
 }
 const blinka = (node, cls, sek) => { node.classList.add(cls); setTimeout(() => node.classList.remove(cls), sek * 1000); };
@@ -330,7 +330,7 @@ function byteTryck(task, ui) {
     if (!first) ui.quiz.stop(); const me = ++gang; traffar.clear(); sistK = -1; ls.forEach((l) => l.classList.remove('nu', 'traff')); slag = task.slag * (slow ? 1.3 : 1);
     ui.quiz.later(() => {
       t0 = lagg(rad.map((r, i) => ({ t: i * slag, ms: full(r), dur: slag * 0.95, vel: i % 2 ? 0.72 : 0.88 }))); pulsVid(ui, 60 / slag, t0);
-      rad.forEach((_, i) => ui.quiz.later(() => { visa(i); if (task.guide && platser.includes(i)) { knapp.classList.add('tapme'); ls[i].classList.add('byt'); } }, 0.07 + i * slag));
+      rad.forEach((_, i) => synk(ui.quiz, () => { visa(i); if (task.guide && platser.includes(i)) { knapp.classList.add('tapme'); ls[i].classList.add('byt'); } }, 0.07 + i * slag));
       // Ett byte som ingen tryckte på räknas som ett fel när dess tid har gått ut.
       if (!task.guide) for (const [k, i] of platser.entries()) ui.quiz.later(() => { if (me === gang && !traffar.has(k)) miss(); }, 0.07 + (i + EFTER) * slag);
       if (auto) for (const i of platser) ui.quiz.later(() => knapp.click(), 0.07 + i * slag + 0.25);
@@ -544,9 +544,9 @@ addSort('acklat', {
       ui.quiz.later(() => {
         const a = lagg([...[0, 1, 2, 3].map((j) => ({ t: j * SLAG, trumma: 'tick', vel: j ? 0.6 : 0.9 })), ...lat.flatMap((_, i) => melodi(i, IN + i * 2 * SLAG))]);
         t0 = a + IN; pulsVid(ui, 60 / SLAG, a); ui.sounding(IN + n * 2 * SLAG);
-        [0, 1, 2, 3].forEach((j) => ui.quiz.later(() => blinka(ps[0], 'snart', SLAG * 0.5), 0.07 + j * SLAG));
+        [0, 1, 2, 3].forEach((j) => synk(ui.quiz, () => blinka(ps[0], 'snart', SLAG * 0.5), 0.07 + j * SLAG));
         lat.forEach(([r], i) => {
-          ui.quiz.later(() => nu(i), 0.07 + IN + i * 2 * SLAG);
+          synk(ui.quiz, () => nu(i), 0.07 + IN + i * 2 * SLAG);
           ui.quiz.later(() => { if (me === gang && !status[i]) miss(i); }, 0.07 + IN + (2 * i + 1.1) * SLAG);
           if (auto) ui.quiz.later(() => av(r).click(), 0.07 + IN + i * 2 * SLAG + 0.05);
         });

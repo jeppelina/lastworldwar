@@ -35,13 +35,15 @@ export function init(P) {
   P.owned = P.owned.filter((id) => BY4[id]); for (const k of Object.keys(P.worn)) if (!P.owned.includes(P.worn[k])) delete P.worn[k];
   return P;
 }
-// Det hjälten bär. En sak som kräver en högre nivå än hjälten har ligger kvar i ryggsäcken men går inte att använda än: då bärs
-// den bästa av de andra i stället, och saken kommer på av sig själv när nivån är nådd. (Nivåerna sänktes 2026-12-30.)
+// Det hjälten bär. Allt som barnet äger går att använda, också det som köptes innan nivåerna sänktes 2026-12-30 (Jesper 2026-12-31:
+// "Gör så att de kan ha de grejer de köpte, men behåll svårighetsgraden på resten"). En sak över hjältens nivå ser ut och låter
+// som den ska och har sin kraft, men styrkan är den som den bästa saken på hjältens nivå har. Så är den aldrig sämre än en billigare sak, och den växer med nivån.
 export const last = (P, it) => it.level > levelOf(P);
-const bast = (P, slot) => P.owned.map((id) => BY4[id]).filter((it) => it && it.slot === slot && !last(P, it)).sort((a, b) => b.power - a.power)[0];
-export const wornOf = (P, extra) => ({ ...Object.fromEntries(Object.entries(P.worn).map(([k, id]) => [k, BY4[id] && last(P, BY4[id]) ? bast(P, k) : BY4[id]]).filter(([, it]) => it)), ...(extra ? { [extra.slot]: extra } : {}) });
+const topp = (slot, ti) => Math.max(...ITEMS4.filter((x) => x.slot === slot && x.ti === ti).map((x) => x.power));
+export const styrka = (level, it) => (it.level <= level ? it.power : Math.min(it.power, topp(it.slot, tierAt(level))));
+export const wornOf = (P, extra) => ({ ...Object.fromEntries(Object.entries(P.worn).map(([k, id]) => [k, BY4[id]]).filter(([, it]) => it)), ...(extra ? { [extra.slot]: extra } : {}) });
 export function stats(level, worn) {
-  const h = heroStats({ level, eq: {} }), sum = (st) => SLOTS4.filter((s) => s.stat === st).reduce((n, s) => n + (worn[s.id] ? worn[s.id].power : 0), 0), a = sum('atk'), b = sum('hp');
+  const h = heroStats({ level, eq: {} }), sum = (st) => SLOTS4.filter((s) => s.stat === st).reduce((n, s) => n + (worn[s.id] ? styrka(level, worn[s.id]) : 0), 0), a = sum('atk'), b = sum('hp');
   return { atk: h.baseAtk + a, maxHp: h.baseHp + b, baseAtk: h.baseAtk, baseHp: h.baseHp, gearAtk: a, gearHp: b };
 }
 export function buy(P, id) {

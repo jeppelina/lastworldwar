@@ -9,6 +9,7 @@ import { BILD } from './ear.js';
 import { ballSvg, isBlack, tap, el, addStyle, pick, INK } from './ton.js';
 import { keyboard } from './klav.js';
 import { kulrad } from './kulrad.js';
+import { vid as visaVid } from './klocka.js';
 addStyle(new URL('./hem.css', import.meta.url));
 
 // ---------- Det som går att räkna på ----------
@@ -195,7 +196,7 @@ function laggAckord(ack, k = 1) {
     A.chord('keys', a.toner, { when: t0 + i * ACKSLAG * k, dur, vel: 0.8, strum: 0.012 }); A.note('bassline', a.bas, { when: t0 + i * ACKSLAG * k, dur, vel: 0.7 });
   });
 }
-const blink = (quiz, kort, at, sek) => { if (!kort || !quiz) return; quiz.later(() => kort.classList.add('playing'), at); quiz.later(() => kort.classList.remove('playing'), at + sek); };
+const blink = (quiz, kort, at, sek) => { if (!kort || !quiz) return; visaVid(quiz, () => kort.classList.add('playing'), at + 0.06); visaVid(quiz, () => kort.classList.remove('playing'), at + 0.06 + sek); };
 
 // ---------- Korten: färdig eller inte ----------
 const LANGSAMT = 1.5;
@@ -264,7 +265,7 @@ function scen(task, ui, cls) {
     // Spelar toner och anropar vid(i, ton, sek) i den stund varje ton låter. Svarar med när det är slut (sekunder från nu).
     spela(toner, o = {}) {
       const { start = 0.06, slag = SLAG, vid = null } = o, gen = S.gen; laggToner(toner, o); let s = start;
-      toner.forEach((t, i) => { const sek = t.len * slag; if (vid) S.later(() => { if (S.gen === gen) vid(i, t, sek); }, s); s += sek; });
+      toner.forEach((t, i) => { const sek = t.len * slag; if (vid) visaVid(Q, () => { if (S.gen === gen) vid(i, t, sek); }, s); s += sek; });
       return s;
     },
     // Testroboten: väntar tills ytan är öppen och gör sedan ett steg i taget.

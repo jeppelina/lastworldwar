@@ -13,7 +13,7 @@
 import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { el, tap, addStyle, pick, shuffle, INK } from './ton.js';
-import { klocka, nyRunda, tonVid, trumVid, utvag } from './klocka.js';
+import { klocka, nyRunda, tonVid, trumVid, utvag, synk } from './klocka.js';
 addStyle(new URL('./form.css', import.meta.url));
 
 // ---------- Delarna ----------
@@ -195,7 +195,7 @@ function kortljud(t) {
     const t0 = nyRunda(FORE + utvag()), f = laggFoljd(bitar, t0, slag), v = t0 - klocka();
     f.start.forEach((s, i) => {
       const ps = kort.flatMap((c) => [...c.querySelectorAll(`.fo-p[data-i="${i}"]`)]); if (!ps.length || !quiz) return;
-      quiz.later(() => ps.forEach((p) => p.classList.add('fo-nu')), v + s); quiz.later(() => ps.forEach((p) => p.classList.remove('fo-nu')), v + s + 4 * slag - 0.14);
+      synk(quiz, () => ps.forEach((p) => p.classList.add('fo-nu')), v + s); synk(quiz, () => ps.forEach((p) => p.classList.remove('fo-nu')), v + s + 4 * slag - 0.14);
     });
     return v + f.slut;
   };
@@ -273,7 +273,7 @@ function bord(task, ui, o) {
     const t0 = nyRunda(FORE + utvag()), f = laggFoljd(lista, t0, sl, komp), v = t0 - klocka(); ljud = f.h;
     f.start.forEach((s, i) => {
       const e = blink && blink(i); if (!e) return;
-      later(() => { if (g === gen) e.classList.add('fo-nu'); }, v + s); later(() => { if (g === gen) e.classList.remove('fo-nu'); }, v + s + lista[i].slag * sl - 0.12);
+      synk(Q, () => { if (g === gen) e.classList.add('fo-nu'); }, v + s); synk(Q, () => { if (g === gen) e.classList.remove('fo-nu'); }, v + s + lista[i].slag * sl - 0.12);
     });
     if (slut) later(() => { if (g === gen) slut(); }, v + f.slut);
     return v + f.slut;

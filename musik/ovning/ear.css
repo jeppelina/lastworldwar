@@ -22,11 +22,11 @@
 .cards.pads .card.right { animation:none; }
 /* Lyssna först: korten är nedtonade och går inte att trycka på förrän tonerna har hörts */
 .cards.wait .card { opacity:.5; pointer-events:none; filter:saturate(.6); } .cards .card { transition:opacity .2s, filter .2s; }
-.cards.wait .card.playing { opacity:1; filter:none; }
+.cards.wait .card.playing { opacity:1; filter:none; } .cards .card.playing { transition:none; }      /* tänds i samma stund som tonen, tonas bara ut */
 /* Knappen för att höra igen pulserar medan tonerna spelas */
 .speak.sounding .again { animation:sounding .5s ease-in-out infinite; } @keyframes sounding { 50% { box-shadow:0 4px 0 #2c2190, 0 0 0 6px #ffd84a; transform:scale(1.05); } }
 /* Högtalaren som låter: konen slår */
-.card.ear .cone { transform-box:fill-box; transform-origin:center; transition:transform .08s; } .card.playing .cone { animation:cone .16s ease-in-out infinite; } @keyframes cone { 50% { transform:scale(1.14); } }
+.card.ear .cone { transform-box:fill-box; transform-origin:center; transition:transform .08s; } .card.playing .cone { animation:cone .16s ease-in-out infinite; } @keyframes cone { 0%, 100% { transform:scale(1.14); } 50% { transform:none; } }
 /* Lägg i ordning: ett kort som fått sin plats går inte att trycka på igen */
 .card.ear.placed { cursor:default; }
 /* I övningar med flera tryck (lägg i ordning, härma) ska de andra korten inte tonas ner av ett rätt eller fel tryck */

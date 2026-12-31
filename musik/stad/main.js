@@ -221,7 +221,7 @@ function icon(it) {
   const o = document.createElement('canvas'); o.width = o.height = n * 3; g.paint(o.getContext('2d')); x.globalCompositeOperation = 'source-atop'; x.drawImage(o, 0, 0); return (ICON[it.id] = c.toDataURL());
 }
 const tierCol = (it) => TIERS[it.ti].glow || '#8b93a8', sign = (it) => (it.stat === 'atk' ? '⚔' : '♥');
-const statLine = (it) => { const nu = B.wornOf(P)[it.slot], cur = nu ? nu.power : 0, d = it.power - cur; return `<b style="color:#fff">+${it.power} ${sign(it)}</b>` + (d ? ` <span style="color:${d > 0 ? '#8dffb0' : '#ef7d7d'}">(${d > 0 ? '+' : ''}${d} ${T('now')})</span>` : ''); };
+const statLine = (it) => { const nu = B.wornOf(P)[it.slot], lv = B.levelOf(P), kr = P.owned.includes(it.id) ? B.styrka(lv, it) : it.power, cur = nu ? B.styrka(lv, nu) : 0, d = kr - cur; return `<b style="color:#fff">+${kr} ${sign(it)}</b>` + (d ? ` <span style="color:${d > 0 ? '#8dffb0' : '#ef7d7d'}">(${d > 0 ? '+' : ''}${d} ${T('now')})</span>` : ''); };
 const powerLine = (it) => (it.spell ? `<small class="power"><i class="pw" style="--pw:${SPELL[it.spell].hex || tierCol(it)}"></i>${T('power')}: ${spellName(it.spell)}</small>` : '');
 
 // ---------- Prylar: hjälten i mitten med fyra platser, och det man äger för vald plats ----------
@@ -248,13 +248,13 @@ function renderGear() {
     for (const [title, key, cols] of [[T('haircol'), 'hair', HAIR_COL], [T('skin'), 'skin', SKIN_COL]]) sec(title, cols.map((c) => { const b = el('button', 'dot' + (P.look[key] === c ? ' on' : ''), () => set({ [key]: c })); b.style.background = c; return b; }));
     return;
   }
-  const slot = SLOT4[gFilter], list = P.owned.map((id) => BY4[id]).filter((i) => i.slot === gFilter).sort((a, b) => b.power - a.power);
+  const slot = SLOT4[gFilter], list = P.owned.map((id) => BY4[id]).filter((i) => i.slot === gFilter).sort((a, b) => b.power - a.power), kr = (x) => B.styrka(lv, x);
   $('bag-title').innerHTML = `${slotName(slot)} <span>${T('gives')} ${slot.stat === 'atk' ? '⚔ ' + T('attack') : '♥ ' + T('health')}</span>`;
   if (!list.length) { const e = document.createElement('div'), b = document.createElement('button'), ok = shopOpen(); e.className = 'emptybag'; e.innerHTML = `<p>${T('none')}</p>`; b.className = 'btn'; b.textContent = T(ok ? 'goShop' : 'toMap'); b.onclick = () => (ok ? openShop(shopOpen(here()) ? here() : 0) : enterMap(false)); e.append(b); grid.append(e); }
-  for (const it of list) { const nu = B.wornOf(P)[it.slot], eq = nu === it, last = B.last(P, it), c = document.createElement('button'); c.className = 'cell' + (eq ? ' eq' : '') + (last ? ' last' : '') + (gSel === it ? ' sel' : ''); c.style.setProperty('--rc', tierCol(it)); c.innerHTML = `<img src="${icon(it)}" alt="${itemName(it)}"><small>+${it.power} ${sign(it)}</small>${eq ? '<span class="worn">✓</span>' : last ? `<span class="tag">${T('level')} ${it.level}</span>` : ''}`; c.onclick = () => { gSel = gSel === it ? null : it; renderGear(); }; grid.append(c); }
+  for (const it of list) { const nu = B.wornOf(P)[it.slot], eq = nu === it, c = document.createElement('button'); c.className = 'cell' + (eq ? ' eq' : '') + (gSel === it ? ' sel' : ''); c.style.setProperty('--rc', tierCol(it)); c.innerHTML = `<img src="${icon(it)}" alt="${itemName(it)}"><small>+${kr(it)} ${sign(it)}</small>${eq ? '<span class="worn">✓</span>' : ''}`; c.onclick = () => { gSel = gSel === it ? null : it; renderGear(); }; grid.append(c); }
   if (!gSel) return; const it = gSel, eq = B.wornOf(P)[it.slot] === it, last = B.last(P, it), b = document.createElement('button'); sh.style.setProperty('--rc', tierCol(it));
-  sh.innerHTML = `<img src="${icon(it)}" alt=""><div><b>${itemName(it)}</b><small style="color:${tierCol(it)}">${tierName(it.ti)}</small><small>${statLine(it)}</small>${powerLine(it)}</div>`;
-  if (!(eq && it.slot === 'instrument')) { b.className = 'btn'; b.disabled = last; b.textContent = last ? `${T('level')} ${it.level}` : T(eq ? 'off' : 'on'); b.onclick = () => { if (eq) delete P.worn[it.slot]; else P.worn[it.slot] = it.id; gSel = null; save(); renderGear(); }; sh.append(b); }      // instrumentet byts, men tas aldrig av: utan det går det inte att slåss
+  sh.innerHTML = `<img src="${icon(it)}" alt=""><div><b>${itemName(it)}</b><small style="color:${tierCol(it)}">${tierName(it.ti)}</small><small>${statLine(it)}</small>${last ? `<small>${T('vaxer')}</small>` : ''}${powerLine(it)}</div>`;
+  if (!(eq && it.slot === 'instrument')) { b.className = 'btn'; b.textContent = T(eq ? 'off' : 'on'); b.onclick = () => { if (eq) delete P.worn[it.slot]; else P.worn[it.slot] = it.id; gSel = null; save(); renderGear(); }; sh.append(b); }      // instrumentet byts, men tas aldrig av: utan det går det inte att slåss
 }
 
 // ---------- Butik: hyllan till höger, hjälten i strid till vänster så att både utseende och kraft syns ----------
@@ -321,7 +321,7 @@ async function run(k = 0) {
   const log = window.STAD.log, zz = (s) => new Promise((r) => setTimeout(r, s * 1000)), N = MAP.worlds[k].nodes, res = $('result'); auto = true;
   for (let i = 0; i < N.length; i++) {
     if (doneOf(i, k)) continue; if (i === VARLDAR[k].kista) { window.GAME.play(k, i, N[i]); log.push('kista, guld ' + P.gold); await zz(1.5); continue; }
-    if (i) for (let n = 0; n < 4; n++) { const w = B.wornOf(P), it = B.shelf(P).filter((x) => !P.owned.includes(x.id) && x.level <= B.levelOf(P) && x.price <= P.gold && x.power > (w[x.slot] ? w[x.slot].power : 0))[0]; if (it) B.buy(P, it.id); }
+    if (i) for (let n = 0; n < 4; n++) { const w = B.wornOf(P), it = B.shelf(P).filter((x) => !P.owned.includes(x.id) && x.level <= B.levelOf(P) && x.price <= P.gold && x.power > (w[x.slot] ? B.styrka(B.levelOf(P), w[x.slot]) : 0))[0]; if (it) B.buy(P, it.id); }
     const t = performance.now(); await startBattle(i, N[i], null, k); const b = battle; while (res.hidden) await zz(0.3);
     log.push(`${N[i].name}: ${Math.round((performance.now() - t) / 1000)} s, ${b.quiz.n} svar, liv ${b.run.hero.hp}/${b.run.hero.maxHp}, nivå ${B.levelOf(P)}, guld ${P.gold}, ${P.owned.length} saker, ${res.querySelector('h2').textContent}`);
     if (!doneOf(i, k)) i--; while (!res.hidden) { await zz(1); [...res.querySelectorAll('.acts button')].pop().click(); await zz(0.5); }

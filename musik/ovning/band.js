@@ -11,6 +11,7 @@ import { notsystem, platsAv, tonAv } from './staff.js';
 import { hals, TON } from './guitar.js';
 import { kulrad, somTon, tider, langd } from './kulrad.js';
 import { INSTRUMENT } from './bilder-instrument.js';
+import { vid as visaVid } from './klocka.js';
 if (typeof document !== 'undefined') addStyle(new URL('./band.css', import.meta.url));
 
 addText({
@@ -155,8 +156,8 @@ function rita(task, ui) {
       const start = vantan + v * hel;
       for (const d of delar) { const r = ROST[d.rost]; for (const { i, vid, sek } of tider(d.toner, slag)) { const m = d.toner[i].m; if (m != null) A.note(r.inst, m + r.okt, { when: t0 + start + vid, dur: sek * 0.92, vel: 0.85, gain: g }); } }
       if (trummor) for (let b = 0; b * slag < hel - 0.01; b++) { A.drum('hat', { when: t0 + start + b * slag, vel: 0.35 }); if (b % 2 === 0) A.drum('kick', { when: t0 + start + b * slag, vel: 0.7 }); }
-      if (rad) rad.spela({ slag, vantan: start, later: (fn, s) => q.later(fn, s) });
-      if (yta) min.spela({ slag, vantan: start, later: (fn, s) => q.later(fn, s), vid: (i, t, sek) => Y.blink(t.m, Math.min(0.4, sek * 0.7), i) });
+      if (rad) rad.spela({ slag, vantan: start, later: (fn, s) => visaVid(q, fn, s) });
+      if (yta) min.spela({ slag, vantan: start, later: (fn, s) => visaVid(q, fn, s), vid: (i, t, sek) => Y.blink(t.m, Math.min(0.4, sek * 0.7), i) });
     }
     if (trummor) ui.pulse(Math.round(60 / slag), t0 + vantan);
     return vantan + varv * hel;

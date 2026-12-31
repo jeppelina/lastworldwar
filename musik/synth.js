@@ -330,3 +330,10 @@ export function room(sr, seconds = 1.3, seed = 5) {
   for (let i = 0; i < n; i++) { const t = i / sr; x[i] *= Math.exp(-t / (seconds / 5.5)) * Math.min(1, t / 0.004); }
   return norm(filt(filt(x, sr, 'lp', 5200, 0.6), sr, 'hp', 250, 0.7), 0.5);
 }
+
+// ---------- I bakgrunden ----------
+// Filen kan också köras som en egen tråd (audio.js, iBakgrunden): då räknas ljud fram utan att bilden stannar.
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = (e) => {
+  const { nr, vad, arg } = e.data; let x = null; try { x = vad === 'drum' ? drum(...arg) : render(...arg); } catch { /* svaret null: tonen räknas fram när den behövs */ }
+  self.postMessage({ nr, x }, x ? [x.buffer] : []);
+};

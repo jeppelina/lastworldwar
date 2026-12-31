@@ -38,6 +38,7 @@ import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { nameOf, colorOf, inkOf, INK, tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
 import { keyboard } from './klav.js';
+import { vid as visaVid } from './klocka.js';
 addStyle(new URL('./staff.css', import.meta.url));
 
 // ---------- Tonens plats (rena funktioner) ----------
@@ -210,7 +211,7 @@ function tangenter(opt) { const k = keyboard({ lo: 60, hi: 71, ...opt }), h = el
 function rad(quiz, toner, { gap = 0.6, dur = 0.55, efter = 0, vid } = {}) {
   A.warm('keys', toner);                                         // först räknas tonerna fram, sedan läggs de i takt
   quiz.later(() => { const t0 = A.now() + 0.05; toner.forEach((m, i) => A.note('keys', m, { when: t0 + i * gap, dur, vel: 0.85 })); }, efter);
-  if (vid) toner.forEach((_, i) => { quiz.later(() => vid(i, true), efter + 0.05 + i * gap); quiz.later(() => vid(i, false), efter + 0.05 + i * gap + Math.min(dur, gap * 0.85)); });
+  if (vid) toner.forEach((_, i) => { visaVid(quiz, () => vid(i, true), efter + 0.05 + i * gap); visaVid(quiz, () => vid(i, false), efter + 0.05 + i * gap + Math.min(dur, gap * 0.85)); });
   return efter + (toner.length - 1) * gap + dur;
 }
 const knapp = (cls, html) => { const b = el('button', cls, html); b.type = 'button'; return b; };

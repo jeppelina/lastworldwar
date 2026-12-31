@@ -15,6 +15,7 @@ import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
 import { isBlack, INK, tap, el, addStyle, rnd, pick } from './ton.js';
 import { keyboard } from './klav.js';
+import { vid as visaVid } from './klocka.js';
 addStyle(new URL('./scale.css', import.meta.url));
 
 // ---------- Texter ----------
@@ -147,6 +148,8 @@ function scen(task, ui, cls = '') {
     rot,
     get open() { return open && !task.done; },
     // En timer som dör när något nytt börjar spelas (tyst) eller när uppgiften byts.
+    // Som later, men syns när ljudet hörs (klocka.js).
+    synlig(fn, sek) { const g = gen; visaVid(ui.quiz, () => { if (g === gen && rot.isConnected) fn(); }, Math.max(0, sek)); },
     later(fn, sek) { const g = gen; ui.quiz.later(() => { if (g === gen && rot.isConnected) fn(); }, Math.max(0, sek)); },
     tyst() { gen++; A.stopAll(); },
     las() { open = false; rot.classList.add('sc-vanta'); if (kb) kb.enable(false); },
@@ -169,8 +172,8 @@ function spela(S, toner, { start = 0, gap = 0.42, lang = 0.8, slow = false, vel 
     if (!Number.isFinite(m)) return;
     const sista = i === n - 1;
     A.note('keys', m, { when: t0 + i * g, dur: sista ? slut : g * 1.1, vel });
-    if (vid) S.later(() => vid(i, m), start + 0.06 + i * g);
-    if (efter) S.later(() => efter(i, m), start + 0.06 + i * g + (sista ? Math.min(slut, 0.6) : g * 0.8));
+    if (vid) S.synlig(() => vid(i, m), start + 0.06 + i * g);
+    if (efter) S.synlig(() => efter(i, m), start + 0.06 + i * g + (sista ? Math.min(slut, 0.6) : g * 0.8));
   });
   return { tot: start + 0.06 + (n - 1) * g + slut, sist: start + 0.06 + (n - 1) * g };
 }
@@ -285,7 +288,7 @@ function ritaFri(task, ui) {
     S.klar(); A.warm('keys', SVARTA); const t0 = A.now() + 0.9; let t = 0;
     tryckta.forEach(([x, nar], i) => {
       if (i) t += Math.max(0.2, Math.min(1, nar - tryckta[i - 1][1]));
-      A.note('keys', x, { when: t0 + t, dur: 0.6, vel: 0.9 }); S.later(() => kb.flash(x, 0.22), 0.9 + t);
+      A.note('keys', x, { when: t0 + t, dur: 0.6, vel: 0.9 }); S.synlig(() => kb.flash(x, 0.22), 0.9 + t);
     });
     S.later(() => { under = false; }, 0.9 + t);
     ui.finish({ right: true }, 0.9 + t + 0.9);

@@ -14,7 +14,7 @@ import { addSort, addText, addTrad } from './bas.js';
 import { el, addStyle } from './ton.js';
 import { keyboard } from './klav.js';
 import { kulrad } from './kulrad.js';
-import { klocka, nyRunda, trumVid, tonVid, pulsVid } from './klocka.js';
+import { klocka, nyRunda, trumVid, tonVid, pulsVid, synk } from './klocka.js';
 addStyle(new URL('./melody.css', import.meta.url));
 
 // ---------- Melodierna ----------
@@ -203,7 +203,7 @@ function render(task, ui) {
   const spela = ({ tempo = M.bpm, slow = false, ljus = 'alla', komp = false, t0 = null } = {}) => {
     if (A.ready()) { A.warm('keys', unika); if (komp) A.warm('bassline', basset); }      // först räknas ljuden fram, sedan läggs de i tid
     const st = (60 / tempo) * (slow ? 1.5 : 1), start = t0 ?? nyRunda(0.1), vantan = start - klocka();
-    rad.spela({ slag: st, vantan, later,
+    rad.spela({ slag: st, vantan, later: (fn, s) => synk(Q, fn, s),
       lagg: (i, t, s, sek) => { tonVid('keys', t.m, { when: start + s, dur: Math.max(0.3, sek * 0.95), vel: 0.85 }); },
       vid: (i, t, sek) => { if (ljus === 'alla' || i === 0) kb.flash(t.m, Math.max(0.1, Math.min(0.32, sek * 0.6))); } });
     if (komp) for (let b = 0; b < slagAntal; b++) {
@@ -231,7 +231,7 @@ function render(task, ui) {
       const k = slagNr++, t = T0 + k * ts, tung = (k - ankare) % 4 === 0;
       if (t < nu - 0.05) continue;                                // ett slag som redan är förbi (sidan har sovit) hoppas över
       trumVid('hat', { when: t, vel: 0.7 }); if (tung) trumVid('kick', { when: t, vel: 0.75 });
-      later(() => slagRitas(k, tung), t - nu);
+      synk(Q, () => slagRitas(k, tung), t - nu);
     }
     later(puls, 0.1);
   };

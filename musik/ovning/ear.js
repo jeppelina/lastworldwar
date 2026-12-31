@@ -4,6 +4,7 @@
 // cb({ meet: true }) för ett möt-kort (ett gratis slag). Utseendet står i ear.css, rösten i voice/. Se README.md.
 import * as A from '../audio.js';
 import { T, addText, say, hush, loadVoice, SORTS, addTrad, klarat } from './bas.js';
+import { klocka, vid } from './klocka.js';
 export { loadVoice };
 
 // ---------- Texter och röst ----------
@@ -109,8 +110,16 @@ export class EarQuiz {
     for (const type of this.level.nya ? Object.keys(this.level.types) : []) if (MEETS[type] && !motta[type] && !st.seen[type] && !st.sist[type]) { for (const m of MEETS[type]) this.queue.push({ type, meet: m }); this.queue.push({ type }, { annan: type }, { type }); }
   }
   idle() { return new Promise((r) => setTimeout(r, Math.max(0, this.busyUntil - performance.now()))); }
-  stop() { for (const t of this.timers) clearTimeout(t); this.timers = []; A.stopAll(); hush(); }
+  stop() { this.varv = (this.varv || 0) + 1; for (const t of this.timers) clearTimeout(t); this.timers = []; A.stopAll(); hush(); }
   later(fn, s) { this.timers.push(setTimeout(fn, s * 1000)); }
+  // Som later, men för det som syns: fn körs strax före bilden som visas om s sekunder. En vanlig timer får vänta medan striden
+  // ritas och kommer sedan för sent, så den här vaknar i god tid och väntar in rätt bild. Ritas inga bilder (gömd sida) körs den ändå.
+  synk(fn, s) {
+    const t = klocka() + s, varv = this.varv; let klar = false;
+    const kor = () => { if (klar || varv !== this.varv) return; klar = true; fn(); };
+    const vanta = () => { if (klar || varv !== this.varv) return; if (klocka() + 0.02 >= t) kor(); else requestAnimationFrame(vanta); };
+    this.later(vanta, Math.max(0, s - 0.05)); this.later(kor, Math.max(0, s) + 0.05);
+  }
   stepOf(type) { return Math.min(this.level.types[type] ?? 0, this.state.step[type] || 0); }
   // Uppgiftens tyngd för striden: 1 kort (upp till 7 s), 2 mellan (8 till 17 s), 3 lång (18 till 30 s). Se docs/musik/balans-strid.md.
   weightOf(type) { const w = SORTS[type] ? SORTS[type].weight : TYNGD[type]; return (typeof w === 'function' ? w(this.stepOf(type)) : w) || 1; }
@@ -258,8 +267,8 @@ export class EarQuiz {
     task.notes.forEach((m, i) => {
       A.note('keys', m, { when: t0 + i * gap, dur, vel: 0.85 });
       const el = cards && (task.sing ? cards[i] : task.pads && (task.light || i === 0) && !quiet ? cards[task.seq[i]] : null);       // första plattan lyser alltid: där börjar man
-      if (visa) this.later(() => visa(i), i * gap);
-      if (el) { this.later(() => el.classList.add('playing'), i * gap); this.later(() => el.classList.remove('playing'), i * gap + Math.min(dur, gap * 0.8 || dur)); }
+      if (visa) vid(this, () => visa(i), 0.06 + i * gap);
+      if (el) { vid(this, () => el.classList.add('playing'), 0.06 + i * gap); vid(this, () => el.classList.remove('playing'), 0.06 + i * gap + Math.min(dur, gap * 0.8 || dur)); }
     });
     return (task.notes.length - 1) * gap + dur;
   }
@@ -395,7 +404,7 @@ export class EarQuiz {
     // Spelar tonerna i rätt ordning, mörkast först, och låter korten blinka i tur och ordning.
     const stairs = (wait, gap) => {
       this.later(() => { const t0 = A.now() + 0.05; task.rank.forEach((c, k) => A.note('keys', task.notes[c], { when: t0 + k * gap, dur: gap * 1.4, vel: 0.85 })); }, wait);
-      task.rank.forEach((c, k) => { this.later(() => els[c].classList.add('playing'), wait + k * gap); this.later(() => els[c].classList.remove('playing'), wait + k * gap + gap * 0.8); });
+      task.rank.forEach((c, k) => { vid(this, () => els[c].classList.add('playing'), wait + 0.05 + k * gap); vid(this, () => els[c].classList.remove('playing'), wait + 0.05 + k * gap + gap * 0.8); });
       return wait + (n - 1) * gap + gap * 1.4;
     };
     whenOpen(point);
@@ -435,7 +444,7 @@ export async function prewarm(types, pause = 120) {
   for (const m of [...set].sort((x, y) => Math.abs(x - 64) - Math.abs(y - 64))) {
     if (run !== warmRun) return;
     if (A.warmed('keys', m)) continue;
-    await new Promise((r) => setTimeout(r, pause)); A.warm('keys', [m]);
+    await new Promise((r) => setTimeout(r, pause)); await A.prepare([['keys', m]]);
   }
 }
 // Det som visas första gången en sort kommer: ett eller två kort som bara ska tryckas på.
