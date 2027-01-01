@@ -3,7 +3,7 @@
 // Orden till barnen: glad (dur), ledsen (moll), rockens ackord (grundton och kvint, bara två toner).
 // Det som går att räkna på ligger i rena funktioner överst och prövas i chord.test.mjs. Kontraktet står i MODULER.md.
 import * as A from '../audio.js';
-import { addSort, addText, addTrad } from './bas.js';
+import { addSort, addText, addTrad, addOrd } from './bas.js';
 import { nameOf, isBlack, colorOf, inkOf, INK, ballSvg, tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
 import { keyboard } from './klav.js';
 import { klocka, nyRunda, ljudtid, pulsVid, synk } from './klocka.js';
@@ -584,6 +584,10 @@ addSort('acklat', {
 // ---------- Ackordens tråd ----------
 // Trappan: först bara öra och ett finger (en eller flera, samma eller byte, rockens två toner), sedan bygga med tre toner,
 // sedan glad och ledsen (många möt-kort och jämförelser före frågan), sedan flytta, lucka, bas, brickor och till sist en låt.
+// Orden som ska läras står framlyfta i rubriken, och rösten säger dem två gånger.
+const DM = { sv: ['dur', 'moll'], en: ['major', 'minor'] };
+addOrd({ m_ak_flera: { sv: ['ackord'], en: ['chord'] }, m_ak_glad: DM, m_ak_tuff: DM, m_ak_glad2: DM, m_ak_tuff2: DM, m_ak_jamfor: DM });
+
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 addTrad({ id: 'ackord', namn: 'Ackord', om: 'Från att höra om det är en ton eller flera, till att bygga ackord med tre toner, höra glad och ledsen, höra när ackordet byts och spela tre ackord till en melodi.', steg: [
   R('enflera', 0, 'En enda ton hörs. Tryck på kulan.', 'en ton', 5, 'ak_en'),

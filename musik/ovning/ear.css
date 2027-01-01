@@ -2,6 +2,8 @@
 /* Rubriken står alltid på en rad. Två rader täcker figurerna i striden på en telefon. Riktigt långa rubriker får mindre text. */
 .word.mq { font-size:clamp(17px, 3.4vw, 28px); letter-spacing:0; white-space:nowrap; max-width:96%; }
 .word.mq.lang { font-size:clamp(14px, 2.7vw, 26px); }
+/* Ett viktigt ord i rubriken (skala, dur, moll): större, på gul platta, så att det syns vilket ord som ska läras */
+.word .nyckel { display:inline-block; font-size:1.3em; font-weight:900; line-height:1.15; color:#1d1b2e; background:#f2c933; border-radius:.28em; padding:0 .32em; margin:0 .12em; vertical-align:baseline; text-shadow:none; -webkit-text-stroke:0; }
 .cards.n1 { grid-template-columns:minmax(0, 320px); justify-content:center; }
 /* Bilden fyller kortet så långt det går, åt båda hållen (kortets egen storlek är måttet) */
 .card.ear { position:relative; line-height:1; container-type:size; }

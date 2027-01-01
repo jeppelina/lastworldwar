@@ -13,7 +13,7 @@
 //   gladdyster  en glad trappa (dur) och en ledsen (moll)
 // Ytan är klaviaturen ur klav.js. Det som går att räkna på ligger överst i rena funktioner och provas i scale.test.mjs.
 import * as A from '../audio.js';
-import { addSort, addText, addTrad } from './bas.js';
+import { addSort, addText, addTrad, addOrd } from './bas.js';
 import { isBlack, INK, tap, el, addStyle, rnd, pick } from './ton.js';
 import { keyboard } from './klav.js';
 import { vid as visaVid } from './klocka.js';
@@ -380,6 +380,10 @@ function ritaKort(task, ui) {
 const rita = (task, ui) => (task.fri ? ritaFri : task.byten ? ritaFlytta : task.trappor ? ritaKort : task.yta === 'steg' ? ritaSteg : task.seq ? ritaFoljd : ritaEttTryck)(task, ui);
 const sort = (namn, label, max, weight, meets, meetAt, range = [[60, 72]]) => addSort(namn, { label, max, weight, meets, meetAt, range, make: (s) => gor(namn, s), meet: mot, render: rita });
 // Tyngden för striden: 1 = ett tryck efter en kort lyssning, 2 = flera tryck eller en längre lyssning (8 till 17 s).
+// Orden som ska läras står framlyfta i rubriken, och rösten säger dem två gånger.
+const O_DUR = { sv: ['durskalan'], en: ['major scale'] }, O_MOLL = { sv: ['mollskalan'], en: ['minor scale'] };
+addOrd({ m_tr_upp: { sv: ['skala'], en: ['scale'] }, m_fe_dur: O_DUR, m_fe_fel: O_DUR, m_fe_steg: O_DUR, m_sk_skala: O_DUR, m_gd_glad: O_DUR, m_gd_dyster: O_MOLL });
+
 sort('trappa', 'Gå i trappan', 3, 2, ['tr_upp'], (s) => (s === 1 ? 'tr_ner' : null));
 sort('nasta', 'Nästa trappsteg', 3, 1, ['na_nasta']);
 sort('saknas', 'Steget som saknas', 2, 1, ['sa_hopp']);

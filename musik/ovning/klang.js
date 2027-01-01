@@ -3,6 +3,9 @@
 // Jesper 2027-01-01: stark och svag är banalt och ska gå fort. Instrumenten ska vara inspelade ljud (de framräknade lät inte
 // som sina instrument), och namnen ska nötas: därför sorten instnamn, där rösten säger ett namn och barnet pekar ut det.
 // Flöjt och trumpet är inte med förrän det finns inspelningar av dem.
+// Jesper samma kväll: tråden ska hållas kort, och skillnaden mellan piano och trummor behöver ingen övning. Det som ska läras
+// är basen och andra instrument som inte är de allra vanligaste. Piano och trummor finns därför bara kvar som kort att välja
+// bland (KANDA), utan egna möt-kort och utan egen fråga. Fler instrument läggs till i NYA när det finns inspelningar av dem.
 import * as A from '../audio.js';
 import { addSort, addText, addTrad, say, T } from './bas.js';
 import { BILD } from './ear.js';
@@ -105,15 +108,17 @@ addSort('starksvag', {
 });
 
 // ---------- Vilket instrument ----------
-// Ett nytt instrument i taget, alla inspelade. Steg 0: piano eller trummor. 1: gitarr kommer till. 2: bas. 3: elgitarr.
-// 4: piano, gitarr, elgitarr och bas spelar samma fras i samma tonläge, så att bara klangen skiljer. 5: alla fem, och bara
-// två toner att gå på. Namnet står under varje bild.
-export const ORDNING = ['piano', 'trumma', 'gitarr', 'bas', 'elgitarr'], LIKA = ['piano', 'gitarr', 'elgitarr', 'bas'];
-const frasFor = (id, s) => (s === 4 ? { toner: FRAS, bas: 40 } : s >= 5 ? { toner: INST[id].fras.slice(0, 2) } : {});
+// Alla är inspelade. Piano och trummor (KANDA) kan barnen redan: de får inget möt-kort och ingen egen fråga, men finns bland
+// korten. Steg 0: bas eller gitarr. 1: elgitarren kommer till, fyra kort. 2: piano, gitarr, elgitarr och bas spelar samma fras
+// i samma tonläge, så att bara klangen skiljer. 3: alla fem, och bara två toner att gå på. Namnet står under varje bild.
+export const NYA = ['bas', 'gitarr', 'elgitarr'], KANDA = ['piano', 'trumma'], ORDNING = [...KANDA, ...NYA], LIKA = ['piano', 'gitarr', 'elgitarr', 'bas'];
+const fyra = (id, med) => (med.length > 4 ? shuffle([id, ...shuffle(med.filter((x) => x !== id)).slice(0, 3)]) : shuffle(med));
+const frasFor = (id, s) => (s === 2 ? { toner: FRAS, bas: 40 } : s >= 3 ? { toner: INST[id].fras.slice(0, 2) } : {});
 addSort('instrument', {
-  label: 'Vilket instrument', max: 5, meets: ['piano', 'trumma'], meetAt: (s) => (s >= 1 && s <= 3 ? ORDNING[s + 1] : null),
+  label: 'Vilket instrument', max: 3, meets: ['bas', 'gitarr'], meetAt: (s) => (s === 1 ? 'elgitarr' : null),
   make(s) {
-    const med = s === 4 ? LIKA : ORDNING.slice(0, Math.min(ORDNING.length, s + 2)), id = pick(med), val = med.length > 4 ? shuffle([id, ...shuffle(med.filter((x) => x !== id)).slice(0, 3)]) : shuffle(med);
+    // I steg 1 är det oftast ett av de nya som spelar: de kända är mest med som kort att välja bort.
+    const med = s <= 0 ? NYA.slice(0, 2) : s === 2 ? LIKA : ORDNING, id = s === 1 ? pick(Math.random() < 0.2 ? KANDA : NYA) : pick(med), val = fyra(id, med);
     const F = frasFor(id, s), n = (F.toner || INST[id].fras).length, gap = 0.3, t = { notes: [], answer: id, opts: val.map((k) => ({ id: k, html: kort(k) })) };
     t.len = (k) => vantan() + ((n - 1) * gap + gap * 1.6) * k;
     t.sound = (slow, quiz) => { const g = gap * (slow ? 1.6 : 1); return narRedo(quiz, t, () => spela(id, A.now() + 0.06, { ...F, gap: g })) + (n - 1) * g + g * 1.6; };
@@ -124,36 +129,34 @@ addSort('instrument', {
 
 // ---------- Vad heter instrumentet ----------
 // Rösten säger ett namn ("Tryck på basen") och barnet pekar ut rätt bild. Bilderna har inget namn under sig här. När svaret
-// är rätt spelar instrumentet, så att namn, bild och ljud hör ihop. Steg 0: piano, trummor och gitarr. 1: alla fem.
+// är rätt spelar instrumentet, så att namn, bild och ljud hör ihop. Steg 0: bas, gitarr och elgitarr. 1: alla fem.
 // Frågan är rösten, så den sägs varje gång (task.sound), också med lyssna-knappen.
 addSort('instnamn', {
   label: 'Vad heter instrumentet', max: 1, meets: ['namn'],
   make(s) {
-    const med = s <= 0 ? ORDNING.slice(0, 3) : ORDNING, id = pick(med), val = med.length > 4 ? shuffle([id, ...shuffle(med.filter((x) => x !== id)).slice(0, 3)]) : shuffle(med);
+    const med = s <= 0 ? NYA : ORDNING, id = pick(med), val = fyra(id, med);
     const t = { notes: [], answer: id, prompt: 'q_namn_' + id, said: 'kl_tyst', opts: val.map((k) => ({ id: k, html: kort(k, false) })) };
     t.len = () => 1.9; t.sound = () => say('q_namn_' + id) || 0.2;
     t.efter = (quiz) => narRedo(quiz, { done: false }, () => spela(id, A.now() + 0.25)) + 0.25 + 3 * 0.3 + 0.48;
     return t;
   },
-  meet(t) { t.answer = 'piano'; t.prompt = 'm_namn'; t.opts = [{ id: 'piano', html: kort('piano', false) }]; t.len = () => 0.3; t.sound = (slow, quiz) => narRedo(quiz, t, () => spela('piano', A.now() + 0.06)) + 3 * 0.3 + 0.48; },
+  meet(t) { t.answer = 'bas'; t.prompt = 'm_namn'; t.opts = [{ id: 'bas', html: kort('bas', false) }]; t.len = () => 0.3; t.sound = (slow, quiz) => narRedo(quiz, t, () => spela('bas', A.now() + 0.06)) + 3 * 0.3 + 0.48; },
 });
 
 // ---------- Tråden ----------
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
-addTrad({ id: 'klang', namn: 'Klang: instrument och styrka', om: 'Känna igen instrument på hur de låter och lära sig vad de heter, med inspelade ljud. Och kort om starkt och svagt.', steg: [
+addTrad({ id: 'klang', namn: 'Klang: instrument och styrka', om: 'Känna igen bas, gitarr och elgitarr på hur de låter och lära sig vad de heter, med inspelade ljud. Och kort om starkt och svagt.', steg: [
   R('starksvag', 0, 'Pianot spelar vanligt och sedan starkt. Tryck på bilden.', 'ljud kan vara starkt', 5, 'stark'), R('starksvag', 0, 'Pianot spelar vanligt och sedan svagt. Tryck på bilden.', 'ljud kan vara svagt', 5, 'svag'),
   R('starksvag', 0, 'Pianot spelar vanligt och sedan en gång till. Var den andra stark eller svag?'),
-  R('instrument', 0, 'Ett piano spelar. Namnet står under bilden. Tryck på den.', 'pianot', 5, 'piano'), R('instrument', 0, 'Trummor spelar. Tryck på bilden.', 'trummorna', 5, 'trumma'),
-  R('instrument', 0, 'Piano eller trummor?'),
-  R('instrument', 1, 'En gitarr spelar. Tryck på bilden.', 'gitarren', 5, 'gitarr'), R('instrument', 1, 'Piano, trummor eller gitarr?'),
+  R('instrument', 0, 'En bas spelar. Namnet står under bilden. Tryck på den.', 'basen', 5, 'bas'), R('instrument', 0, 'En gitarr spelar. Tryck på bilden.', 'gitarren', 5, 'gitarr'),
+  R('instrument', 0, 'Bas eller gitarr?'),
   R('starksvag', 1, 'Två högtalare spelar samma sak. Vilken var starkast?', 'jämföra styrka'),
-  R('instrument', 2, 'En bas spelar. Tryck på bilden.', 'basen', 5, 'bas'), R('instrument', 2, 'Fyra instrument att välja bland.', '', 6),
-  R('instnamn', 0, 'Nu säger rösten vad instrumentet heter. Tryck på pianot.', 'vad instrumenten heter', 5, 'namn'),
-  R('instnamn', 0, 'Rösten säger ett namn: pianot, trummorna eller gitarren. Tryck på rätt bild. Sedan spelar instrumentet.'),
-  R('instrument', 3, 'En elgitarr spelar. Tryck på bilden.', 'elgitarren', 5, 'elgitarr'), R('instrument', 3, 'Fem instrument, fyra bilder att välja bland.', '', 6),
+  R('instrument', 1, 'En elgitarr spelar. Tryck på bilden.', 'elgitarren', 5, 'elgitarr'), R('instrument', 1, 'Fyra bilder att välja bland. Oftast är det bas, gitarr eller elgitarr som spelar.', '', 6),
+  R('instnamn', 0, 'Nu säger rösten vad instrumentet heter. Tryck på basen.', 'vad instrumenten heter', 5, 'namn'),
+  R('instnamn', 0, 'Rösten säger ett namn: basen, gitarren eller elgitarren. Tryck på rätt bild. Sedan spelar instrumentet.'),
   R('instnamn', 1, 'Rösten säger ett av fem namn. Tryck på rätt bild.', 'alla fem namnen', 6),
   R('starksvag', 2, 'Tonerna blir starkare och starkare. Tryck på bilden.', 'ljud kan växa', 6, 'vaxer'), R('starksvag', 2, 'Tonerna blir svagare och svagare. Tryck på bilden.', 'ljud kan krympa', 6, 'krymper'),
   R('starksvag', 2, 'Blir det starkare eller svagare?', '', 6),
-  R('instrument', 4, 'Piano, gitarr, elgitarr och bas spelar samma toner. Vilket var det?', 'bara klangen skiljer, inte ljust och mörkt', 7),
-  R('instrument', 5, 'Bara två toner hörs. Vilket instrument?', 'känna igen på kort tid', 7),
+  R('instrument', 2, 'Piano, gitarr, elgitarr och bas spelar samma toner. Vilket var det?', 'bara klangen skiljer, inte ljust och mörkt', 7),
+  R('instrument', 3, 'Bara två toner hörs. Vilket instrument?', 'känna igen på kort tid', 7),
 ] });

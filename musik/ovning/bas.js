@@ -8,6 +8,27 @@ export const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 
 const TEXT = { sv: {}, en: {} };
 export function addText(t) { for (const l of ['sv', 'en']) Object.assign(TEXT[l], t[l] || {}); }
 export const T = (k) => TEXT[lang][k] ?? TEXT.sv[k] ?? k;
+// Viktiga ord (Jesper 2027-01-01: "repetera viktiga ord och visa dom på skärmen tydligt"). En modul säger vilka ord i en rubrik som
+// är de viktiga: addOrd({ m_tr_upp: { sv: ['skala'], en: ['scale'] } }). titel() skriver rubriken och lyfter fram orden.
+// Rösten säger samma ord två gånger i sin rad (<modul>.rost.json): först i meningen, sedan för sig.
+const ORD = {};
+export function addOrd(o) { Object.assign(ORD, o); }
+export const ordI = (k) => (ORD[k] && (ORD[k][lang] || ORD[k].sv)) || [];
+const ren = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// Delar en rubrik i bitar: [text, ärViktigt]. Hela ord, längst först, så att "durskalan" inte blir "dur" + "skalan".
+export function delar(text, ord) {
+  if (!ord.length) return [[text, false]];
+  const re = new RegExp('(?<![\\p{L}])(' + [...ord].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}])', 'giu');
+  const ut = []; let i = 0;
+  for (const m of text.matchAll(re)) { if (m.index > i) ut.push([text.slice(i, m.index), false]); ut.push([m[0], true]); i = m.index + m[0].length; }
+  if (i < text.length) ut.push([text.slice(i), false]);
+  return ut;
+}
+export function titel(el, key) {
+  const text = T(key), d = delar(text, ordI(key));
+  if (d.some((x) => x[1])) el.innerHTML = d.map(([t, v]) => (v ? `<b class="nyckel">${ren(t)}</b>` : ren(t))).join(''); else el.textContent = text;
+  return text;
+}
 
 // ---------- Röst ----------
 // Rösten läser frågan (bara svenska än). voice/index.json säger vilka klipp som finns och hur många sekunder de är.

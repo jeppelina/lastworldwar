@@ -3,7 +3,7 @@
 // next() ger nästa uppgift, render(task, quizEl, wordEl, cb) ritar den och svarar med cb({ right }) eller
 // cb({ meet: true }) för ett möt-kort (ett gratis slag). Utseendet står i ear.css, rösten i voice/. Se README.md.
 import * as A from '../audio.js';
-import { T, addText, say, hush, loadVoice, SORTS, addTrad, klarat } from './bas.js';
+import { T, addText, say, hush, loadVoice, SORTS, addTrad, klarat, titel } from './bas.js';
 import { klocka, vid } from './klocka.js';
 export { loadVoice };
 
@@ -302,7 +302,7 @@ export class EarQuiz {
     A.prepare(task.notes.map((m) => ['keys', m]));               // räknas fram i små bitar medan rösten läser frågan
     const cards = quizEl.querySelector('.cards'), speak = quizEl.querySelector('.speak');
     cards.className = `cards n${task.opts.length}${task.pads ? ' pads' : ''} wait`; cards.innerHTML = '';
-    wordEl.textContent = T(task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
+    titel(wordEl, task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
     const els = task.opts.map((o) => { const b = document.createElement('button'); b.className = 'card ear'; b.dataset.id = o.id; b.innerHTML = o.html; cards.appendChild(b); return b; });
     // Rösten läser frågan de två första gångerna per sort i en strid, och alltid på ett möt-kort. Sedan kommer tonerna.
     const key = task.said || task.prompt, read = task.meet || (this.said[key] = (this.said[key] || 0) + 1) <= 2;
@@ -353,7 +353,7 @@ export class EarQuiz {
     A.prepare((task.notes || []).filter(Number.isFinite).map((m) => ['keys', m]));
     const cards = quizEl.querySelector('.cards'), speak = quizEl.querySelector('.speak'), quiz = this;
     cards.className = `cards yta yta-${task.type}`; cards.innerHTML = '';
-    wordEl.textContent = T(task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
+    titel(wordEl, task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
     const key = task.said || task.prompt, read = task.meet || (this.said[key] = (this.said[key] || 0) + 1) <= 2;
     speak.style.visibility = 'visible'; speak.classList.remove('sounding'); speak.querySelector('.again').onclick = speak.querySelector('.slow').onclick = null;
     const ui = {
@@ -421,7 +421,7 @@ export class EarQuiz {
     A.prepare(task.notes.map((m) => ['keys', m]));
     const cards = quizEl.querySelector('.cards'), speak = quizEl.querySelector('.speak'), n = task.notes.length, rank = task.rank;
     cards.className = `cards yta ordna n${n}`; cards.innerHTML = '';
-    wordEl.textContent = T(task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
+    titel(wordEl, task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
     const key = task.said || task.prompt, read = task.meet || (this.said[key] = (this.said[key] || 0) + 1) <= 2, lead = read ? say(key) + 0.15 : 0;
     const mk = (tag, cls, html, i) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html || ''; i.appendChild(e); return e; };
     const radEl = mk('div', 'or-rad', '', cards), fack = mk('div', 'or-fack', '', cards);
