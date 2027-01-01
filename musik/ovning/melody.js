@@ -331,7 +331,7 @@ for (const [id, M] of Object.entries(MELODIER)) addSort('mel_' + id, {
   label: 'Melodi: ' + M.namn, max: M.steg.length - 1, meets: [id],
   meetAt: id === FORST ? (s) => (s === 1 ? 'rad' : s === 4 ? 'minne' : null) : undefined,
   make: (step) => uppgift(id, stegAv(M.steg, step)),
-  meet: motKort, render, range: [[M.lo, M.hi]],
+  meet: motKort, render, range: [[M.lo, M.hi]], visat: (step) => stegAv(M.steg, step)[1] === 'ljus',
   weight: (step) => tyngd(tidFor(uppgift(id, stegAv(M.steg, step)))),
 });
 addSort('mel_takt', {

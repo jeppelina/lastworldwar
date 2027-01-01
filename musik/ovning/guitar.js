@@ -9,7 +9,8 @@
 //
 //   const h = hals({ band, visa, flip, names, hel, only, onPress, sound, inst });   ui.el.appendChild(h.el);
 //
-// band      antal band som uppgiften använder (5). Fler syns när de får plats: 12 och kroppens kant, annars 9 eller 7 (se matt).
+// band      antal band som uppgiften använder (5). Bilden visar några band till (5, 7, 9 eller 12, se matt), inte fler: då
+//           får banden en naturlig bredd mot strängarna. Kroppens kant syns bara när tolv band visas.
 // visa      [lägsta, högsta] sträng som uppgiften rör. De andra tonas ner och går inte att trycka på. Är ytan låg (mobil)
 //           förstoras de i stället, och halsen tonar bort där den fortsätter.
 // flip      false: låga E längst ner (som i tabulatur). true: låga E överst. Förvalet är STD.flip (adressen ?flip vänder).
@@ -63,13 +64,15 @@ export function matt({ w = 900, h = 300, band = 5, visa = [0, 5], flip = false }
   const sp = h / (hela ? 6 + 2 * UT : n + KLIPP * cuts + UT * (2 - cuts)), top = hela || !cutTop ? UT * sp : KLIPP * sp - r0 * sp;
   const nutW = clamp(sp * 0.17, 5, 11), badge = clamp(sp * (h < 220 ? 0.94 : 0.8), 16, 40), steg = Math.min(sp * 1.02, w * 0.058);
   let D = clamp(sp * 0.98, 16, 56);
-  const spets = steg * 0.62, nutX = spets + steg * 2.5 + 6 + badge + 7 + D + 5, x0 = nutX + nutW;
+  // Huvudet är beskuret (Jesper 2027-01-01): bara skruvarna närmast sadeln syns, resten av huvudet fortsätter utanför bilden.
+  const spets = -steg * 1.25, nutX = spets + steg * 2.5 + 6 + badge + 7 + D + 5, x0 = nutX + nutW;
   // Så mycket av halsen som får plats utan att uppgiftens band blir för smala för ett finger.
   const langd = (k) => (w - (k === 12 ? clamp(w * 0.085, 30, 90) : Math.max(8, w * 0.02)) - x0) / (1 - 2 ** (-k / 12)), smal = (k) => langd(k) * (2 ** (-(band - 1) / 12) - 2 ** (-band / 12));
-  const syns = [12, 9, 7].find((k) => k > band && smal(k) >= 42) || band, S = langd(syns), kropp = syns === 12;
+  // Så få band som möjligt utöver uppgiftens: med tolv band på en platta blev banden smala och halsen tjock, och det såg inte ut som en gitarr.
+  const syns = [5, 7, 9, 12].find((k) => k > band && smal(k) >= 42) || band, S = langd(syns), kropp = syns === 12;
   const fretX = Array.from({ length: syns + 1 }, (_, i) => x0 + S * (1 - 2 ** (-i / 12)));          // banden blir smalare mot kroppen, som på en riktig gitarr
   D = Math.max(14, Math.min(D, (fretX[band] - fretX[band - 1]) * 0.84));
-  const g = { w, h, band, syns, hela, kropp, lo, hi, flip, sp, top, D, badge, nutX, nutW, fretX, S, x0, cutTop, cutBot, skruv: [2, 1, 0].map((i) => spets + steg * i), skyltX: nutX - 5 - D - 7 - badge / 2 };
+  const g = { w, h, band, syns, hela, kropp, lo, hi, flip, sp, top, D, badge, nutX, nutW, fretX, S, x0, cutTop, cutBot, tipp: spets - steg * 0.62, skruv: [2, 1, 0].map((i) => spets + steg * i), skyltX: nutX - 5 - D - 7 - badge / 2 };
   g.y = (s) => top + (row(s) + 0.5) * sp;
   g.x = (f) => (f <= 0 ? nutX - 5 - D / 2 : fretX[f - 1] + (fretX[f] - fretX[f - 1]) * 0.54);
   g.d = (f) => (f <= band ? D : Math.min(D, (fretX[f] - fretX[f - 1]) * 0.9));
@@ -103,7 +106,7 @@ const PRICKAR = [3, 5, 7, 9, 12];
 // Det som ligger still: kroppens kant, huvudet med skruvarna, sadeln, greppbrädan med ådring, prickarna och bandstavarna.
 function bildSvg(g, id) {
   const { w: W, sp, top: bt, nutX: nx, nutW: nw, fretX, syns } = g, bh = 6 * sp, bb = bt + bh, x0 = nx + nw, r = slump(11);
-  const fw = clamp(sp * 0.085, 2.6, 6), fl = sp * 0.44, [k1, , k3] = g.skruv, inn = sp * 0.16, sx = k3 - g.skruv[2] + 3;      // huvudet är bredare än halsen och smalnar av mot spetsen
+  const fw = clamp(sp * 0.085, 2.6, 6), fl = sp * 0.44, [k1, , k3] = g.skruv, inn = sp * 0.16, sx = g.tipp + 3;      // huvudet är bredare än halsen och smalnar av mot spetsen
   let s = `<defs>
     <linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="0" y1="${n1(bt)}" x2="0" y2="${n1(bb)}"><stop offset="0" stop-color="#22140b"/><stop offset=".07" stop-color="#40271a"/><stop offset=".5" stop-color="#5a3823"/><stop offset=".93" stop-color="#3c2416"/><stop offset="1" stop-color="#1e110a"/></linearGradient>
     <linearGradient id="${id}h" gradientUnits="userSpaceOnUse" x1="0" y1="${n1(bt - fl)}" x2="0" y2="${n1(bb + fl)}"><stop offset="0" stop-color="#8a5a30"/><stop offset=".3" stop-color="#b17a45"/><stop offset=".62" stop-color="#9a6537"/><stop offset="1" stop-color="#6b4222"/></linearGradient>
@@ -307,7 +310,7 @@ const annan = (nyckel, xs) => { const ys = xs.length > 2 ? xs.filter((x) => x !=
 // ---------- Texter ----------
 addText({
   sv: {
-    q_strang: 'Vilken sträng lät?', m_strangar: 'Tjocka strängar låter mörkt, tunna låter ljust',
+    q_strang: 'Vilken sträng lät?', q_strang_tva: 'Tjockaste eller tunnaste strängen?', m_strangar: 'Tjocka strängar låter mörkt, tunna låter ljust',
     q_strangnamn: 'Hitta strängen', q_namn_e1: 'Hitta tunna E-strängen', q_namn_b: 'Hitta B-strängen', q_namn_g: 'Hitta G-strängen', q_namn_d: 'Hitta D-strängen', q_namn_a: 'Hitta A-strängen', q_namn_e6: 'Hitta tjocka E-strängen',
     m_e1: 'Den tunnaste strängen heter E', m_b: 'Den här strängen heter B', m_g: 'Den här strängen heter G', m_d: 'Den här strängen heter D', m_a: 'Den här strängen heter A', m_e6: 'Den tjockaste strängen heter också E',
     q_band: 'Ljusare eller mörkare?', q_band_ljus: 'Tryck på en ljusare ton', q_band_mork: 'Tryck på en mörkare ton', q_band_ora: 'Åt vilket håll gick tonen?', m_uppfor: 'Närmare kroppen blir tonen ljusare',
@@ -316,7 +319,7 @@ addText({
     q_gtrharma: 'Härma tonerna', m_harma: 'Tryck i samma ordning',
   },
   en: {
-    q_strang: 'Which string was it?', m_strangar: 'Thick strings sound low, thin strings sound high',
+    q_strang: 'Which string was it?', q_strang_tva: 'Thickest or thinnest string?', m_strangar: 'Thick strings sound low, thin strings sound high',
     q_strangnamn: 'Find the string', q_namn_e1: 'Find the thin E string', q_namn_b: 'Find the B string', q_namn_g: 'Find the G string', q_namn_d: 'Find the D string', q_namn_a: 'Find the A string', q_namn_e6: 'Find the thick E string',
     m_e1: 'The thinnest string is called E', m_b: 'This string is called B', m_g: 'This string is called G', m_d: 'This string is called D', m_a: 'This string is called A', m_e6: 'The thickest string is also called E',
     q_band: 'Higher or lower?', q_band_ljus: 'Tap a higher note', q_band_mork: 'Tap a lower note', q_band_ora: 'Which way did the note go?', m_uppfor: 'Closer to the body, the note gets higher',
@@ -357,7 +360,7 @@ const spann = (xs) => [Math.min(...xs), Math.max(...xs)];      // de strängar s
 // ---------- Sorten strang: tjocka strängar låter mörkt ----------
 addSort('strang', {
   label: 'Vilken sträng lät', max: 3, weight: 1, range: INGA, meets: ['strangar'],
-  make(step) { const { strangar, gratis } = strangSteg(step), svar = annan('strang' + step, strangar); return { strangar, gratis, svar, toner: [tonAv(svar, 0)] }; },
+  make(step) { const { strangar, gratis } = strangSteg(step), svar = annan('strang' + step, strangar); return { strangar, gratis, svar, toner: [tonAv(svar, 0)], ...(strangar.length === 2 ? { prompt: 'q_strang_tva' } : {}) }; },
   meet(task) { task.strangar = ALLA; task.kort = 'strangar'; },
   render(task, ui) {
     const R = ram(ui, { hel: true, visa: task.meet ? [0, 5] : spann(task.strangar) }), h = R.h, q = ui.quiz;
@@ -386,7 +389,7 @@ addSort('strang', {
 
 // ---------- Sorten strangnamn: strängarna heter E, A, D, G, B, E ----------
 addSort('strangnamn', {
-  label: 'Strängarnas namn', max: 6, weight: 1, range: INGA, meets: ['e1', 'b', 'g'],
+  label: 'Strängarnas namn', max: 6, weight: 1, range: INGA, meets: ['e1', 'b', 'g'], visat: (step) => namnSteg(step).stod === 'kula',
   meetAt: (step) => ({ 3: 'd', 4: 'a', 5: 'e6' })[step] || null,
   make(step) { const { kanda, stod, ny } = namnSteg(step), svar = ny >= 0 && Math.random() < 0.4 ? (forra['namn' + step] = ny) : annan('namn' + step, kanda); return { kanda, stod, svar, prompt: 'q_namn_' + STRANGNAMN[svar], toner: [tonAv(svar, 0)] }; },
   meet(task, key) { task.svar = STRANGNAMN.indexOf(key); task.kanda = ALLA; },
@@ -456,7 +459,7 @@ addSort('band', {
 
 // ---------- Sorten gtrhitta: tonerna i första läget ----------
 addSort('gtrhitta', {
-  label: 'Hitta tonen på gitarren', max: 8, weight: 1, range: INGA, meets: ['cde'],
+  label: 'Hitta tonen på gitarren', max: 8, weight: 1, range: INGA, meets: ['cde'], visat: (step) => hittaSteg(step).stod === 'kula',
   meetAt: (step) => ({ 3: 'fg', 6: 'bga' })[step] || null,
   make(step) {
     const { grupp, toner, stod } = hittaSteg(step), mal = annan('hitta' + step, [...new Set(toner.map((k) => k.toUpperCase()))]);
@@ -494,7 +497,7 @@ addSort('gtrhitta', {
 
 // ---------- Sorten gtrharma: härma en kort slinga ----------
 addSort('gtrharma', {
-  label: 'Härma på gitarren', max: 4, weight: (step) => (step < 1 ? 1 : 2), range: INGA, meets: ['harma'],      // två toner går fort, tre och fyra tar 8 till 17 s
+  label: 'Härma på gitarren', max: 4, weight: (step) => (step < 1 ? 1 : 2), range: INGA, meets: ['harma'], visat: (step) => harmaSteg(step).ljus,      // två toner går fort, tre och fyra tar 8 till 17 s
   make(step) {
     const { grupp, n, ljus } = harmaSteg(step), P = platsAv(GRUPP[grupp]), seq = []; let prev = null;
     while (seq.length < n) { const p = pick(P); if (p !== prev) { seq.push(p); prev = p; } }

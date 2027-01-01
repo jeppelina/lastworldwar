@@ -71,7 +71,10 @@ const PIC = {
 const FINE = [0.5, 0.25];
 export { PIC as BILD };
 // Så många rätt i rad som klarar ett steg. Med två svar att välja på är tre i rad 12 % på ren gissning.
-const KLAR = (task) => ((task.weight || 1) >= 3 ? 2 : 3);
+// Så många rätt i rad som behövs för att ett steg ska vara klart. Där svaret syns på ytan (task.visat: trumman blinkar, namnen
+// står kvar, plattorna lyser) räcker ett: det steget visar hur man gör, och övningen börjar på nästa (Jesper 2027-01-01: det
+// stannade för länge vid uppgifter där svaret ges). Två fel i rad backar ändå ett steg.
+const KLAR = (task) => (task.visat ? 1 : (task.weight || 1) >= 3 ? 2 : 3);
 // Lägsta steget per sort. De flesta börjar på 0. En sort som visade sig börja för svårt får lättare steg under noll (-1, -2 ...),
 // så att allt som barnen redan har sparat på steg 0 och uppåt betyder samma sak som förut (Jesper 2026-12-30). Moduler anger min i addSort.
 const LAGST = { order: -3 };
@@ -84,6 +87,9 @@ const ordna = (s) => ORDNA[Math.max(-3, Math.min(8, s))];
 // Samma eller olika: avståndet när tonerna är olika. En oktav, ett helt tonsteg, ett halvt, en kvartston och sist en åttondelston.
 // Till 2027-01-01 fanns kvint och ters emellan, men barnen hade lätt för allt ner till hela tonsteg (se flyttaOra).
 const SAMMA = [12, 2, 1, ...FINE];
+export const RAKNA = [[1, 3], [2, 4], [3, 5], [3, 6], [3, 6]];          // hur många toner som kan komma i räkna toner, per steg
+export const LJUSAST = [7, 2, 4, 1, ...FINE];                           // avståndet i vilken lät ljusast, per steg (steg 2 har tre högtalare)
+export const HARMA = [[2, 1], [3, 1], [3, 0], [4, 1], [4, 0]];        // härma på plattor: antal toner, och om alla plattor lyser
 export const TYNGD = { order: (s) => (ordna(s)[0] >= 5 ? 3 : 2), echo: 2 };          // de inbyggda sorter som tar längre tid än ett tryck. Fem toner att lägga är en lång uppgift
 const PADS = [60, 64, 67];                 // de tre plattornas toner: C, E, G (mörk till ljus, från vänster)
 
@@ -185,7 +191,7 @@ export class EarQuiz {
     return kan.length ? this.valj(kan) : null;
   }
 
-  // Svaret är givet. Ett steg är klarat efter tre rätt i rad (två för de längsta uppgifterna, tyngd 3): då går sorten upp ett
+  // Svaret är givet. Ett steg är klarat efter tre rätt i rad (två för de längsta uppgifterna, tyngd 3, och ett där svaret syns på ytan, se KLAR): då går sorten upp ett
   // steg. Den går ner först efter två fel i rad, så att ett enda misstag inte kostar något. Ett steg sitter när det har
   // klarats i två olika banor (sitter). Uppgifter som inte kan bli fel (task.fri, task.fritt) räknas inte åt något håll.
   record(task, right) {
@@ -212,14 +218,15 @@ export class EarQuiz {
   make(type, kort) {
     this.last = type; this.motIRad = 0; const s = this.stepOf(type), t = { type, step: s, prompt: 'q_' + type };
     t.weight = this.weightOf(type); this.sinceLong = t.weight >= 3 ? 0 : (this.sinceLong ?? 9) + 1;
-    const X = SORTS[type]; if (X) { t.notes = []; Object.assign(t, X.make(s, this)); if ((t.fri || t.fritt) && !kort) this.gavsFri(type); return t; }       // en sort från en annan modul
+    const X = SORTS[type]; if (X) { t.notes = []; Object.assign(t, X.make(s, this)); if (X.visat && t.visat === undefined) t.visat = !!X.visat(s); if ((t.fri || t.fritt) && !kort) this.gavsFri(type); return t; }       // en sort från en annan modul
     if (type === 'hilo') {
       const hi = Math.random() < 0.5, R = [[[84, 91], [36, 43]], [[77, 84], [43, 50]], [[70, 77], [48, 55]]][Math.min(2, s)];
       t.notes = [rnd(...(hi ? R[0] : R[1]))]; t.dur = 1.1; t.answer = hi ? 'hi' : 'lo'; t.opts = [{ id: 'hi', html: PIC.hi }, { id: 'lo', html: PIC.lo }];
     } else if (type === 'count') {
-      const maxN = s === 0 ? 3 : 4, n = rnd(1, maxN), scale = [60, 62, 64, 67, 69, 72, 74, 76]; let prev = -1;
-      t.notes = Array.from({ length: n }, () => { let m; do m = pick(scale); while (s < 2 && m === prev); prev = m; return m; });
-      t.gap = [0.6, 0.45, 0.33][Math.min(2, s)]; t.dur = t.gap * 0.85; t.answer = String(n); t.opts = Array.from({ length: maxN }, (_, i) => ({ id: String(i + 1), html: PIC.dots(i + 1) }));
+      // Steg: 1 till 3 toner, 2 till 4, 3 till 5, 3 till 6, och till sist 3 till 6 snabbt där samma ton kan komma två gånger i rad.
+      const [lo, hi] = RAKNA[Math.max(0, Math.min(RAKNA.length - 1, s))], n = rnd(lo, hi), scale = [60, 62, 64, 67, 69, 72, 74, 76]; let prev = -1;
+      t.notes = Array.from({ length: n }, () => { let m; do m = pick(scale); while (s < 4 && m === prev); prev = m; return m; });
+      t.gap = [0.6, 0.45, 0.4, 0.36, 0.3][Math.max(0, Math.min(4, s))]; t.dur = t.gap * 0.85; t.answer = String(n); t.opts = Array.from({ length: hi - lo + 1 }, (_, i) => ({ id: String(lo + i), html: PIC.dots(lo + i) }));
     } else if (type === 'riktning') {
       // Först två toner så långt isär som ljus och mörk, sedan allt närmare: en oktav, fyra toner med stora steg, tre toner bredvid
       // varandra, två toner en ters isär, ett steg, och till sist mindre än pianots minsta steg.
@@ -231,7 +238,8 @@ export class EarQuiz {
       const same = Math.random() < 0.5, a = rnd(57, 69), d = SAMMA[Math.max(0, Math.min(SAMMA.length - 1, s))] * (Math.random() < 0.5 ? 1 : -1);
       t.notes = [a, same ? a : a + d]; t.gap = 0.75; t.dur = 0.7; t.answer = same ? 'same' : 'diff'; t.opts = [{ id: 'same', html: PIC.same }, { id: 'diff', html: PIC.diff }];
     } else if (type === 'highest') {
-      const n = s === 4 ? 3 : 2, base = rnd(55, 66), d = [12, 7, 4, 2, 3, 1, ...FINE][Math.min(7, s)];
+      // Steg: en kvint, ett helt tonsteg, tre högtalare en ters isär, ett halvt tonsteg, en kvartston, en åttondels ton.
+      const k = Math.max(0, Math.min(LJUSAST.length - 1, s)), n = k === 2 ? 3 : 2, base = rnd(55, 66), d = LJUSAST[k];
       t.notes = shuffle(Array.from({ length: n }, (_, i) => base + i * d)); t.gap = 0.85; t.dur = 0.75; t.sing = true;
       t.answer = String(t.notes.indexOf(Math.max(...t.notes))); t.opts = t.notes.map((_, i) => ({ id: String(i), html: PIC.box[i] }));
     } else if (type === 'kontur') {
@@ -246,10 +254,10 @@ export class EarQuiz {
       do t.notes = shuffle(ms); while (t.notes.every((m, i) => m === ms[i]));          // bitarna får inte ligga rätt från början
       t.order = true; t.rank = t.notes.map((m, i) => [m, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);          // bitarnas nummer, mörkast först
     } else if (type === 'echo') {
-      // Steg: 2 toner med ljus, 3 med ljus, 2 där bara den första lyser, 3 där bara den första lyser, 4 med ljus, 4 där bara den första lyser.
-      const len = [2, 3, 2, 3, 4, 4][Math.min(5, s)]; let prev = -1;
+      // Steg: 2 toner med ljus, 3 med ljus, 3 där bara den första lyser, 4 med ljus, 4 där bara den första lyser.
+      const [len, ljus] = HARMA[Math.max(0, Math.min(HARMA.length - 1, s))]; let prev = -1;
       t.seq = Array.from({ length: len }, () => { let p; do p = rnd(0, 2); while (p === prev); prev = p; return p; });
-      t.notes = t.seq.map((p) => PADS[p]); t.gap = 0.6; t.dur = 0.55; t.light = [1, 1, 0, 0, 1, 0][Math.min(5, s)] === 1; t.opts = PADS.map((_, i) => ({ id: String(i), html: PIC.pad(i) })); t.pads = true;
+      t.notes = t.seq.map((p) => PADS[p]); t.gap = 0.6; t.dur = 0.55; t.light = ljus === 1; t.visat = t.light; t.opts = PADS.map((_, i) => ({ id: String(i), html: PIC.pad(i) })); t.pads = true;
     }
     return t;
   }
@@ -259,7 +267,7 @@ export class EarQuiz {
     if (type === 'hilo') { t.notes = m === 'hi' ? [84, 88, 91] : [43, 40, 36]; t.gap = 0.5; t.dur = 0.8; t.answer = m; t.opts = t.opts.filter((o) => o.id === m); }
     else if (type === 'riktning') { t.notes = m === 'up' ? [45, 71] : [71, 45]; t.gap = 0.9; t.dur = 1; t.answer = m; t.opts = t.opts.filter((o) => o.id === m); }
     else if (type === 'same') { t.notes = m === 'same' ? [64, 64] : [60, 72]; t.answer = m; t.opts = t.opts.filter((o) => o.id === m); }
-    else if (type === 'highest') { t.notes = [57, 69]; t.answer = '1'; t.opts = t.notes.map((_, i) => ({ id: String(i), html: PIC.box[i] })); t.gap = 0.9; }
+    else if (type === 'highest') { t.notes = [57, 69]; t.answer = '1'; t.sing = true; t.opts = t.notes.map((_, i) => ({ id: String(i), html: PIC.box[i] })); t.gap = 0.9; }
     else if (type === 'kontur') { t.notes = m === 'berg' ? [60, 67, 60] : [67, 60, 67]; t.answer = m; t.opts = [{ id: m, html: PIC.form[m] }]; }
     else if (type === 'order') { t.notes = [74, 52]; t.rank = [1, 0]; t.guide = true; }
     else if (type === 'echo') { t.seq = [0, 2]; t.notes = [60, 67]; t.light = true; t.guide = true; }
@@ -528,7 +536,7 @@ const MEETS = { hilo: ['hi', 'lo'], riktning: ['up', 'down'], same: ['same', 'di
 // Ombyggd 2027-01-01 efter Jespers besked: det lätta (samma eller olika) går fort ner till halvt tonsteg och kvartston, lägg i
 // ordning är en uppgift där man placerar toner och växer tidigt till fyra och fem, och den gamla extratråden Skärpning (mindre än
 // ett halvt tonsteg) ligger nu sist i samma trappa. Åttondelstonen väntar så länge det går. Ordningen här är ordningen i världarna
-// (stad/plan.js): steg 1 till 20 är värld 1, och steg 53 och framåt har ingen bana än.
+// (stad/plan.js): steg 1 till 20 är värld 1.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 addTrad({ id: 'ora', namn: 'Öra: tonhöjd', om: 'Höra skillnad på toner och lägga dem i ordning, från en hel oktav ner till mindre än ett halvt tonsteg.', steg: [
   // Orden: ljus och mörk, upp och ner, samma och olika
@@ -538,7 +546,7 @@ addTrad({ id: 'ora', namn: 'Öra: tonhöjd', om: 'Höra skillnad på toner och l
   R('hilo', 1, 'Ljus eller mörk? Lite närmare mitten.'),
   R('riktning', 0, 'En mörk ton och sedan en ljus. Tryck på pilen upp.', 'toner kan gå upp', 5, 'up'), R('riktning', 0, 'En ljus ton och sedan en mörk. Tryck på pilen ner.', 'toner kan gå ner', 5, 'down'),
   R('riktning', 0, 'Två toner mycket långt isär. Från mörkt till ljust, eller från ljust till mörkt?'),
-  R('count', 1, 'En till fyra toner, lite snabbare. Hur många?'),
+  R('count', 1, 'Två till fyra toner, lite snabbare. Hur många?'),
   R('hilo', 2, 'Ljus eller mörk? Nära mitten.'),
   R('riktning', 1, 'Två toner en oktav isär. Upp eller ner?'),
   R('same', 0, 'Samma ton två gånger. Tryck på kortet.', 'två toner kan vara samma', 5, 'same'), R('same', 0, 'Två olika toner. Tryck på kortet.', 'två toner kan vara olika', 5, 'diff'),
@@ -552,46 +560,44 @@ addTrad({ id: 'ora', namn: 'Öra: tonhöjd', om: 'Höra skillnad på toner och l
   R('order', 0, 'Tre toner, en kvart eller kvint emellan. Från mörkast till ljusast.', '', 5),
   R('same', 2, 'Samma eller olika? Olika betyder ett halvt tonsteg.', 'minsta steget på pianot', 6),
   R('riktning', 2, 'Fyra toner med stora steg. Går de upp eller ner?', 'fler än två toner'),
-  R('order', 1, 'Fyra toner att lägga i ordning, en ters eller kvart emellan.', 'fyra toner', 6),
   R('highest', 0, 'Två högtalare låter i tur och ordning. Den som blinkar lät ljusast.', 'jämföra två toner', 5, 'highest'),
-  R('highest', 0, 'Två högtalare, en oktav isär. Vilken lät ljusast?'),
+  R('highest', 0, 'Två högtalare, en kvint isär. Vilken lät ljusast?'),
+  R('order', 1, 'Fyra toner att lägga i ordning, en ters eller kvart emellan.', 'fyra toner', 6),
+  R('count', 2, 'Tre till fem toner. Hur många?', 'fler toner att räkna', 6),
   R('riktning', 3, 'Tre toner bredvid varandra. Upp eller ner?', 'små steg i stället för hopp'),
+  R('echo', 0, 'Två plattor spelar. Tryck på dem i samma ordning, med hjälp.', 'härma toner', 5, 'echo'),
+  R('echo', 0, 'Två toner på plattorna. Härma dem. Plattorna lyser.', '', 5),
   R('order', 2, 'Fem toner att lägga i ordning, en ters eller kvart emellan.', 'fem toner', 6),
   R('same', 3, 'Samma eller olika? Olika betyder en kvartston, mindre än pianots minsta steg.', 'mindre än pianots minsta steg', 7),
   // Avstånden krymper
-  R('highest', 1, 'Vilken lät ljusast? En kvint isär.'),
+  R('highest', 1, 'Vilken lät ljusast? Ett helt tonsteg isär.', '', 6),
+  R('echo', 1, 'Tre toner på plattorna. Plattorna lyser.', '', 6),
   R('riktning', 4, 'Bara två toner, en ters isär. Upp eller ner?'),
+  R('count', 3, 'Tre till sex toner. Hur många?', 'upp till sex toner', 6),
   R('order', 3, 'Fem toner tätare ihop, två eller tre halva tonsteg emellan.', '', 7),
-  R('highest', 2, 'Vilken lät ljusast? En ters isär.'),
+  R('highest', 2, 'Tre högtalare, en ters isär. Vilken lät ljusast?', 'tre toner att jämföra', 6),
   R('order', 4, 'Fyra toner bredvid varandra, ett helt eller ett halvt tonsteg emellan.', 'toner bredvid varandra', 7),
   R('kontur', 0, 'Tre toner går upp och sedan ner, som ett berg. Tryck på bilden.', 'tre toner har en form', 6, 'berg'), R('kontur', 0, 'Tre toner går ner och sedan upp, som en dal. Tryck på bilden.', '', 6, 'dal'),
   R('kontur', 0, 'Tre toner. Berg eller dal? Stora hopp.', '', 6),
+  R('echo', 2, 'Tre toner. Bara den första plattan lyser, resten måste höras.', 'härma utan att se', 6),
   R('riktning', 5, 'Två toner bredvid varandra (ett eller ett halvt tonsteg). Upp eller ner?', '', 6),
   R('kontur', 1, 'Tre toner. Berg, dal, trappa upp eller trappa ner?', 'fyra former att välja bland', 6),
   R('order', 5, 'Fem toner bredvid varandra, ett helt eller ett halvt tonsteg emellan.', '', 7),
-  R('echo', 0, 'Två plattor spelar. Tryck på dem i samma ordning, med hjälp.', 'härma toner', 5, 'echo'),
-  R('echo', 0, 'Två toner på plattorna. Härma dem. Plattorna lyser.', '', 5),
-  R('count', 2, 'En till fyra toner, snabbt, och samma ton kan komma två gånger. Hur många?', '', 6),
-  R('echo', 1, 'Tre toner på plattorna. Plattorna lyser.', '', 6),
-  R('highest', 3, 'Vilken lät ljusast? Ett helt tonsteg isär.', '', 6),
+  R('count', 4, 'Tre till sex toner, snabbt, och samma ton kan komma två gånger. Hur många?', '', 7),
+  R('highest', 3, 'Vilken lät ljusast? Ett halvt tonsteg isär.', '', 7),
   R('kontur', 2, 'Vilken form? Tonerna ligger en ters isär.', '', 6),
+  R('echo', 3, 'Fyra toner. Plattorna lyser.', 'fyra toner att hålla i huvudet', 7),
   // Mindre än pianots minsta steg
   R('riktning', 6, 'Två toner en kvartston isär. Upp eller ner?', '', 8),
   R('order', 6, 'Tre toner med en kvartston emellan. Från mörkast till ljusast.', '', 8),
-  R('highest', 4, 'Tre högtalare. Vilken lät ljusast?', 'tre toner att jämföra', 7),
   R('kontur', 3, 'Vilken form? Tonerna ligger ett helt tonsteg isär.', '', 7),
-  R('echo', 2, 'Två toner. Bara den första plattan lyser, den andra måste höras.', 'härma utan att se', 6),
+  R('highest', 4, 'Vilken lät ljusast? En kvartston.', '', 8),
+  R('echo', 4, 'Fyra toner. Bara den första plattan lyser.', '', 8),
   R('order', 7, 'Fyra toner med en kvartston emellan.', '', 8),
   R('same', 4, 'Samma eller olika? Olika betyder en åttondels ton.', 'det minsta avståndet', 8),
-  // Har ingen bana än
-  R('highest', 5, 'Vilken lät ljusast? Ett halvt tonsteg isär.', '', 8),
-  R('echo', 3, 'Tre toner. Bara den första plattan lyser.', '', 7),
   R('kontur', 4, 'Vilken form? Tonerna ligger ett halvt tonsteg isär.', '', 8),
-  R('highest', 6, 'Vilken lät ljusast? En kvartston.', '', 8),
-  R('echo', 4, 'Fyra toner. Plattorna lyser.', 'fyra toner att hålla i huvudet', 7),
-  R('echo', 5, 'Fyra toner. Bara den första plattan lyser.', '', 8),
   R('riktning', 7, 'Två toner en åttondels ton isär. Upp eller ner?', '', 8),
-  R('highest', 7, 'Vilken lät ljusast? En åttondels ton.', '', 8),
+  R('highest', 5, 'Vilken lät ljusast? En åttondels ton.', '', 8),
   R('order', 8, 'Tre toner med en åttondels ton emellan.', '', 8),
 ] });
 export { EarQuiz as Quiz };

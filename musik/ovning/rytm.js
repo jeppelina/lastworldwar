@@ -216,7 +216,7 @@ addText({
 // (trumman trycks ner och låter), också före och efter rundan. En vakt avslutar rundan om dess timrar har försvunnit.
 const OS = (() => { try { const m = /OS (\d+)[_.](\d+)/.exec(navigator.userAgent); return m ? m[1] + '.' + m[2] : /Mac OS X/.test(navigator.userAgent) ? 'mac' : 'annat'; } catch { return ''; } })();
 addSort('puls', {
-  label: 'Trumma i takt', min: -2, max: PULS.length - 1, weight: 2, meets: [], meetAt: (s) => (s === 2 ? 'rt_pulstyst' : null),
+  label: 'Trumma i takt', min: -2, max: PULS.length - 1, weight: 2, meets: [], visat: (s) => !!(PULS_LATT[Math.max(-2, s)] || steg(PULS, s)).blink, meetAt: (s) => (s === 2 ? 'rt_pulstyst' : null),
   make(s) { const p = PULS_LATT[Math.max(-2, s)] || steg(PULS, s), bpm = rnd(...p.bpm); return { bpm, puls: 60 / bpm, blink: !!p.blink, tol: p.tol, kvot: 0.75, drift: p.drift || 0.12, slagen: pulsPlan(p) }; },
   meet(task) { task.bpm = 100; task.puls = 0.6; task.blink = true; task.slagen = pulsPlan({ hord: 4, tyst: 4, ater: 2 }); },
   render(task, ui) {
@@ -499,10 +499,11 @@ addSort('ekotakt', {
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 addTrad({ id: 'rytm', namn: 'Puls och rytm', om: 'Känna en puls och hålla den, och härma, läsa och bygga korta rytmer med långa slag, korta slag och pauser.', steg: [
   R('puls', -2, 'En långsam puls och trumman blinkar. Lyssna på fyra slag och trumma sedan med i fyra.', 'en puls: slag som kommer jämnt', 5),
-  R('puls', -1, 'Lite snabbare. Lyssna på fyra slag och trumma sedan med i sex.', '', 5),
+  // Blinkande trumma är tre korta steg (-2, -1 och 0) som vart och ett är klart efter en rätt runda (visat). Steget -1 har ingen
+  // egen rad: barnet går igenom det på vägen. Pulsen utan blink kommer redan i nästa bana (Jesper 2027-01-01).
+  R('puls', 0, 'Snabbare för varje runda, och trumman blinkar. Lyssna på fyra slag och trumma sedan med.', '', 5),
   R('tempo', 0, 'Två trummor spelar efter varandra. Den som blinkar var snabbast.', 'en puls kan vara snabb eller långsam', 5, 'rt_snabb'),
   R('tempo', 0, 'Två trummor, den ena dubbelt så snabb. Vilken var snabbast?', '', 5),
-  R('puls', 0, 'Snabbare, och trumman blinkar. Lyssna på fyra slag och trumma sedan med i åtta.', '', 5),
   R('puls', 1, 'Trumma i takt. Trumman blinkar inte längre: pulsen måste höras.', 'höra pulsen utan att se den', 5),
   R('harmarytm', 0, 'Trumman slår två slag. Slå sedan lika många.', 'härma på trumman', 5, 'rt_harma'),
   R('harmarytm', 0, 'Två eller tre jämna slag. Härma dem. Efteråt syns dina slag under trummans.', '', 5),
