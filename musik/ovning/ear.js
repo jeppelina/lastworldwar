@@ -333,6 +333,8 @@ export class EarQuiz {
         const good = els.find((e) => e.dataset.id === task.answer); if (good) { good.classList.add('right'); this.facit = good; }
         this.stop(); this.busyUntil = performance.now() + (0.5 + this.sound(task, true, task.sing ? els : null)) * 1000;
       }
+      // En sort kan låta något efter ett rätt svar (task.efter svarar med sekunderna), till exempel instrumentet som just pekades ut.
+      else if (task.efter) { this.stop(); this.busyUntil = performance.now() + task.efter(this) * 1000; }
       this.record(task, right); finish({ right });
     };
   }
