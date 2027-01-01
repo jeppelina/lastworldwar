@@ -169,7 +169,7 @@ export const PLAN = [
     { namn: 'Rothålan', nytt: {}, gammalt: { puls: 3, harmarytm: 2, trumma: 3, beatlucka: 1, echo: 1 }, final: ['egetbeat', 0] },
     { namn: 'Rotkungen', boss: true, nytt: {}, gammalt: { puls: 3, harmarytm: 2, trumma: 3, beatlucka: 1, langd: 1, highest: 4 }, final: ['egetbeat', 0] },
   ] },
-  { id: 'skuggtivolit', namn: 'Skuggtivolit', amne: 'Glada och tuffa ackord', tema: 'Ett övergivet tivoli på natten, där allt rör sig i trådar', boss: 'Direktören', monster: 'Ballongerna, Popparen, Karusellhästen, Spegelclownen, Vinstbjörnen, Kanonmannen', bygd: 'Byggd.', banor: [
+  { id: 'skuggtivolit', namn: 'Skuggtivolit', amne: 'Glada och ledsna ackord', tema: 'Ett övergivet tivoli på natten, där allt rör sig i trådar', boss: 'Direktören', monster: 'Ballongerna, Popparen, Karusellhästen, Spegelclownen, Vinstbjörnen, Kanonmannen', bygd: 'Byggd.', banor: [
     { namn: 'Biljettluckan', nytt: { ackord: [4, 6] }, gammalt: { lasnot: 0, hall: 1, rytmbild: 0, count: 2 } },
     { namn: 'Karusellen', nytt: { skalor: [5, 6] }, gammalt: { ackbyte: 0, tempo: 1, maskin: 1, same: 3 } },
     { namn: 'Spökhuset', nytt: { ora: [49, 49] }, gammalt: { nasta: 0, ackbyte: 0, linje: 1, band: 0 } },
@@ -184,7 +184,7 @@ export const PLAN = [
     { namn: 'Lustiga huset', nytt: { ora: [50, 50] }, gammalt: { rockack: 1, beatbild: 1, beatlager: 1, harmatang: 0 } },
     { namn: 'Vagnarna', nytt: {}, gammalt: { echo: 2, rockack: 1, mel_bullar: 4, strang: 1 } },
     { namn: 'Maskeraden', nytt: { ackord: [13, 14] }, gammalt: { echo: 2, hitta: 3, starksvag: 3, beatkopia: 1 } },
-    { namn: 'Trådloftet', nytt: { skalor: [14, 15] }, gammalt: { byggack: 0, puls: 3, harmarytm: 2, count: 2 } },
+    { namn: 'Trådloftet', nytt: { skalor: [14, 16] }, gammalt: { byggack: 0, puls: 3, harmarytm: 2, count: 2 } },
     { namn: 'Kulissen', nytt: { ackord: [15, 17] }, gammalt: { felton: 0, steghopp: 2, same: 3 } },
     { namn: 'Manegen', nytt: {}, gammalt: { ackbyte: 1, byggack: 1, felton: 0, riktning: 6 }, final: ['fem', 0] },
     { namn: 'Direktören', boss: true, nytt: {}, gammalt: { ackbyte: 1, byggack: 1, felton: 0, echo: 2, rockack: 1, enflera: 2 }, final: ['fem', 0] },

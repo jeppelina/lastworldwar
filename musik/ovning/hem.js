@@ -150,11 +150,11 @@ export const lyssnaTid = (t) => (t.ack ? 3 * ACKSLAG + ACKSIST : t.svar ? 3 * SV
 // ---------- Texter ----------
 export const TEXT = {
   sv: { q_hm_fardig: 'Färdig eller inte?', q_hm_ackord: 'Slutar ackorden hemma?', q_hm_landa: 'Ta melodin hem', q_hm_inre: 'Tänk dig hemtonen', q_hm_hitta: 'Hitta hemtonen', q_hm_svar: 'Vilket svar passar?', q_hm_eget: 'Gör ett eget svar',
-    m_hm_hemma: 'Hemma: melodin är färdig', m_hm_borta: 'Borta: inte färdig än', m_hm_moll: 'Hemma kan låta dystert', m_hm_ackord: 'Ackord kan också gå hem',
+    m_hm_hemma: 'Hemma: melodin är färdig', m_hm_borta: 'Borta: inte färdig än', m_hm_moll: 'Hemma kan låta ledset', m_hm_ackord: 'Ackord kan också gå hem',
     m_hm_landa: 'Sista tonen tar melodin hem', m_hm_inre: 'Välj först, lyssna sedan', m_hm_hitta: 'Här bor hemtonen', m_hm_kvar: 'Hemma finns kvar',
     m_hm_svar: 'En fråga och ett svar', m_hm_eget: 'Ditt svar slutar hemma' },
   en: { q_hm_fardig: 'Finished or not?', q_hm_ackord: 'Do the chords end at home?', q_hm_landa: 'Take the tune home', q_hm_inre: 'Imagine the home note', q_hm_hitta: 'Find the home note', q_hm_svar: 'Which answer fits?', q_hm_eget: 'Make your own answer',
-    m_hm_hemma: 'Home: the tune is finished', m_hm_borta: 'Away: not finished yet', m_hm_moll: 'Home can sound gloomy', m_hm_ackord: 'Chords can go home too',
+    m_hm_hemma: 'Home: the tune is finished', m_hm_borta: 'Away: not finished yet', m_hm_moll: 'Home can sound sad', m_hm_ackord: 'Chords can go home too',
     m_hm_landa: 'The last note goes home', m_hm_inre: 'Choose first, then listen', m_hm_hitta: 'The home note lives here', m_hm_kvar: 'Home is still there',
     m_hm_svar: 'A question and an answer', m_hm_eget: 'Your answer ends at home' },
 };
@@ -481,7 +481,7 @@ export const TRAD = addTrad({ id: 'hemton', namn: 'Hemma och borta: hemtonen', o
   R('svar', 2, 'En fråga och två svar. Det felaktiga svaret slutar på en ton som låter stadig.', '', 7),
   R('eget', 0, 'En fråga på gitarr. Tryck fyra toner som svar, där det pekas. Den sista är hemma, där huset står.', 'göra ett eget svar', 7, 'hm_eget'),
   R('eget', 0, 'Svara med fyra egna toner på fem tangenter. Enda regeln: den sista ska vara hemma. Hemtangenten har ett hus.', '', 7),
-  R('fardig', 4, 'En dyster melodi (moll) med bas under slutar hemma. Tryck på huset.', 'hemma i moll', 7, 'hm_moll'),
+  R('fardig', 4, 'En ledsen melodi (moll) med bas under slutar hemma. Tryck på huset.', 'hemma i moll', 7, 'hm_moll'),
   R('fardig', 4, 'Färdig eller inte? Melodierna går i moll.', '', 7),
   R('hitta', 3, 'En annan tonart med fem toner, bara vita tangenter. Hemma är C, G eller F, och melodin slutar hemma eller borta.', 'hemma är inte alltid C', 8),
   R('eget', 1, 'Ett eget svar på fyra toner som slutar hemma. Inget hus på tangenten.', 'utan hus', 7),

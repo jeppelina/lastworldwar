@@ -1,6 +1,6 @@
-// Ackord: från "en ton eller flera" till att bygga ackord med tre toner, höra glad och tuff, höra när ackordet byts,
+// Ackord: från "en ton eller flera" till att bygga ackord med tre toner, höra glad och ledsen, höra när ackordet byts,
 // lägga tre ackord i ordning och spela dem till en melodi. Tråden heter ackord.
-// Orden till barnen: glad (dur), tuff (moll), rockens ackord (grundton och kvint, bara två toner).
+// Orden till barnen: glad (dur), ledsen (moll), rockens ackord (grundton och kvint, bara två toner).
 // Det som går att räkna på ligger i rena funktioner överst och prövas i chord.test.mjs. Kontraktet står i MODULER.md.
 import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
@@ -127,8 +127,8 @@ addText({
     q_ackbyte: 'Samma eller byte?', q_ackbyte_tryck: 'Tryck när ackordet byts', m_ak_samma: 'Samma ackord hela tiden', m_ak_byte: 'Ackordet byts', m_ak_tryck: 'Tryck när ackordet byts',
     q_rockack: 'Hitta den andra tonen', m_ak_rock: 'Rockens ackord: två toner',
     q_byggack: 'Ta en, hoppa över en, ta en', m_ak_hoppa: 'Ta en, hoppa över en, ta en',
-    q_gladtuff: 'Glad eller tuff?', q_gladtuff_j: 'Vilken lät glad?', q_gladtuff3: 'Glad, tuff eller rock?', m_ak_glad: 'Ett glatt ackord', m_ak_tuff: 'Ett tufft ackord', m_ak_glad2: 'Också glatt', m_ak_tuff2: 'Också tufft', m_ak_jamfor: 'Först glad, sedan tuff', m_ak_tom: 'Rockens ackord: varken glad eller tuff',
-    q_mitten_tuff: 'Gör ackordet tufft', q_mitten_glad: 'Gör ackordet glatt', m_ak_flytta: 'Mittentonen ett litet steg ner: tufft', m_ak_flytta2: 'Mittentonen ett litet steg upp: glatt',
+    q_gladtuff: 'Glad eller ledsen?', q_gladtuff_j: 'Vilken lät glad?', q_gladtuff3: 'Glad, ledsen eller rock?', m_ak_glad: 'Ett glatt ackord', m_ak_tuff: 'Ett ledset ackord', m_ak_glad2: 'Också glatt', m_ak_tuff2: 'Också ledset', m_ak_jamfor: 'Först glad, sedan ledsen', m_ak_tom: 'Rockens ackord: varken glad eller ledsen',
+    q_mitten_tuff: 'Gör ackordet ledset', q_mitten_glad: 'Gör ackordet glatt', m_ak_flytta: 'Mittentonen ett litet steg ner: ledset', m_ak_flytta2: 'Mittentonen ett litet steg upp: glatt',
     q_acklucka: 'Vilken ton saknas?', m_ak_lucka: 'En ton saknas i ackordet',
     q_ackbas: 'Vilken baston passar?', m_ak_bas: 'Basen tar ackordets nedersta ton',
     q_ackordrad: 'Lägg ackorden i ordning', m_ak_brickor: 'Varje ackord har en bricka', m_ak_f: 'En ny bricka: den gröna',
@@ -139,8 +139,8 @@ addText({
     q_ackbyte: 'Same or change?', q_ackbyte_tryck: 'Tap when the chord changes', m_ak_samma: 'The same chord all the time', m_ak_byte: 'The chord changes', m_ak_tryck: 'Tap when the chord changes',
     q_rockack: 'Find the other note', m_ak_rock: 'The rock chord: two notes',
     q_byggack: 'Take one, skip one, take one', m_ak_hoppa: 'Take one, skip one, take one',
-    q_gladtuff: 'Happy or tough?', q_gladtuff_j: 'Which one was happy?', q_gladtuff3: 'Happy, tough or rock?', m_ak_glad: 'A happy chord', m_ak_tuff: 'A tough chord', m_ak_glad2: 'Happy too', m_ak_tuff2: 'Tough too', m_ak_jamfor: 'First happy, then tough', m_ak_tom: 'The rock chord: neither happy nor tough',
-    q_mitten_tuff: 'Make the chord tough', q_mitten_glad: 'Make the chord happy', m_ak_flytta: 'The middle note one small step down: tough', m_ak_flytta2: 'The middle note one small step up: happy',
+    q_gladtuff: 'Happy or sad?', q_gladtuff_j: 'Which one was happy?', q_gladtuff3: 'Happy, sad or rock?', m_ak_glad: 'A happy chord', m_ak_tuff: 'A sad chord', m_ak_glad2: 'Happy too', m_ak_tuff2: 'Sad too', m_ak_jamfor: 'First happy, then sad', m_ak_tom: 'The rock chord: neither happy nor sad',
+    q_mitten_tuff: 'Make the chord sad', q_mitten_glad: 'Make the chord happy', m_ak_flytta: 'The middle note one small step down: sad', m_ak_flytta2: 'The middle note one small step up: happy',
     q_acklucka: 'Which note is missing?', m_ak_lucka: 'One note is missing',
     q_ackbas: 'Which bass note fits?', m_ak_bas: 'The bass takes the lowest note of the chord',
     q_ackordrad: 'Put the chords in the same order', m_ak_brickor: 'Every chord has a tile', m_ak_f: 'A new tile: the green one',
@@ -192,7 +192,7 @@ const kula = (x, y, r, fill, cls = '') => `<g class="${cls}"><circle cx="${x}" c
 const stapel = (n) => svg(Array.from({ length: n }, (_, i) => kula(50, n === 1 ? 35 : n === 2 ? 48 - i * 26 : 56 - i * 21, n === 3 ? 10.5 : 13, '#2b8fe0', 'k' + i)).join(''), 'stapel');
 const ANSIKTE = {
   glad: svg(`<circle cx="50" cy="35" r="28" fill="#ffd84a" stroke="${INK}" stroke-width="3"/><circle cx="34" cy="42" r="5" fill="#ff8a6a" opacity=".7"/><circle cx="66" cy="42" r="5" fill="#ff8a6a" opacity=".7"/><circle cx="41" cy="29" r="3.8" fill="${INK}"/><circle cx="59" cy="29" r="3.8" fill="${INK}"/><path d="M37 41q13 15 26 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, 'min'),
-  tuff: svg(`<circle cx="50" cy="35" r="28" fill="#6a4be0" stroke="${INK}" stroke-width="3"/><path d="M25 27h50" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><rect x="30" y="24" width="18" height="13" rx="5" fill="${INK}"/><rect x="52" y="24" width="18" height="13" rx="5" fill="${INK}"/><path d="M34 28l5 0M56 28l5 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M40 49q11 4 22-4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`, 'min'),
+  tuff: svg(`<circle cx="50" cy="35" r="28" fill="#8ea0c8" stroke="${INK}" stroke-width="3"/><path d="M32 25l12-4M68 25l-12-4" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="41" cy="32" r="3.8" fill="${INK}"/><circle cx="59" cy="32" r="3.8" fill="${INK}"/><path d="M38 51q12-11 24 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, 'min'),      // moll: ett ledset ansikte (nyckeln heter tuff sedan förr)
   rock: svg(`<circle cx="50" cy="35" r="28" fill="#2f3558" stroke="${INK}" stroke-width="3"/><path d="M56 10L35 39h13l-5 22 22-31H52z" fill="#ffb02e" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`, 'min'),
 };
 const lada = (fill) => svg(`<rect x="27" y="5" width="46" height="60" rx="8" fill="${fill}" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="19" r="6" fill="${INK}"/><circle cx="50" cy="19" r="2.2" fill="#fff" opacity=".7"/><g class="cone"><circle cx="50" cy="44" r="15" fill="${INK}"/><circle cx="50" cy="44" r="9.5" fill="#4a4666"/><circle cx="50" cy="44" r="4" fill="${INK}"/></g>`, 'box', '22 0 56 70');
@@ -409,7 +409,7 @@ addSort('byggack', {
 });
 
 addSort('gladtuff', {
-  label: 'Glad eller tuff', max: 4, weight: 1, meets: ['ak_glad', 'ak_tuff', 'ak_jamfor', 'ak_glad2', 'ak_tuff2'], meetAt: (s) => (s === 4 ? 'ak_tom' : null), range: [[55, 72]],
+  label: 'Glad eller ledsen', max: 4, weight: 1, meets: ['ak_glad', 'ak_tuff', 'ak_jamfor', 'ak_glad2', 'ak_tuff2'], meetAt: (s) => (s === 4 ? 'ak_tom' : null), range: [[55, 72]],
   make: (step) => GOR.gladtuff(step), meet: mot,
   render(task, ui) {
     if (task.form === 'par') {
@@ -583,9 +583,9 @@ addSort('acklat', {
 
 // ---------- Ackordens tråd ----------
 // Trappan: först bara öra och ett finger (en eller flera, samma eller byte, rockens två toner), sedan bygga med tre toner,
-// sedan glad och tuff (många möt-kort och jämförelser före frågan), sedan flytta, lucka, bas, brickor och till sist en låt.
+// sedan glad och ledsen (många möt-kort och jämförelser före frågan), sedan flytta, lucka, bas, brickor och till sist en låt.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
-addTrad({ id: 'ackord', namn: 'Ackord', om: 'Från att höra om det är en ton eller flera, till att bygga ackord med tre toner, höra glad och tuff, höra när ackordet byts och spela tre ackord till en melodi.', steg: [
+addTrad({ id: 'ackord', namn: 'Ackord', om: 'Från att höra om det är en ton eller flera, till att bygga ackord med tre toner, höra glad och ledsen, höra när ackordet byts och spela tre ackord till en melodi.', steg: [
   R('enflera', 0, 'En enda ton hörs. Tryck på kulan.', 'en ton', 5, 'ak_en'),
   R('enflera', 0, 'Tre toner hörs på en gång. Tryck på kulorna.', 'flera toner på en gång är ett ackord', 5, 'ak_flera'),
   R('enflera', 0, 'En ton eller tre toner på en gång? En kula eller tre kulor.', '', 5),
@@ -607,41 +607,41 @@ addTrad({ id: 'ackord', namn: 'Ackord', om: 'Från att höra om det är en ton e
   R('ackordrad', 0, 'Tre ackord i rad med två brickor (C och G). Brickorna lyser när de spelas. Tryck i samma ordning.', '', 6),
   // Aldrig fler än två möt-kort i rad: motorn lägger en fråga ur en känd sort emellan (next i ear.js). Trappan står i samma ordning.
   R('gladtuff', 0, 'Ett glatt ackord hörs. Tryck på det glada ansiktet.', 'ett ackord kan låta glatt', 6, 'ak_glad'),
-  R('gladtuff', 0, 'Ett tufft ackord hörs. Tryck på det tuffa ansiktet.', 'ett ackord kan låta tufft', 6, 'ak_tuff'),
-  R('gladtuff', 0, 'Två högtalare från samma ton: först glad, sedan tuff. Tryck på den glada.', 'jämföra glad och tuff sida vid sida', 6, 'ak_jamfor'),
+  R('gladtuff', 0, 'Ett ledset ackord hörs. Tryck på det ledsna ansiktet.', 'ett ackord kan låta ledset', 6, 'ak_tuff'),
+  R('gladtuff', 0, 'Två högtalare från samma ton: först glad, sedan ledsen. Tryck på den glada.', 'jämföra glad och ledsen sida vid sida', 6, 'ak_jamfor'),
   R('gladtuff', 0, 'Ett glatt ackord från en annan ton. Tryck på ansiktet.', '', 6, 'ak_glad2'),
-  R('gladtuff', 0, 'Ett tufft ackord från en annan ton. Tryck på ansiktet.', '', 6, 'ak_tuff2'),
-  R('gladtuff', 0, 'Två högtalare spelar samma ackord, en gång glatt och en gång tufft. Vilken lät glad?', '', 6),
+  R('gladtuff', 0, 'Ett ledset ackord från en annan ton. Tryck på ansiktet.', '', 6, 'ak_tuff2'),
+  R('gladtuff', 0, 'Två högtalare spelar samma ackord, en gång glatt och en gång ledset. Vilken lät glad?', '', 6),
   R('byggack', 2, 'Bygg ackordet från F eller G. Bara första tangenten visas.', 'samma mönster från F och G', 6),
   R('rockack', 2, 'Rockens ackord från en annan ton. Samma avstånd: fyra vita tangenter upp.', 'samma ackord från andra toner', 6),
   R('ackordrad', 1, 'Tre ackord i rad med två brickor. Bara den första lyser, resten måste höras.', 'höra ackordbytet utan att se det', 7),
   R('enflera', 3, 'En, två eller tre toner, alla på en gång.', 'räkna utan att tonerna kommer en i taget', 7),
-  R('gladtuff', 1, 'Ett ackord på piano. Glad eller tuff?', 'höra glad eller tuff utan att jämföra', 7),
-  R('mitten', 0, 'Ett glatt ackord ligger. Mittentonen flyttar ett litet steg ner och ackordet blir tufft. Tryck där det blinkar.', 'mittentonen bestämmer glad eller tuff', 7, 'ak_flytta'),
-  R('mitten', 0, 'Gör det glada ackordet tufft. Två tangenter har ringar: prova och välj. Gröna knappen när du är klar.', '', 7),
-  R('byggack', 3, 'Bygg ackordet från en annan vit tangent (D, E eller A blir tuffa ackord). Bara första tangenten visas.', 'mönstret från alla vita tangenter', 7),
-  R('mitten', 1, 'Ett tufft ackord ligger. Mittentonen flyttar ett litet steg upp och ackordet blir glatt. Tryck där det blinkar.', 'åt andra hållet: från tuff till glad', 7, 'ak_flytta2'),
-  R('mitten', 1, 'Gör ackordet glatt eller tufft (bilden visar vilket). Prova tangenterna mellan de två som lyser.', '', 7),
+  R('gladtuff', 1, 'Ett ackord på piano. Glad eller ledsen?', 'höra glad eller ledsen utan att jämföra', 7),
+  R('mitten', 0, 'Ett glatt ackord ligger. Mittentonen flyttar ett litet steg ner och ackordet blir ledset. Tryck där det blinkar.', 'mittentonen bestämmer glad eller ledsen', 7, 'ak_flytta'),
+  R('mitten', 0, 'Gör det glada ackordet ledset. Två tangenter har ringar: prova och välj. Gröna knappen när du är klar.', '', 7),
+  R('byggack', 3, 'Bygg ackordet från en annan vit tangent (D, E eller A blir ledsna ackord). Bara första tangenten visas.', 'mönstret från alla vita tangenter', 7),
+  R('mitten', 1, 'Ett ledset ackord ligger. Mittentonen flyttar ett litet steg upp och ackordet blir glatt. Tryck där det blinkar.', 'åt andra hållet: från ledsen till glad', 7, 'ak_flytta2'),
+  R('mitten', 1, 'Gör ackordet glatt eller ledset (bilden visar vilket). Prova tangenterna mellan de två som lyser.', '', 7),
   R('acklucka', 0, 'Ett ackord med tre toner hörs, men bara två lyser. Tryck på tangenten som blinkar.', 'en ton saknas', 7, 'ak_lucka'),
   R('acklucka', 0, 'Ackordet hörs. De två nedersta tonerna lyser. Hitta den översta: prova tills det låter som målet.', '', 7),
   R('rockack', 3, 'Rockens ackord med elgitarr. Hitta den andra tonen.', 'ett annat ljud: elgitarr', 7),
   R('ackordrad', 2, 'En ny bricka, den gröna (F). Raden spelas, tryck på brickorna som blinkar.', 'ett tredje ackord', 7, 'ak_f'),
   R('ackordrad', 2, 'Tre ackord i rad med tre brickor (C, F och G). Bara den första lyser.', '', 7),
-  R('gladtuff', 2, 'Tonerna kommer en i taget. Glad eller tuff?', 'höra känslan när tonerna inte låter samtidigt', 8),
+  R('gladtuff', 2, 'Tonerna kommer en i taget. Glad eller ledsen?', 'höra känslan när tonerna inte låter samtidigt', 8),
   R('ackbyte', 2, 'Åtta slag och två byten. Tryck vid båda.', 'två byten i samma rad', 7),
   R('ackbas', 0, 'Ackordet visas som tre kulor. Basen tar samma ton som den nedersta kulan, fast mörkare. Tryck där det blinkar.', 'en baston under ackordet', 7, 'ak_bas'),
   R('ackbas', 0, 'Ackordet ligger. Tre bastoner har ringar: prova dem och välj den som låter stadigt.', '', 7),
   R('acklucka', 1, 'En av ackordets tre toner saknas, vilken som helst. Hitta den.', 'också mitten eller botten kan saknas', 8),
-  R('mitten', 2, 'Gör ackordet glatt eller tufft, från andra toner än C.', 'samma flytt från andra toner', 8),
+  R('mitten', 2, 'Gör ackordet glatt eller ledset, från andra toner än C.', 'samma flytt från andra toner', 8),
   R('ackbas', 1, 'Ackordet ligger. Prova alla bastoner. Färgprickarna hjälper.', 'välja bland alla bastoner', 8),
-  R('gladtuff', 3, 'Ackordet spelas med ett annat ljud (elpiano, gitarr eller orgel). Glad eller tuff?', 'samma känsla i andra ljud', 8),
+  R('gladtuff', 3, 'Ackordet spelas med ett annat ljud (elpiano, gitarr eller orgel). Glad eller ledsen?', 'samma känsla i andra ljud', 8),
   R('ackordrad', 3, 'Fyra ackord i rad med tre brickor.', 'fyra ackord att hålla i huvudet', 8),
   R('acklat', 0, 'Rutorna visar ackorden. Tryck på brickan som blinkar, en ruta i taget, så hörs början av en låt.', 'ackord och melodi blir en låt', 7, 'ak_lat'),
   R('acklat', 0, 'Fyra rutor. Tryck på brickan med samma färg som rutan som lyser. Varje tryck spelar en bit av låten.', '', 7),
-  R('acklucka', 2, 'Mittentonen saknas, och ackordet kan vara glatt eller tufft. Lyssna noga och prova.', 'höra om mitten ska vara glad eller tuff', 8),
+  R('acklucka', 2, 'Mittentonen saknas, och ackordet kan vara glatt eller ledset. Lyssna noga och prova.', 'höra om mitten ska vara glad eller ledsen', 8),
   R('ackbas', 2, 'Hitta bastonen utan färgprickar.', 'utan stöd', 8),
   R('acklat', 1, 'Åtta rutor: hela första delen av låten, med alla tre ackord.', 'en hel ackordföljd', 8),
-  R('gladtuff', 4, 'Rockens ackord med två toner hörs. Det är varken glatt eller tufft. Tryck på blixten.', 'rockens ackord saknar mittentonen', 8, 'ak_tom'),
-  R('gladtuff', 4, 'Glad, tuff eller rock (bara två toner)?', '', 8),
+  R('gladtuff', 4, 'Rockens ackord med två toner hörs. Det är varken glatt eller ledset. Tryck på blixten.', 'rockens ackord saknar mittentonen', 8, 'ak_tom'),
+  R('gladtuff', 4, 'Glad, ledsen eller rock (bara två toner)?', '', 8),
   R('acklat', 2, 'Melodin går av sig själv. Tryck på rätt bricka varje gång en ny ruta lyser.', 'spela ackorden i takt till melodin', 8),
 ] });

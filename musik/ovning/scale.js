@@ -1,15 +1,16 @@
 // Skalornas tråd: trappan av toner. Från att gå uppför fem tangenter till att höra en ton som inte hör hemma, förstå små
-// och stora steg, spela hela trappan, hitta på något eget på de svarta och höra skillnad på en glad och en dyster trappa.
-// Orden är barnens: en skala är en trappa, ett tonsteg är ett trappsteg. Ordet skala kommer först i sorten spelaskala.
+// och stora steg, spela hela trappan, hitta på något eget på de svarta och höra skillnad på en glad och en ledsen trappa.
+// Orden är barnens: en skala är en trappa, ett tonsteg är ett trappsteg. Ordet durskala slås fast på ett eget möt-kort (fe_dur)
+// innan någon ton "inte hör hemma": den hör inte hemma i just durskalan, den låter inte fel (Jesper 2027-01-01).
 //   trappa      gå uppför och nerför trappan, fem toner och sedan åtta
 //   nasta       trappan stannar: vilken tangent kommer sedan?
 //   saknas      ett trappsteg hoppades över: vilket?
-//   felton      en ton hör inte hemma (en svart tangent som skär sig), först på tangenterna och sedan bara med örat
+//   felton      en ton hör inte hemma i durskalan (en svart tangent), först på tangenterna och sedan bara med örat
 //   fem         de fem svarta låter alltid bra ihop: spela fritt, sedan härma korta slingor
 //   spelaskala  hela trappan upp och ner (här får den namnet skala)
 //   litetstort  litet steg (närmaste tangent) och stort steg (hoppa över en tangent)
 //   flytta      samma trappa från en annan tangent: en vit ton skär sig och byts mot en svart
-//   gladdyster  en glad trappa (dur) och en dyster (moll)
+//   gladdyster  en glad trappa (dur) och en ledsen (moll)
 // Ytan är klaviaturen ur klav.js. Det som går att räkna på ligger överst i rena funktioner och provas i scale.test.mjs.
 import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
@@ -21,21 +22,21 @@ addStyle(new URL('./scale.css', import.meta.url));
 // ---------- Texter ----------
 export const TEXTER = {
   sv: { q_trappa: 'Gå uppför trappan', q_trappa_ner: 'Gå nerför trappan', q_nasta: 'Vilken kommer sedan?', q_saknas: 'Vilket steg hoppades över?',
-    q_felton: 'Vilken ton hör inte hemma?', q_felton_steg: 'Vilket trappsteg lät fel?', q_fem: 'Härma slingan på de svarta', q_fem_fri: 'Spela fritt på de svarta',
-    q_spelaskala: 'Spela skalan upp och ner', q_litetstort_l: 'Ta ett litet steg uppåt', q_litetstort_s: 'Ta ett stort steg uppåt', q_litetstort_h: 'Litet eller stort steg?',
-    q_flytta: 'Byt tonen som låter fel', q_gladdyster: 'Glad eller dyster?', q_gladdyster_glad: 'Vilken trappa lät glad?', q_gladdyster_dyster: 'Vilken trappa lät dyster?',
+    q_felton: 'Vilken hör inte hemma i durskalan?', q_felton_steg: 'Vilket steg hör inte till durskalan?', q_fem: 'Härma slingan på de svarta', q_fem_fri: 'Spela fritt på de svarta',
+    q_spelaskala: 'Spela durskalan upp och ner', q_litetstort_l: 'Ta ett litet steg uppåt', q_litetstort_s: 'Ta ett stort steg uppåt', q_litetstort_h: 'Litet eller stort steg?',
+    q_flytta: 'Byt tonen som inte hör hemma', q_gladdyster: 'Glad eller ledsen?', q_gladdyster_glad: 'Vilken trappa lät glad?', q_gladdyster_dyster: 'Vilken trappa lät ledsen?',
     m_tr_upp: 'En trappa av toner', m_tr_ner: 'Nu går trappan ner', m_na_nasta: 'Tryck på nästa trappsteg', m_sa_hopp: 'Ett trappsteg hoppades över',
-    m_fe_fel: 'En ton skär sig', m_fe_steg: 'Ett trappsteg låter fel', m_f5_svarta: 'De fem svarta passar ihop', m_sk_skala: 'Hela trappan heter en skala',
-    m_ls_litet: 'Litet steg: närmaste tangent', m_ls_stort: 'Stort steg: hoppa över en', m_fl_byt: 'Trappan från en ny tangent',
-    m_gd_glad: 'Den här låter glad', m_gd_dyster: 'Den här låter dyster', m_gd_bada: 'Glad först, sedan dyster', m_gd_ton: 'Bara ett trappsteg är olika' },
+    m_fe_dur: 'Den här trappan heter durskalan', m_fe_fel: 'En ton hör inte hemma i durskalan', m_fe_steg: 'Ett steg hör inte till durskalan', m_f5_svarta: 'De fem svarta passar ihop', m_sk_skala: 'Hela durskalan har åtta toner',
+    m_ls_litet: 'Litet steg: närmaste tangent', m_ls_stort: 'Stort steg: hoppa över en', m_fl_byt: 'Durskalan från en ny tangent',
+    m_gd_glad: 'Durskalan låter glad', m_gd_dyster: 'Mollskalan låter ledsen', m_gd_bada: 'Glad först, sedan ledsen', m_gd_ton: 'Bara ett trappsteg är olika' },
   en: { q_trappa: 'Walk up the stairs', q_trappa_ner: 'Walk down the stairs', q_nasta: 'Which key comes next?', q_saknas: 'Which step was skipped?',
-    q_felton: 'Which note does not belong?', q_felton_steg: 'Which step sounded wrong?', q_fem: 'Copy it on the black keys', q_fem_fri: 'Play freely on the black keys',
-    q_spelaskala: 'Play the scale up and down', q_litetstort_l: 'Take a small step up', q_litetstort_s: 'Take a big step up', q_litetstort_h: 'Small or big step?',
-    q_flytta: 'Swap the note that is wrong', q_gladdyster: 'Happy or gloomy?', q_gladdyster_glad: 'Which stairs sounded happy?', q_gladdyster_dyster: 'Which stairs sounded gloomy?',
+    q_felton: 'Which is not in the major scale?', q_felton_steg: 'Which step is not in the major scale?', q_fem: 'Copy it on the black keys', q_fem_fri: 'Play freely on the black keys',
+    q_spelaskala: 'Play the major scale up and down', q_litetstort_l: 'Take a small step up', q_litetstort_s: 'Take a big step up', q_litetstort_h: 'Small or big step?',
+    q_flytta: 'Swap the note that does not belong', q_gladdyster: 'Happy or sad?', q_gladdyster_glad: 'Which stairs sounded happy?', q_gladdyster_dyster: 'Which stairs sounded sad?',
     m_tr_upp: 'Stairs made of notes', m_tr_ner: 'Now the stairs go down', m_na_nasta: 'Tap the next step', m_sa_hopp: 'One step was skipped',
-    m_fe_fel: 'One note clashes', m_fe_steg: 'One step sounds wrong', m_f5_svarta: 'The five black keys fit together', m_sk_skala: 'The whole staircase is a scale',
-    m_ls_litet: 'Small step: the nearest key', m_ls_stort: 'Big step: skip one key', m_fl_byt: 'The stairs from a new key',
-    m_gd_glad: 'This one sounds happy', m_gd_dyster: 'This one sounds gloomy', m_gd_bada: 'First happy, then gloomy', m_gd_ton: 'Only one step is different' },
+    m_fe_dur: 'These stairs are the major scale', m_fe_fel: 'One note is not in the major scale', m_fe_steg: 'One step is not in the major scale', m_f5_svarta: 'The five black keys fit together', m_sk_skala: 'The whole major scale has eight notes',
+    m_ls_litet: 'Small step: the nearest key', m_ls_stort: 'Big step: skip one key', m_fl_byt: 'The major scale from a new key',
+    m_gd_glad: 'The major scale sounds happy', m_gd_dyster: 'The minor scale sounds sad', m_gd_bada: 'First happy, then sad', m_gd_ton: 'Only one step is different' },
 };
 addText(TEXTER);
 
@@ -102,6 +103,7 @@ export const MOT = {
   tr_ner: () => ({ seq: ner(C5), demo: 'ljus', prickar: C5, pek: true }),
   na_nasta: () => ({ spelas: [60, 62, 64], answer: 65, ljus: 'kvar' }),
   sa_hopp: () => ({ spelas: utan(C5, 2), answer: 64, ljus: 'kvar' }),
+  fe_dur: () => ({ spelas: C5, answer: 60, ljus: 'kvar' }),                                           // trappan får sitt namn: durskalan
   fe_fel: () => ({ spelas: [...C5, null, 60, 62, 64, 66, 67], answer: 66, ljus: 'blink' }),            // först rätt trappa, sedan med en ton som skär sig
   fe_steg: () => ({ yta: 'steg', spelas: [60, 63, 64, 65, 67], answer: 1 }),
   f5_svarta: () => ({ seq: SVARTA, demo: 'ljus', pek: true }),
@@ -120,7 +122,7 @@ const MOTORNS = ['type', 'step', 'prompt', 'said', 'meet', 'guide', 'mot', 'weig
 export function mot(task, key) { for (const k of Object.keys(task)) if (!MOTORNS.includes(k)) delete task[k]; Object.assign(task, MOT[key]()); task.notes = tonerI(task); return task; }
 
 // ---------- Bilder ----------
-// Neutrala bilder: en glad och en dyster kula, en liten trappa, och skyltar för litet och stort steg.
+// Neutrala bilder: en glad och en ledsen kula, en liten trappa, och skyltar för litet och stort steg.
 const L = `stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
 const bild = (body, box = '0 0 100 100') => `<svg class="sc-bild" viewBox="${box}" aria-hidden="true">${body}</svg>`;
 const ansikte = (glad) => bild(`<circle cx="50" cy="50" r="44" fill="${glad ? '#ffd84a' : '#8ea0c8'}" ${L}/><circle cx="34" cy="${glad ? 40 : 46}" r="5.5" fill="${INK}"/><circle cx="66" cy="${glad ? 40 : 46}" r="5.5" fill="${INK}"/>`
@@ -190,7 +192,7 @@ function ritaFoljd(task, ui) {
   if (task.prickar) kb.color(task.prickar);
   if (task.type === 'fem') vila(kb);
   for (const m of task.over || []) kb.mark(m, 'sc-over');
-  let at = 0, slips = 0, ljus = task.demo === 'ljus';
+  let at = 0, slips = 0, ljus = task.demo === 'ljus', forspel = false;
   const peka = () => { kb.clear('tapme'); if (S.open && (task.pek || at === 0)) kb.mark(seq[at], 'tapme'); };
   const borja = () => { at = 0; kb.clear('ratt', 'fel', 'lyser'); if (sk) delete sk.dataset.del; S.framme(0); S.oppna(); peka(); };
   const visa = (slow) => {
@@ -200,6 +202,7 @@ function ritaFoljd(task, ui) {
   };
   function tryck(m) {
     if (!S.open) return;
+    if (forspel) { forspel = false; S.tyst(); kb.clear('lyser'); }      // följden som spelades för ett utpekat kort tystnar när barnet börjar
     if (m === seq[at]) {
       if (sk && task.delar) sk.dataset.del = at;
       kb.mark(m, 'ratt', !kb.key(m).classList.contains('ratt')); at++; S.framme(at / n);
@@ -215,7 +218,11 @@ function ritaFoljd(task, ui) {
     ui.finish({ right: false, part }, r.tot + 0.3);
   }
   ui.listen(visa);
-  if (task.demo) S.later(() => visa(false), ui.lead); else borja();
+  // När varje tangent pekas ut (möt-korten) är ytan öppen från början: barnet kan trycka direkt och behöver inte vänta på rösten
+  // eller på att följden har spelats (Jesper 2027-01-01: segt när svaret redan blinkar). Följden hörs ändå en gång, lite fortare,
+  // om barnet inte har hunnit börja, och tystnar vid första trycket.
+  if (task.pek) { borja(); if (task.demo) S.later(() => { if (at || !S.open) return; forspel = true; spela(S, visas, { gap: Math.min(gap, 0.3), vid: (i, m) => { if (ljus) kb.light(m); if (sk && task.delar) sk.dataset.del = delAv(visas, i); }, efter: (i, m) => { if (ljus) kb.light(m, false); } }); }, ui.lead); }
+  else if (task.demo) S.later(() => visa(false), ui.lead); else borja();
   S.robot(() => () => kb.press(seq[at]), n > 8 ? 0.24 : 0.3);
 }
 // De vita vilar när bara de svarta ska spelas: de är nedtonade och går inte att trycka på.
@@ -230,8 +237,8 @@ function ritaEttTryck(task, ui) {
   const kb = S.klav({ onPress: tryck }), forsta = task.spelas[0], blinka = (i, x) => kb.flash(x, 0.3);
   const hor = (slow) => {
     S.tyst(); S.las(); kb.clear();
-    const r = spela(S, task.spelas, { slow, lang: 0.6, vid: (i, m) => { if (m === forsta || task.ljus !== 'forsta') kb.light(m); }, efter: (i, m) => { if (m !== forsta && task.ljus === 'blink') kb.light(m, false); } });
-    ui.sounding(r.tot); S.later(() => { S.oppna(); if (task.guide) kb.mark(task.answer, 'tapme'); }, r.sist + 0.35);
+    const r = spela(S, task.spelas, { slow, gap: task.guide && !slow ? 0.32 : 0.42, lang: 0.6, vid: (i, m) => { if (m === forsta || task.ljus !== 'forsta') kb.light(m); }, efter: (i, m) => { if (m !== forsta && task.ljus === 'blink') kb.light(m, false); } });
+    ui.sounding(r.tot); S.later(() => { S.oppna(); if (task.guide) kb.mark(task.answer, 'tapme'); }, r.sist + (task.guide ? 0.15 : 0.35));
   };
   function tryck(m) {
     if (!S.open || (task.guide && m !== task.answer)) return;
@@ -331,9 +338,9 @@ function ritaFlytta(task, ui) {
   S.robot(() => () => kb.press(vald ? vald.svart : kvar[0].vit), 0.45);
 }
 
-// ---------- Kort: glad eller dyster ----------
+// ---------- Kort: glad eller ledsen ----------
 // Trapporna spelas i tur och ordning. lankad = varje trappa har sitt eget kort, som lyser medan den låter. Efter svaret
-// byter korten bild till en glad eller dyster kula, så att facit syns. På möt-korten (pekas) trycker man där det pekas
+// byter korten bild till en glad eller ledsen kula, så att facit syns. På möt-korten (pekas) trycker man där det pekas
 // och får höra den trappan en gång till.
 function ritaKort(task, ui) {
   const S = scen(task, ui, 'sc-kortrad'), tr = task.trappor, ton = (t) => trappa(t.rot, 5, t.dur ? DUR : MOLL);
@@ -376,7 +383,7 @@ const sort = (namn, label, max, weight, meets, meetAt, range = [[60, 72]]) => ad
 sort('trappa', 'Gå i trappan', 3, 2, ['tr_upp'], (s) => (s === 1 ? 'tr_ner' : null));
 sort('nasta', 'Nästa trappsteg', 3, 1, ['na_nasta']);
 sort('saknas', 'Steget som saknas', 2, 1, ['sa_hopp']);
-sort('felton', 'Tonen som inte hör hemma', 1, 1, ['fe_fel'], (s) => (s === 1 ? 'fe_steg' : null), [[60, 72]]);
+sort('felton', 'Tonen som inte hör hemma', 1, 1, ['fe_dur', 'fe_fel'], (s) => (s === 1 ? 'fe_steg' : null), [[60, 72]]);
 sort('fem', 'De fem svarta', 3, 2, ['f5_svarta'], null, [[61, 70], [42, 42], [54, 54]]);
 sort('spelaskala', 'Spela skalan', 1, 2, ['sk_skala']);
 sort('litetstort', 'Litet och stort steg', 3, 1, ['ls_litet'], (s) => (s === 1 ? 'ls_stort' : null));
@@ -386,7 +393,7 @@ sort('gladdyster', 'Glad eller dyster', 2, (s) => (s === 2 ? 1 : 2), ['gd_glad',
 // ---------- Skalornas tråd ----------
 // En ny sak i taget, och stödet tas bort i steg: först pekas allt ut, sedan lyser det, sedan måste det höras.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
-export const TRAD = addTrad({ id: 'skalor', namn: 'Skalor', om: 'Trappan av toner: gå i den, höra när ett steg saknas eller skär sig, små och stora steg, hela skalan, de fem svarta, och glad eller dyster.', steg: [
+export const TRAD = addTrad({ id: 'skalor', namn: 'Skalor', om: 'Trappan av toner: gå i den, höra när ett steg saknas eller skär sig, små och stora steg, hela skalan, de fem svarta, och glad eller ledsen.', steg: [
   R('trappa', 0, 'Fem tangenter bredvid varandra spelas och lyser. Tryck sedan på dem, en i taget, där det pekas.', 'en trappa av toner, uppåt', 5, 'tr_upp'),
   R('trappa', 0, 'Trappan hörs. Gå uppför den själv. Bara första tangenten pekas ut, de fem har färgprickar.'),
   R('trappa', 1, 'Trappan går neråt, från den högsta. Tryck där det pekas.', 'trappan går också ner', 5, 'tr_ner'),
@@ -400,35 +407,36 @@ export const TRAD = addTrad({ id: 'skalor', namn: 'Skalor', om: 'Trappan av tone
   R('saknas', 0, 'Trappan spelas, men ett steg hoppas över. Det pekas ut. Tryck på det.', 'ett trappsteg kan saknas', 5, 'sa_hopp'),
   R('saknas', 0, 'Ett trappsteg hoppas över. De som spelas lyser kvar. Vilket saknades?'),
   R('fem', 1, 'Två toner på de svarta. Tangenterna lyser. Härma dem.', 'härma på de svarta'),
-  R('felton', 0, 'Först trappan som den ska låta, sedan med en svart tangent som skär sig. Den pekas ut.', 'en ton som inte hör hemma', 5, 'fe_fel'),
-  R('felton', 0, 'Trappan spelas och tangenterna blinkar. En svart tangent skär sig. Tryck på den.'),
+  R('felton', 0, 'Trappan spelas och lyser. Den får sitt namn: durskalan. Tryck på första tangenten.', 'ordet durskala', 5, 'fe_dur'),
+  R('felton', 0, 'Först durskalan, sedan en gång till med en svart tangent som inte hör hemma i den. Den pekas ut.', 'en ton som inte hör hemma i durskalan', 5, 'fe_fel'),
+  R('felton', 0, 'Trappan spelas och tangenterna blinkar. En svart tangent hör inte hemma i durskalan. Tryck på den.'),
   R('trappa', 3, 'Trappan har åtta toner, ända upp till nästa C. Gå uppför den.', 'åtta toner i stället för fem', 6),
   R('fem', 2, 'Tre toner på de svarta. Tangenterna lyser. Härma dem.', 'tre toner i minnet', 6),
   R('saknas', 1, 'Ett trappsteg hoppas över. Tangenterna blinkar bara medan de låter.', 'ljuset stannar inte kvar', 6),
   R('nasta', 2, 'Bara första tangenten lyser. Resten av trappan måste höras. Vilken kommer sedan?', 'höra hur långt trappan gick', 6),
-  R('felton', 1, 'En trappa av plattor blinkar i tur och ordning. En av dem låter fel och pekas ut.', 'höra feltonen utan att se den', 6, 'fe_steg'),
-  R('felton', 1, 'Fem plattor blinkar i tur och ordning. Vilket trappsteg lät fel?', '', 6),
-  R('spelaskala', 0, 'Hela trappan med åtta toner har ett namn: en skala. Tryck uppför den där det pekas.', 'ordet skala', 6, 'sk_skala'),
-  R('spelaskala', 0, 'Spela hela skalan upp och ner igen. Nästa tangent pekas ut hela vägen.', 'upp och ner i ett svep', 6),
+  R('felton', 1, 'En trappa av plattor blinkar i tur och ordning. En av dem hör inte hemma i durskalan och pekas ut.', 'höra tonen utan att se den', 6, 'fe_steg'),
+  R('felton', 1, 'Fem plattor blinkar i tur och ordning. Vilket trappsteg hör inte hemma i durskalan?', '', 6),
+  R('spelaskala', 0, 'Hela durskalan har åtta toner. Tryck uppför den där det pekas.', 'hela durskalan', 6, 'sk_skala'),
+  R('spelaskala', 0, 'Spela hela durskalan upp och ner igen. Nästa tangent pekas ut hela vägen.', 'upp och ner i ett svep', 6),
   R('saknas', 2, 'Ett trappsteg hoppas över. Bara första tangenten lyser, hoppet måste höras.', 'höra hoppet', 7),
   R('fem', 3, 'Tre toner på de svarta. Bara den första lyser, resten måste höras.', 'härma utan att se', 7),
   R('nasta', 3, 'Trappan börjar mitt i och går upp eller ner. Bara första tangenten lyser.', 'trappan kan börja var som helst', 7),
-  R('spelaskala', 1, 'Spela hela skalan upp och ner. Bara första tangenten pekas ut.', 'skalan utan hjälp', 7),
+  R('spelaskala', 1, 'Spela hela durskalan upp och ner. Bara första tangenten pekas ut.', 'durskalan utan hjälp', 7),
   R('litetstort', 0, 'Från E till F och från C till den svarta bredvid: ett litet steg går till närmaste tangent.', 'litet steg', 7, 'ls_litet'),
   R('litetstort', 0, 'En tangent lyser. Ta ett litet steg uppåt: tryck på närmaste tangent till höger, svart eller vit.', '', 7),
   R('litetstort', 1, 'Från C till D och från E till en svart: ett stort steg hoppar över en tangent.', 'stort steg', 7, 'ls_stort'),
   R('litetstort', 1, 'En tangent lyser. Ta ett stort steg uppåt: hoppa över en tangent.', '', 7),
   R('litetstort', 2, 'Litet eller stort steg uppåt. Skylten visar vilket.', 'båda stegen blandade', 7),
   R('litetstort', 3, 'Två toner hörs, bara den första lyser. Var det ett litet eller ett stort steg? Tryck dit tonen gick.', 'höra stegets storlek', 8),
-  R('flytta', 0, 'Trappan börjar på en ny tangent. På bara vita skär sig en ton. Den byts mot den svarta bredvid, där det pekas.', 'trappan från en annan tangent', 8, 'fl_byt'),
-  R('flytta', 0, 'Trappan från G. Först som den ska låta, sedan på bara vita. Tryck på den vita som skär sig och sedan på den svarta som ska dit.', '', 8),
+  R('flytta', 0, 'Durskalan börjar på en ny tangent. Då hör en av de vita inte hemma. Den byts mot den svarta bredvid, där det pekas.', 'durskalan från en annan tangent', 8, 'fl_byt'),
+  R('flytta', 0, 'Durskalan från G. Först som den ska låta, sedan på bara vita. Tryck på den vita som inte hör hemma och sedan på den svarta som ska dit.', '', 8),
   // Aldrig fler än två möt-kort i rad: motorn lägger en fråga ur en känd sort emellan (next i ear.js). Trappan står i samma ordning.
-  R('gladdyster', 0, 'En trappa som låter glad. Tryck på kulan.', 'en glad trappa', 8, 'gd_glad'),
-  R('gladdyster', 0, 'En trappa som låter dyster. Tryck på kulan.', 'en dyster trappa', 8, 'gd_dyster'),
-  R('flytta', 1, 'Trappan från F. Här är det en ton mitt i trappan som skär sig.', 'en annan starttangent', 8),
-  R('gladdyster', 0, 'Först den glada, sedan den dystra. Tryck på dem i tur och ordning och hör dem igen.', 'jämföra dem sida vid sida', 8, 'gd_bada'),
-  R('gladdyster', 0, 'På tangenterna: bara det tredje trappsteget är olika. I den dystra är det ett litet steg lägre.', 'vad som skiljer dem åt', 8, 'gd_ton'),
-  R('gladdyster', 0, 'Två trappor från samma tangent, en glad och en dyster. Vilken var den glada?', '', 8),
-  R('gladdyster', 1, 'Tre trappor. Två är glada och en är dyster. Vilken?', 'hitta den som sticker ut', 8),
-  R('gladdyster', 2, 'En enda trappa. Glad eller dyster?', 'utan något att jämföra med', 8),
+  R('gladdyster', 0, 'Durskalan låter glad. Tryck på kulan.', 'durskalan låter glad', 8, 'gd_glad'),
+  R('gladdyster', 0, 'En annan skala, mollskalan, låter ledsen. Tryck på kulan.', 'mollskalan', 8, 'gd_dyster'),
+  R('flytta', 1, 'Durskalan från F. Här är det en ton mitt i trappan som inte hör hemma.', 'en annan starttangent', 8),
+  R('gladdyster', 0, 'Först durskalan, sedan mollskalan. Tryck på dem i tur och ordning och hör dem igen.', 'jämföra dem sida vid sida', 8, 'gd_bada'),
+  R('gladdyster', 0, 'På tangenterna: bara det tredje trappsteget är olika. I mollskalan är det ett litet steg lägre.', 'vad som skiljer dem åt', 8, 'gd_ton'),
+  R('gladdyster', 0, 'Två trappor från samma tangent, en glad och en ledsen. Vilken var den glada?', '', 8),
+  R('gladdyster', 1, 'Tre trappor. Två är glada och en är ledsen. Vilken?', 'hitta den som sticker ut', 8),
+  R('gladdyster', 2, 'En enda trappa. Glad eller ledsen?', 'utan något att jämföra med', 8),
 ] });
