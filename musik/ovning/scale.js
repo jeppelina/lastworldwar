@@ -25,7 +25,7 @@ export const TEXTER = {
     q_felton: 'Vilken hör inte hemma i durskalan?', q_felton_steg: 'Vilket steg hör inte till durskalan?', q_fem: 'Härma slingan på de svarta', q_fem_fri: 'Spela fritt på de svarta',
     q_spelaskala: 'Spela durskalan upp och ner', q_litetstort_l: 'Ta ett litet steg uppåt', q_litetstort_s: 'Ta ett stort steg uppåt', q_litetstort_h: 'Litet eller stort steg?',
     q_flytta: 'Byt tonen som inte hör hemma', q_gladdyster: 'Glad eller ledsen?', q_gladdyster_glad: 'Vilken trappa lät glad?', q_gladdyster_dyster: 'Vilken trappa lät ledsen?',
-    m_tr_upp: 'En trappa av toner', m_tr_ner: 'Nu går trappan ner', m_na_nasta: 'Tryck på nästa trappsteg', m_sa_hopp: 'Ett trappsteg hoppades över',
+    m_tr_upp: 'En trappa av toner kallas en skala', m_tr_ner: 'Nu går trappan ner', m_na_nasta: 'Tryck på nästa trappsteg', m_sa_hopp: 'Ett trappsteg hoppades över',
     m_fe_dur: 'Den här trappan heter durskalan', m_fe_fel: 'En ton hör inte hemma i durskalan', m_fe_steg: 'Ett steg hör inte till durskalan', m_f5_svarta: 'De fem svarta passar ihop', m_sk_skala: 'Hela durskalan har åtta toner',
     m_ls_litet: 'Litet steg: närmaste tangent', m_ls_stort: 'Stort steg: hoppa över en', m_fl_byt: 'Durskalan från en ny tangent',
     m_gd_glad: 'Durskalan låter glad', m_gd_dyster: 'Mollskalan låter ledsen', m_gd_bada: 'Glad först, sedan ledsen', m_gd_ton: 'Bara ett trappsteg är olika' },
@@ -33,7 +33,7 @@ export const TEXTER = {
     q_felton: 'Which is not in the major scale?', q_felton_steg: 'Which step is not in the major scale?', q_fem: 'Copy it on the black keys', q_fem_fri: 'Play freely on the black keys',
     q_spelaskala: 'Play the major scale up and down', q_litetstort_l: 'Take a small step up', q_litetstort_s: 'Take a big step up', q_litetstort_h: 'Small or big step?',
     q_flytta: 'Swap the note that does not belong', q_gladdyster: 'Happy or sad?', q_gladdyster_glad: 'Which stairs sounded happy?', q_gladdyster_dyster: 'Which stairs sounded sad?',
-    m_tr_upp: 'Stairs made of notes', m_tr_ner: 'Now the stairs go down', m_na_nasta: 'Tap the next step', m_sa_hopp: 'One step was skipped',
+    m_tr_upp: 'Stairs made of notes are called a scale', m_tr_ner: 'Now the stairs go down', m_na_nasta: 'Tap the next step', m_sa_hopp: 'One step was skipped',
     m_fe_dur: 'These stairs are the major scale', m_fe_fel: 'One note is not in the major scale', m_fe_steg: 'One step is not in the major scale', m_f5_svarta: 'The five black keys fit together', m_sk_skala: 'The whole major scale has eight notes',
     m_ls_litet: 'Small step: the nearest key', m_ls_stort: 'Big step: skip one key', m_fl_byt: 'The major scale from a new key',
     m_gd_glad: 'The major scale sounds happy', m_gd_dyster: 'The minor scale sounds sad', m_gd_bada: 'First happy, then sad', m_gd_ton: 'Only one step is different' },
@@ -394,7 +394,7 @@ sort('gladdyster', 'Glad eller dyster', 2, (s) => (s === 2 ? 1 : 2), ['gd_glad',
 // En ny sak i taget, och stödet tas bort i steg: först pekas allt ut, sedan lyser det, sedan måste det höras.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 export const TRAD = addTrad({ id: 'skalor', namn: 'Skalor', om: 'Trappan av toner: gå i den, höra när ett steg saknas eller skär sig, små och stora steg, hela skalan, de fem svarta, och glad eller ledsen.', steg: [
-  R('trappa', 0, 'Fem tangenter bredvid varandra spelas och lyser. Tryck sedan på dem, en i taget, där det pekas.', 'en trappa av toner, uppåt', 5, 'tr_upp'),
+  R('trappa', 0, 'Fem tangenter bredvid varandra spelas och lyser. Tryck sedan på dem, en i taget, där det pekas.', 'en trappa av toner kallas en skala, och den första är durskalan', 5, 'tr_upp'),
   R('trappa', 0, 'Trappan hörs. Gå uppför den själv. Bara första tangenten pekas ut, de fem har färgprickar.'),
   R('trappa', 1, 'Trappan går neråt, från den högsta. Tryck där det pekas.', 'trappan går också ner', 5, 'tr_ner'),
   R('trappa', 1, 'Gå nerför trappan själv. Första tangenten pekas ut, de fem har färgprickar.'),
