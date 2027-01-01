@@ -45,6 +45,7 @@
 @media (orientation: landscape) { #titel .hem { top:auto; bottom:max(14px, env(safe-area-inset-bottom)); } }      /* namnet ligger uppe till vänster */
 
 /* Trådvyn i Demos meny (tradvy.js) */
+#map-bar button[hidden] { display:none; }      /* style.css ger knapparna display:flex, som annars vinner över hidden: barnen såg Trådar-knappen */
 #tradar { background:#12121f; } #tradar header h2 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tradar .flik { display:flex; gap:6px; flex:none; } #tradar .flik button { padding:9px 14px; border-radius:12px; background:#262b48; color:#c9cde6; font-size:15px; min-height:44px; } #tradar .flik button.on { background:#f0ae2c; color:#2a1a00; }
 .tv-inne { flex:1; min-height:0; overflow:auto; padding:12px max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); text-align:left; -webkit-overflow-scrolling:touch; }
 .tv-text { margin:0 0 10px; color:#b9bdd6; font-size:15px; line-height:1.4; font-weight:500; max-width:70ch; } .alla .tv-text { margin:12px 0 0; }

@@ -132,14 +132,15 @@ function pushMap() {
 function syncMap(jump) { mapHero(); MAP.load(Object.fromEntries(VARLDAR.map((V, k) => [V.id, B.karta(P, k)])), P.gold); pushMap(); if (jump) MAP.setView('world', here(), true); ovningar().catch(() => {}); }
 function enterMap(jump) { pagar(null); if (quiz) quiz.stop(); if (battle) battle.destroy(); battle = quiz = null; $('result').hidden = true; show('map'); renderBar(); if (!$('map-frame').src) $('map-frame').src = 'karta/index.html' + (lang === 'en' ? '?lang=en' : ''); else if (MAP) syncMap(jump); }
 // Trådvyn (tradvy.js) finns bara för provspelaren: alla trådar, hur de ligger i världarna, och varje steg att prova.
-let vyn = null;
+let vyn = null; const provspelare = () => !!(P && P.demo) || DEMO;
 async function openTradar() {
+  if (!provspelare()) return;
   A.unlock(); let O, M; try { O = await ovningar(); M = await import('./tradvy.js'); } catch (e) { console.warn('trådvyn', e); return toast(T('intehamtad')); }
   show('tradar'); if (vyn) return vyn.rita();
   vyn = M.tradVy($('tradar'), { hem: () => enterMap(false), spela: (k, i) => startBattle(i, MAP.worlds[k].nodes[i], null, k), film: visaFilm, A, EarQuiz: O.EarQuiz, TRADAR: O.TRADAR, SORTS: O.SORTS, prewarm });
 }
 function renderBar() {
-  $('b-trad').hidden = !(P.demo || DEMO); $('b-trad').onclick = openTradar;
+  $('b-trad').hidden = !provspelare(); $('b-trad').onclick = openTradar;
   $('me-name').textContent = nameOf(P); $('me-lw').textContent = T('level'); $('me-level').textContent = B.levelOf(P); $('me-xp').style.width = 100 * (P.xp % B.LVL) / B.LVL + '%';
   const cv = (id, w, h, draw) => { const c = $(id), g = new Sharp(w, h, 3); c.width = w * 3; c.height = h * 3; draw(g); g.paint(c.getContext('2d')); };
   cv('b-gear-c', 24, 24, (g) => { fitInstrument(g, instOf(B.wornOf(P)), 24); });
