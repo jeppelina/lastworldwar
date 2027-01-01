@@ -1,5 +1,13 @@
 /* Melodiernas yta (melody.js): kulraden överst, klaviaturen under. Kulraden står i kulrad.css, tangenterna i klav.css. */
 .mel { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px; }
+/* Uppdraget: låtens märke och namn, en karta med en ruta per rad i låten (rutorna som spelas nu lyser), och vilken del det är */
+.mel-lat { flex:none; display:flex; align-items:center; gap:8px; min-width:0; padding:3px 10px; border-radius:12px; background:#ffffff14; color:#fff; font-weight:800; font-size:clamp(13px, 2.4vmin, 18px); line-height:1.2; }
+.mel-lat b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mel-ikon { flex:none; font-size:1.25em; }
+.mel-karta { flex:1; display:flex; gap:4px; min-width:40px; }
+.mel-karta i { flex:1; max-width:46px; height:10px; border-radius:5px; background:#ffffff2e; }
+.mel-karta i.pa { background:#ffd84a; box-shadow:0 0 0 2px #1d1b2e; }
+.mel-del { flex:none; white-space:nowrap; opacity:.85; font-weight:700; }
 .mel-topp { flex:none; display:flex; align-items:center; gap:8px; min-width:0; }
 .mel .kulrad { flex:1; --kula:clamp(32px, 6.2vmin, 50px); }
 .mel-klav { flex:1; min-height:0; }
@@ -10,4 +18,4 @@
 .mel-puls { flex:none; width:clamp(30px, 6vmin, 46px); aspect-ratio:1; border-radius:50%; background:#3b4263; border:3px solid #1d1b2e; box-shadow:0 0 0 3px #ffffff22; transition:transform .12s, background .12s; }
 .mel-puls.slag { background:#ffd84a; transform:scale(1.12); transition:none; } .mel-puls.slag.tung { transform:scale(1.28); }
 /* På en låg skärm (liggande mobil) får frågerutan lite mer höjd, så att både kulrad och tangenter ryms */
-@media (max-height: 500px) { .quiz:has(.mel) { height:min(56dvh, 240px); } .mel { gap:5px; } }
+@media (max-height: 500px) { .quiz:has(.mel) { height:min(56dvh, 240px); } .mel { gap:5px; } .mel-lat { padding:1px 8px; } }

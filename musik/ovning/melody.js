@@ -1,10 +1,12 @@
-// Melodiernas tråd: spela riktiga melodier på tangenterna, steg för steg. Målet är Blinka lilla stjärna.
-// Varje melodi är en egen sort (mel_bullar, mel_lamm, mel_blinka, mel_noak, mel_jakob, mel_ode) vars steg går genom
-// melodin bit för bit, och varje bit i tre lägen:
+// Melodiernas tråd: ett uppdrag i taget. Uppdraget är en låt som barnet känner igen, och den lärs in rad för rad tills
+// hela låten sitter. Först Blinka lilla stjärna. Varje uppgift visar vilken låt det är och vilken del av den som spelas nu
+// (Jesper 2027-01-01: det måste vara tydligt när Blinka lilla stjärna är uppdraget, och bitarna får inte hänga löst).
+// Varje melodi är en egen sort (mel_blinka, mel_noak, mel_jakob, mel_ode) vars steg går genom melodin i tre lägen:
 //   ljus    tangenten som är på tur lyser
 //   rad     bara kulraden visar vad som kommer (tangenterna har färgprickar)
 //   minne   kulraden är dold och bara första tangenten visas: ur minnet, med örat
 // Sorten mel_takt är det fjärde läget: en puls går och tonerna ska komma på slagen.
+// När ljuset eller kulorna säger vad som ska spelas är ytan öppen direkt. Bara ur minnet hörs biten först.
 // Fel tangent låter sin egen ton och inget annat händer. Efter tre fel på samma ton lyser rätt tangent (ett hjälpljus).
 // Svaret är rätt om hjälpljusen var få nog. När biten är klar spelas den upp i takt med bas och trumma (belöning och facit).
 // Ytorna är klaviaturen ur klav.js och kulraden ur kulrad.js. Det som går att räkna på ligger i rena funktioner överst
@@ -18,43 +20,37 @@ import { klocka, nyRunda, trumVid, tonVid, pulsVid, synk } from './klocka.js';
 addStyle(new URL('./melody.css', import.meta.url));
 
 // ---------- Melodierna ----------
-// Alla är fria: traditionella eller mycket äldre än hundra år. Ingen sångtext visas.
+// Alla är fria: traditionella eller mycket äldre än hundra år. Ingen sångtext visas. Alla är låtar som svenska barn kan sjunga,
+// så att det går att höra i huvudet vad som ska komma (de två engelska barnvisorna som låg först är borttagna av det skälet).
 // rader: en sträng per rad i melodin. C = ett slag, C2 = två slag, C4 = fyra, C/ = ett halvt, C. = ett och ett halvt.
 //   G, = oktaven under, C' = oktaven över. | = taktstreck (fyra slag i varje takt). Mellanslag mellan allt.
 // bas: en baston per halv takt (två slag), till kompet i belöningen. bpm: tempot när melodin spelas upp.
-// lo, hi: klaviaturens lägsta och högsta ton. steg: sortens trappa, [del, läge, { stod }].
+// lo, hi: klaviaturens lägsta och högsta ton. ikon: låtens märke i uppdragets rubrik. steg: sortens trappa, [del, läge, { stod }].
 //   del: 'f0' (fras 0), 'f2-f3' (fras 2 till 3), 'r0' (rad 0), 'r0-r1', 'alla'. Fraserna räknas ut av delaFraser.
 //   stod: stödet på tangenterna. 'allt' (färgprick och bokstav, förvalt), 'farg' (bara prick), 'c' (bara C är märkt).
+// Varje låt slutar med hela låten, så att bitarna blir något helt.
 export const MELODIER = {
-  bullar: { namn: 'Hot cross buns', en: 'Hot cross buns', bpm: 100, lo: 60, hi: 67,
-    rader: ['E D C2 | E D C2', 'C/ C/ C/ C/ D/ D/ D/ D/ | E D C2'],
-    bas: 'C C C C | C G C C',
-    steg: [['f0', 'ljus'], ['f0', 'rad'], ['f0', 'minne'], ['f2-f3', 'rad'], ['alla', 'rad'], ['alla', 'minne']] },
-  lamm: { namn: 'Mary had a little lamb', en: 'Mary had a little lamb', bpm: 112, lo: 60, hi: 67,
-    rader: ['E D C D | E E E2', 'D D D2 | E G G2', 'E D C D | E E E E', 'D D E D | C4'],
-    bas: 'C C C C | G G C C | C C C C | G G C C',
-    steg: [['f0', 'ljus'], ['r0', 'rad'], ['r1', 'ljus'], ['r0-r1', 'rad'], ['r2-r3', 'rad']] },
-  blinka: { namn: 'Blinka lilla stjärna', en: 'Twinkle, twinkle, little star', bpm: 120, lo: 60, hi: 71,
+  blinka: { namn: 'Blinka lilla stjärna', en: 'Twinkle, twinkle, little star', ikon: '⭐', bpm: 120, lo: 60, hi: 71,
     rader: ['C C G G | A A G2', 'F F E E | D D C2', 'G G F F | E E D2', 'G G F F | E E D2', 'C C G G | A A G2', 'F F E E | D D C2'],
     bas: 'C C F C | F C G C | C F C G | C F C G | C C F C | F C G C',
-    steg: [['f0', 'ljus'], ['f0', 'rad'], ['r0', 'ljus'], ['r0', 'rad'], ['r0', 'minne'], ['r1', 'ljus'], ['r1', 'rad'], ['r0-r1', 'rad'], ['r0-r1', 'minne'],
-      ['r2', 'ljus'], ['r2-r3', 'rad'], ['r2-r3', 'minne'], ['alla', 'minne']] },
-  noak: { namn: 'Gubben Noak', en: 'Old man Noah', bpm: 116, lo: 60, hi: 67,
+    steg: [['r0', 'ljus'], ['r0', 'rad'], ['r1', 'ljus'], ['r0-r1', 'rad'], ['r0-r1', 'minne'], ['r2', 'ljus'], ['r2-r3', 'rad'], ['alla', 'rad'], ['alla', 'minne']] },
+  noak: { namn: 'Björnen sover', en: 'The bear is sleeping', ikon: '🐻', bpm: 116, lo: 60, hi: 67,       // samma melodi som Gubben Noak
     rader: ['C C C E | D D D F | E E D D | C4', 'E E E E | G2 F2 | D D D D | F2 E2', 'C C C E | D D D F | E E D D | C4'],
     bas: 'C C G G C G C C | C C C G G G G C | C C G G C G C C',
-    steg: [['f0-f1', 'ljus'], ['r0', 'rad', { stod: 'farg' }], ['r1', 'rad', { stod: 'farg' }]] },
-  jakob: { namn: 'Broder Jakob', en: 'Brother John', bpm: 112, lo: 55, hi: 69,
+    steg: [['f0-f1', 'ljus'], ['r0', 'rad', { stod: 'farg' }], ['r1', 'rad', { stod: 'farg' }], ['alla', 'rad', { stod: 'farg' }]] },
+  jakob: { namn: 'Broder Jakob', en: 'Brother John', ikon: '🔔', bpm: 112, lo: 55, hi: 69,
     rader: ['C D E C | C D E C', 'E F G2 | E F G2', 'G/ A/ G/ F/ E C | G/ A/ G/ F/ E C', 'C G, C2 | C G, C2'],
     bas: 'C C C C | C C C C | C C C C | C C C C',
-    steg: [['r0', 'ljus', { stod: 'farg' }], ['r0-r1', 'rad', { stod: 'farg' }], ['f4', 'ljus', { stod: 'farg' }], ['r3', 'ljus', { stod: 'farg' }]] },
-  ode: { namn: 'Ode till glädjen', en: 'Ode to joy', bpm: 116, lo: 60, hi: 67,
+    steg: [['r0', 'ljus', { stod: 'farg' }], ['r0-r1', 'rad', { stod: 'farg' }], ['f4', 'ljus', { stod: 'farg' }], ['r3', 'ljus', { stod: 'farg' }], ['alla', 'rad', { stod: 'farg' }]] },
+  ode: { namn: 'Ode till glädjen', en: 'Ode to joy', ikon: '🎉', bpm: 116, lo: 60, hi: 67,
     rader: ['E E F G | G F E D | C C D E | E. D/ D2', 'E E F G | G F E D | C C D E | D. C/ C2'],
     bas: 'C C G G C C C G | C C G G C C G C',
-    steg: [['f0-f1', 'ljus', { stod: 'farg' }], ['r0', 'rad', { stod: 'c' }]] },
+    steg: [['f0-f1', 'ljus', { stod: 'farg' }], ['r0', 'rad', { stod: 'c' }], ['alla', 'rad', { stod: 'c' }]] },
 };
+export const FORST = 'blinka';            // trådens första låt: här möts också lägena rad och minne
 // Spela i takt: [melodi, [del, 'takt', { bpm, marginal }]]. marginal = sekunder åt varje håll som räknas som på slaget.
 export const TAKT = [
-  ['bullar', ['f0', 'takt', { marginal: 0.18 }]],
+  ['blinka', ['f0', 'takt', { marginal: 0.18 }]],
   ['blinka', ['r0', 'takt', { marginal: 0.16 }]],
   ['blinka', ['r0-r1', 'takt', { marginal: 0.13 }]],
 ];
@@ -116,8 +112,9 @@ export function gransHjalp(n, lage) {
   const bas = n <= 4 ? 1 : n <= 16 ? 2 : 3;
   return lage === 'minne' && n > 4 ? bas + 1 : bas;
 }
-// Spelas biten upp innan barnet får spela? Bara korta bitar (högst två takter), annars blir uppgiften för lång.
-export const harIntro = (lage, slagAntal) => lage !== 'takt' && lage !== 'lyssna' && slagAntal <= 8;
+// Spelas biten upp innan barnet får spela? Bara ur minnet: annars säger ljuset eller kulorna vad som ska spelas, och då är ytan
+// öppen direkt. En bit på högst två takter hörs hel, en längre bit bara början (två takter). Hela låten hörs inte alls först.
+export const harIntro = (lage, slagAntal) => lage === 'minne' && slagAntal <= 16;
 // Takten: kom tonerna på slagen? tider = när varje rätt ton kom (sekunder), langder = tonernas längder i slag,
 // slag = sekunder per slag, t0 = tiden för ett slag. Barnets vanliga förskjutning (medianen av avvikelserna) dras bort
 // först, annars räknas plattans fördröjning som barnets fel. En ton är i takt om den ligger inom marginalen från ett slag
@@ -141,8 +138,9 @@ export function bedom({ n, hjalp = 0, grans = 1, takt = null, krav = 0.75 }) {
 // En uppgift: en del av en melodi i ett läge. spec = [del, läge, { stod, bpm, marginal }].
 export function uppgift(id, [del, lage, o = {}]) {
   const B = bygg(id), [a, b] = delAv(B, del), toner = B.toner.slice(a, b), slagAntal = toner.reduce((s, t) => s + t.len, 0);
-  const u = { mel: id, del, a, b, lage, stod: o.stod || 'allt', prompt: 'q_mel_' + lage, notes: [...new Set(toner.map((t) => t.m))], slagAntal,
-    hjalpMax: gransHjalp(b - a, lage), intro: harIntro(lage, slagAntal) };
+  const u = { mel: id, del, a, b, lage, stod: o.stod || 'allt', prompt: `q_mel_${id}_${lage}`, notes: [...new Set(toner.map((t) => t.m))], slagAntal,
+    hjalpMax: gransHjalp(b - a, lage), intro: harIntro(lage, slagAntal), cue: b - a };
+  if (u.intro && slagAntal > 8) { let sl = 0; u.cue = 0; while (u.cue < toner.length && sl + toner[u.cue].len <= 8) sl += toner[u.cue++].len; }       // så många toner hörs först
   if (lage === 'takt') Object.assign(u, { taktBpm: o.bpm || TAKT_BPM, marginal: o.marginal ?? 0.18, krav: 0.75 });
   return u;
 }
@@ -151,20 +149,20 @@ const RAKNA_IN = 2;                       // slag som pulsen går innan något a
 export function tidFor(u) {
   if (u.lage === 'takt') return (RAKNA_IN + (u.slagAntal <= 8 ? u.slagAntal : 0) + u.slagAntal + 1) * (60 / u.taktBpm);
   const st = 60 / MELODIER[u.mel].bpm;
-  return (u.intro ? u.slagAntal * st + 0.4 : 0) + 1 + u.slagAntal * st * 1.15;
+  return (u.intro ? Math.min(u.slagAntal, 8) * st + 0.4 : 0) + 1 + u.slagAntal * st * 1.15;
 }
 // Tyngden i striden: 1 kort (upp till 7 s), 2 mellan (8 till 17 s), 3 lång (18 till 30 s).
 export const tyngd = (sek) => (sek <= 7.5 ? 1 : sek <= 17.5 ? 2 : 3);
 const stegAv = (lista, step) => lista[Math.max(0, Math.min(step, lista.length - 1))];
 
 // ---------- Texter ----------
+// Rubriken säger alltid vilken låt det är. Möt-kortet för en låt är uppdraget.
+const LAGEN = { ljus: ['följ ljuset', 'follow the light'], rad: ['följ kulorna', 'follow the balls'], minne: ['ur minnet', 'from memory'], takt: ['i takt', 'in time'] };
+const perLat = (i) => Object.fromEntries(Object.entries(MELODIER).flatMap(([id, M]) => { const namn = i ? M.en : M.namn; return [
+  ['mel_' + id, namn], ['m_' + id, (i ? 'Mission: ' : 'Uppdrag: ') + namn], ...Object.entries(LAGEN).map(([l, t]) => [`q_mel_${id}_${l}`, namn + ': ' + t[i]])]; }));
 addText({
-  sv: { q_mel_ljus: 'Följ ljuset', q_mel_rad: 'Följ kulorna', q_mel_minne: 'Spela ur minnet', q_mel_takt: 'Spela i takt',
-    m_rad: 'Kulorna visar vägen', m_minne: 'Kulorna är gömda. Lyssna!', m_takt: 'En ton på varje slag',
-    ...Object.fromEntries(Object.entries(MELODIER).map(([id, M]) => ['m_' + id, 'Lyssna: ' + M.namn])) },
-  en: { q_mel_ljus: 'Follow the light', q_mel_rad: 'Follow the balls', q_mel_minne: 'Play from memory', q_mel_takt: 'Play in time',
-    m_rad: 'The balls show the way', m_minne: 'The balls are hidden. Listen!', m_takt: 'One note on each beat',
-    ...Object.fromEntries(Object.entries(MELODIER).map(([id, M]) => ['m_' + id, 'Listen: ' + M.en])) },
+  sv: { m_rad: 'Kulorna visar vägen', m_minne: 'Kulorna är gömda. Lyssna!', m_takt: 'En ton på varje slag', mel_rad: 'Rad', mel_och: 'och', mel_till: 'till', mel_hela: 'Hela låten', ...perLat(0) },
+  en: { m_rad: 'The balls show the way', m_minne: 'The balls are hidden. Listen!', m_takt: 'One note on each beat', mel_rad: 'Line', mel_och: 'and', mel_till: 'to', mel_hela: 'The whole song', ...perLat(1) },
 });
 
 // ---------- Ytan ----------
@@ -178,11 +176,15 @@ function render(task, ui) {
   const tid = klocka;
 
   const root = el('div', `mel mel-${lage} wait`), topp = el('div', 'mel-topp'), lampa = el('span', 'mel-puls'), klavdel = el('div', 'mel-klav');
+  // Uppdraget: vilken låt det är, och vilken del av den som spelas nu. Varje rad i låten är en ruta i kartan.
+  const r0 = toner[0].rad, r1 = toner[n - 1].rad, hela = task.a === 0 && task.b === B.toner.length;
+  const delText = hela ? ui.T('mel_hela') : `${ui.T('mel_rad')} ${r0 + 1}` + (r1 > r0 ? ` ${ui.T(r1 === r0 + 1 ? 'mel_och' : 'mel_till')} ${r1 + 1}` : '');
+  const lat = el('div', 'mel-lat', `<span class="mel-ikon">${M.ikon || ''}</span><b>${ui.T('mel_' + task.mel)}</b><span class="mel-karta">${B.rader.map((_, i) => `<i class="${i >= r0 && i <= r1 ? 'pa' : ''}"></i>`).join('')}</span><span class="mel-del">${delText}</span>`);
   const rad = kulrad({ toner, visa: lage === 'minne' ? 'dold' : 'bokstav', brott: B.fraser.map(([x]) => x - task.a).filter((x) => x > 0 && x < n) });
   const [namn, farg] = task.stod === 'c' ? ['c', 'c'] : task.stod === 'farg' ? [false, tonset] : [tonset, tonset];
   const kb = keyboard({ lo: M.lo, hi: M.hi, names: namn, color: farg, onPress: tryckt }).enable(false);
   if (takt) topp.appendChild(lampa);
-  topp.appendChild(rad.el); klavdel.appendChild(kb.el); root.append(topp, klavdel); ui.el.appendChild(root);
+  topp.appendChild(rad.el); klavdel.appendChild(kb.el); root.append(lat, topp, klavdel); ui.el.appendChild(root);
   A.prepare([...basset.map((m) => ['bassline', m]), ['d', 'hat'], ['d', 'kick']]);       // kompet räknas fram medan barnet spelar
 
   let pos = 0, fel = 0, hjalp = 0, hjalpt = false, open = false, autoPa = false;
@@ -200,21 +202,22 @@ function render(task, ui) {
 
   // Spelar biten: kulorna blinkar i takt och tangenterna lyser (alla, eller bara den första). komp = bas och trumma till.
   // Svarar med hur många sekunder det tar. t0 = starttid på klockan (annars strax).
-  const spela = ({ tempo = M.bpm, slow = false, ljus = 'alla', komp = false, t0 = null } = {}) => {
+  const spela = ({ tempo = M.bpm, slow = false, ljus = 'alla', komp = false, t0 = null, antal = n } = {}) => {
+    const slagN = antal >= n ? slagAntal : langder.slice(0, antal).reduce((a, x) => a + x, 0);       // antal = bara så många toner från början
     if (A.ready()) { A.warm('keys', unika); if (komp) A.warm('bassline', basset); }      // först räknas ljuden fram, sedan läggs de i tid
     const st = (60 / tempo) * (slow ? 1.5 : 1), start = t0 ?? nyRunda(0.1), vantan = start - klocka();
-    rad.spela({ slag: st, vantan, later: (fn, s) => synk(Q, fn, s),
+    rad.spela({ slag: st, vantan, till: Math.min(n, antal), later: (fn, s) => synk(Q, fn, s),
       lagg: (i, t, s, sek) => { tonVid('keys', t.m, { when: start + s, dur: Math.max(0.3, sek * 0.95), vel: 0.85 }); },
       vid: (i, t, sek) => { if (ljus === 'alla' || i === 0) kb.flash(t.m, Math.max(0.1, Math.min(0.32, sek * 0.6))); } });
-    if (komp) for (let b = 0; b < slagAntal; b++) {
+    if (komp) for (let b = 0; b < slagN; b++) {
       const t = start + b * st, abs = slag0 + b;
       trumVid('hat', { when: t, vel: 0.5 });
       if (abs % 2 === 0) { tonVid('bassline', B.bas[abs / 2] ?? 36, { when: t, dur: st * 1.9, vel: 0.8 }); if (abs % 4 === 0) trumVid('kick', { when: t, vel: 0.7 }); }
     }
-    return vantan + slagAntal * st;
+    return vantan + slagN * st;
   };
   // Lyssna först: ytan är låst medan biten hörs. I ljusläget lyser tangenterna, annars bara den första.
-  const intro = (slow) => { stang(); const s = spela({ slow, ljus: lage === 'ljus' || lyssna ? 'alla' : 'forsta' }); ui.sounding(s); return s; };
+  const intro = (slow, antal = n) => { stang(); const s = spela({ slow, antal, ljus: lage === 'ljus' || lyssna ? 'alla' : 'forsta' }); ui.sounding(s); return s; };
 
   // ----- pulsen i en taktuppgift -----
   // Slagen läggs ut en bit i förväg på ljudklockan. Lampan blinkar på varje slag, och på möt-kortet blinkar tangenten med.
@@ -291,13 +294,14 @@ function render(task, ui) {
   const borja = (slow, forst) => {
     if (takt) return startaTakt();
     if (lyssna) {
-      // Hela melodin hörs. Efter två takter pekas första tangenten ut, så att den som vill kan gå vidare utan att vänta.
+      // Hela melodin hörs. Efter en takt pekas första tangenten ut, så att den som vill kan gå vidare utan att vänta.
       const s = intro(slow), st = (60 / M.bpm) * (slow ? 1.5 : 1);
-      later(() => { if (task.done) return; open = true; kb.enable(true); root.classList.remove('wait'); kb.mark(toner[0].m, 'tapme'); }, Math.min(s, 0.1 + 8 * st));
+      later(() => { if (task.done) return; open = true; kb.enable(true); root.classList.remove('wait'); kb.mark(toner[0].m, 'tapme'); }, Math.min(s, 0.1 + 4 * st));
       later(() => { if (!task.done) { rad.nu(0); kb.light(toner[0].m); } }, s + 0.2);
       return;
     }
-    if (!forst || task.intro) later(oppna, intro(slow) + 0.15); else oppna();
+    // Med lyssna-knappen hörs hela biten. Första gången hörs den bara ur minnet, och då bara början om biten är lång.
+    if (!forst) later(oppna, intro(slow) + 0.15); else if (task.intro) later(oppna, intro(slow, task.cue) + 0.15); else oppna();
   };
   ui.listen((slow) => { Q.stop(); rad.stopp(); borja(slow, false); if (autoPa) robot(); });
   // Roboten väntar tills ytan är öppen och trycker sedan rätt tangenter i tur och ordning, i en taktuppgift på slagen.
@@ -313,18 +317,19 @@ function render(task, ui) {
     if (!task.done) later(robot, 0.2);
   };
   task.auto = () => { autoPa = true; robot(); };
-  later(() => borja(false, true), ui.lead);
+  // Ljuset eller kulorna säger vad som ska spelas: då väntar ytan inte på rösten (Jesper 2027-01-01: det gick för sakta).
+  if (!takt && !lyssna && !task.intro) borja(false, true); else later(() => borja(false, true), ui.lead);
 }
 
 // ---------- Sorterna ----------
 // Möt-korten: en melodis eget kort (lyssna på hela), och korten för de nya lägena (rad och minne i den första melodin, takt).
 function motKort(task, key) {
-  const u = MELODIER[key] ? uppgift(key, ['alla', 'lyssna']) : key === 'takt' ? uppgift(...TAKT[0]) : uppgift('bullar', MELODIER.bullar.steg[key === 'minne' ? 2 : 1]);
+  const u = MELODIER[key] ? uppgift(key, ['alla', 'lyssna']) : key === 'takt' ? uppgift(...TAKT[0]) : uppgift(FORST, ['f0', key]);       // rad och minne möts på låtens fyra första toner
   delete u.prompt; Object.assign(task, u);
 }
 for (const [id, M] of Object.entries(MELODIER)) addSort('mel_' + id, {
   label: 'Melodi: ' + M.namn, max: M.steg.length - 1, meets: [id],
-  meetAt: id === 'bullar' ? (s) => (s === 1 ? 'rad' : s === 2 ? 'minne' : null) : undefined,
+  meetAt: id === FORST ? (s) => (s === 1 ? 'rad' : s === 4 ? 'minne' : null) : undefined,
   make: (step) => uppgift(id, stegAv(M.steg, step)),
   meet: motKort, render, range: [[M.lo, M.hi]],
   weight: (step) => tyngd(tidFor(uppgift(id, stegAv(M.steg, step)))),
@@ -337,61 +342,43 @@ addSort('mel_takt', {
 });
 
 // ---------- Tråden ----------
-// En melodi i taget, bit för bit: först tre toner, sedan fyra, sedan Blinka lilla stjärna som det stora målet i mitten.
-// Efter den kommer tre melodier till och att spela i takt. Sist av allt hela Blinka lilla stjärna i ett svep, ur minnet.
+// Ett uppdrag i taget. Varje låt börjar med sitt uppdragskort (hela låten hörs och får sitt namn), går rad för rad och slutar
+// med hela låten. Blinka lilla stjärna är först, för den kan barnen redan sjunga. I den möts också kulraden, minnet och takten.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort: 'mel_' + sort, step, text, ny, fran, mot });
-addTrad({ id: 'melodier', namn: 'Melodier', om: 'Spela riktiga melodier på tangenterna, bit för bit: följ ljuset, följ kulorna, ur minnet och till sist i takt. Målet är Blinka lilla stjärna.', steg: [
-  // Hot cross buns: tre toner (C, D, E). Här möts också de tre lägena.
-  R('bullar', 0, 'Hela melodin hörs. Tangenterna lyser och kulorna följer med. Tryck sedan där melodin börjar.', 'en melodi med tre toner', 5, 'bullar'),
-  R('bullar', 0, 'E, D, C. Tangenten som är på tur lyser.', 'följa ljuset', 5),
-  R('bullar', 1, 'Kulorna visar tonerna E, D, C. Tangenten som är på tur blinkar.', 'kulraden: läs från vänster till höger', 5, 'rad'),
-  R('bullar', 1, 'E, D, C. Bara kulorna visar vägen. Tangenterna har färg och bokstav.', '', 5),
-  R('bullar', 2, 'Kulorna är gömda. Tonerna hörs, och tangenten som är på tur blinkar.', 'kulorna kan vara gömda', 5, 'minne'),
-  R('bullar', 2, 'E, D, C ur minnet. Bara första tangenten visas. Fel tangent kostar inget.', 'spela ur minnet, med örat', 5),
-  R('bullar', 3, 'Fyra C och fyra D, snabbt. Följ kulorna.', 'samma ton flera gånger, korta toner', 5),
-  R('bullar', 4, 'Hela Hot cross buns. Följ kulorna.', 'en hel melodi', 5),
-  R('bullar', 5, 'Hela Hot cross buns ur minnet.', '', 6),
-  // Mary had a little lamb: fyra toner, den fjärde (G) nås med ett hopp.
-  R('lamm', 0, 'Hela melodin hörs. Tryck sedan där den börjar.', 'en ny melodi', 5, 'lamm'),
-  R('lamm', 0, 'E, D, C, D. Tangenten som är på tur lyser.', 'ner och upp igen', 5),
-  R('lamm', 1, 'Första raden: E D C D, E E E. Följ kulorna.', 'en lång ton har ett streck efter sig', 5),
-  R('lamm', 2, 'Andra raden: D D D, E G G. Följ ljuset.', 'hoppet från E till G', 5),
-  R('lamm', 3, 'Första halvan av melodin. Följ kulorna.', 'två rader ihop', 6),
-  R('lamm', 4, 'Andra halvan av melodin. Följ kulorna.', '', 6),
-  // Blinka lilla stjärna: sex toner (C till A). Trådens stora mål.
-  R('blinka', 0, 'Hela melodin hörs. Tryck sedan där den börjar.', 'Blinka lilla stjärna', 5, 'blinka'),
-  R('blinka', 0, 'C, C, G, G. Tangenten som är på tur lyser.', 'det stora hoppet från C till G', 5),
-  R('blinka', 1, 'C, C, G, G. Följ kulorna.', '', 5),
-  R('blinka', 2, 'Hela första raden: C C G G, A A G. Följ ljuset.', 'tonen A', 5),
-  R('blinka', 3, 'Första raden. Följ kulorna.', '', 6),
-  R('blinka', 4, 'Första raden ur minnet.', 'sju toner i huvudet', 7),
-  R('blinka', 5, 'Andra raden: F F E E, D D C. Följ ljuset.', 'trappan ner från F till C', 5),
-  R('blinka', 6, 'Andra raden. Följ kulorna.', '', 6),
-  R('blinka', 7, 'Första och andra raden. Följ kulorna.', 'två rader ihop', 6),
-  R('blinka', 8, 'Första och andra raden ur minnet.', '', 7),
-  R('blinka', 9, 'Tredje raden: G G F F, E E D. Följ ljuset.', 'mellandelen', 5),
-  R('blinka', 10, 'Mellandelen: tredje raden två gånger. Följ kulorna.', '', 6),
-  R('blinka', 11, 'Mellandelen ur minnet.', '', 7),
-  // Gubben Noak: stöden på tangenterna börjar tas bort.
-  R('noak', 0, 'Hela melodin hörs. Tryck sedan där den börjar.', 'Gubben Noak', 6, 'noak'),
+addTrad({ id: 'melodier', namn: 'Melodier', om: 'Ett uppdrag i taget: lär dig spela en låt du känner igen, rad för rad, tills du kan hela. Först Blinka lilla stjärna, sedan Björnen sover, Broder Jakob och Ode till glädjen.', steg: [
+  // Uppdrag 1: Blinka lilla stjärna. Sex toner (C till A).
+  R('blinka', 0, 'Uppdraget är Blinka lilla stjärna. Hela låten hörs. Tryck där den börjar när du vill sätta igång.', 'uppdraget: Blinka lilla stjärna', 5, 'blinka'),
+  R('blinka', 0, 'Första raden: C C G G, A A G. Tangenten som är på tur lyser.', 'följa ljuset', 5),
+  R('blinka', 1, 'Kulorna visar tonerna C, C, G, G. Tangenten som är på tur blinkar.', 'kulraden: läs från vänster till höger', 5, 'rad'),
+  R('blinka', 1, 'Första raden. Bara kulorna visar vägen. Tangenterna har färg och bokstav.', '', 5),
+  R('blinka', 2, 'Andra raden: F F E E, D D C. Följ ljuset.', 'trappan ner från F till C', 5),
+  R('blinka', 3, 'Första och andra raden. Följ kulorna.', 'två rader ihop', 6),
+  R('blinka', 4, 'Kulorna är gömda. C, C, G, G hörs, och tangenten som är på tur blinkar.', 'kulorna kan vara gömda', 6, 'minne'),
+  R('blinka', 4, 'Första och andra raden ur minnet. Första raden hörs först, och bara första tangenten visas.', 'spela ur minnet, med örat', 6),
+  R('blinka', 5, 'Tredje raden: G G F F, E E D. Följ ljuset.', 'mellandelen', 5),
+  R('blinka', 6, 'Mellandelen: tredje raden två gånger. Följ kulorna.', '', 6),
+  R('blinka', 7, 'Hela Blinka lilla stjärna. Följ kulorna.', 'hela låten', 6),
+  R('takt', 0, 'En puls går. C, C, G, G hörs på slagen. Tryck när tangenten blinkar.', 'en puls att spela till', 7, 'takt'),
+  R('takt', 0, 'C, C, G, G i takt: en ton på varje slag.', '', 7),
+  R('takt', 1, 'Första raden av Blinka lilla stjärna i takt. Sista tonen är lång.', 'en hel rad i takt', 7),
+  R('blinka', 8, 'Hela Blinka lilla stjärna ur minnet. Bara första tangenten visas.', 'hela låten ur minnet', 7),
+  // Uppdrag 2: Björnen sover (Gubben Noaks melodi). Stöden på tangenterna börjar tas bort.
+  R('noak', 0, 'Nytt uppdrag: Björnen sover. Hela låten hörs. Tryck där den börjar.', 'uppdraget: Björnen sover', 6, 'noak'),
   R('noak', 0, 'C C C E, D D D F. Följ ljuset.', 'samma mönster ett steg upp', 6),
   R('noak', 1, 'Hela första raden. Följ kulorna. Tangenterna har bara färg.', 'tangenter utan bokstäver', 7),
   R('noak', 2, 'Mellandelen: E E E E, G F, D D D D, F E. Följ kulorna.', 'långa toner mitt i', 7),
-  // Spela i takt.
-  R('takt', 0, 'En puls går. E, D, C hörs på slagen. Tryck när tangenten blinkar.', 'en puls att spela till', 7, 'takt'),
-  R('takt', 0, 'E, D, C i takt: en ton på varje slag.', '', 7),
-  R('takt', 1, 'Första raden av Blinka lilla stjärna i takt. Sista tonen är lång.', 'en hel rad i takt', 7),
-  R('takt', 2, 'Två rader av Blinka lilla stjärna i takt, utan att höra dem först.', 'längre, och snävare takt', 8),
-  // Broder Jakob: korta toner och en ton under C.
-  R('jakob', 0, 'Hela melodin hörs. Tryck sedan där den börjar.', 'Broder Jakob', 7, 'jakob'),
+  R('noak', 3, 'Hela Björnen sover. Följ kulorna.', 'hela låten', 7),
+  // Uppdrag 3: Broder Jakob. Korta toner och en ton under C.
+  R('jakob', 0, 'Nytt uppdrag: Broder Jakob. Hela låten hörs. Tryck där den börjar.', 'uppdraget: Broder Jakob', 7, 'jakob'),
   R('jakob', 0, 'C D E C, två gånger. Följ ljuset.', '', 7),
   R('jakob', 1, 'Första halvan: C D E C två gånger, E F G två gånger. Följ kulorna.', '', 7),
   R('jakob', 2, 'G A G F, E, C. De fyra första går fort. Följ ljuset.', 'snabba toner', 8),
   R('jakob', 3, 'C, låga G, C. Kulan med streck under är tonen till vänster om C. Följ ljuset.', 'en ton under C', 8),
-  // Ode till glädjen: bara C är märkt på tangenterna.
-  R('ode', 0, 'Hela melodin hörs. Tryck sedan där den börjar.', 'Ode till glädjen', 8, 'ode'),
+  R('jakob', 4, 'Hela Broder Jakob. Följ kulorna.', 'hela låten', 8),
+  R('takt', 2, 'Två rader av Blinka lilla stjärna i takt.', 'längre, och snävare takt', 8),
+  // Uppdrag 4: Ode till glädjen. Bara C är märkt på tangenterna.
+  R('ode', 0, 'Nytt uppdrag: Ode till glädjen. Hela låten hörs. Tryck där den börjar.', 'uppdraget: Ode till glädjen', 8, 'ode'),
   R('ode', 0, 'E E F G, G F E D. Följ ljuset.', 'upp och ner i steg', 8),
   R('ode', 1, 'Hela första raden. Följ kulorna. Bara C är märkt på tangenterna.', 'hitta tangenterna själv', 8),
-  // Målet.
-  R('blinka', 12, 'Hela Blinka lilla stjärna i ett svep, ur minnet.', 'hela melodin', 8),
+  R('ode', 2, 'Hela Ode till glädjen. Följ kulorna.', 'hela låten', 8),
 ] });

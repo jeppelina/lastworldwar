@@ -1,7 +1,13 @@
-// Tråden Bandet: barnet klickar in en slinga på ett instrument i taget, och sedan spelar bandet den tillsammans.
+// Tråden Bandet: barnet lär bandet en slinga, ett instrument i taget, och sedan spelar alla den tillsammans.
+// En uppgift är EN slinga som går genom flera instrument (delar): först pianot, sedan gitarren, sedan noter åt flöjten.
+// När ett instrument kan slingan spelar de som kan den ett varv med trummor, och nästa instrument står på tur. När alla kan
+// den spelar hela bandet med bas och trummor i flera varv, och då går det att spela med på ytan (inget rättas).
+// Jesper 2027-01-01: idén var bra men slingorna var för korta och varje instrument fick en egen uppgift med en ny slinga,
+// så att det aldrig kändes som att spela ihop. Därför en slinga per uppgift, längre slingor (två takter) och ett långt slut.
 // Raden av kulor överst är receptet. Kulan som pulserar är på tur. Ytan under är instrumentet: tangenter, gitarrhals
-// eller notsystem. Bandet växer med ett instrument i taget: de som redan kan slingan spelar den först, barnet lägger
-// till ett. Senare får barnet en egen rad (en stämma över, eller basen), och sist får det hitta på slingan själv.
+// eller notsystem. Ytan är öppen direkt: raden säger vad som ska spelas. Fel tryck avbryter inget: platsen pekas ut, och
+// svaret är rätt om felen var få nog. Senare får ett instrument en egen rad (en stämma över, eller basen), och sist hittar
+// barnet på slingan själv och lär bandet den.
 // Utseendet står i band.css, rösten i band.rost.json, proven i band.test.mjs. Kontraktet står i MODULER.md.
 import * as A from '../audio.js';
 import { addSort, addText, addTrad } from './bas.js';
@@ -15,10 +21,10 @@ import { vid as visaVid } from './klocka.js';
 if (typeof document !== 'undefined') addStyle(new URL('./band.css', import.meta.url));
 
 addText({
-  sv: { q_slinga: 'Spela slingan', q_slinga_noter: 'Skriv slingan som noter', q_slinga_egen: 'Spela din egen rad', q_slinga_fri: 'Hitta på en egen slinga',
-    m_bd_slinga: 'Raden visar slingan', m_bd_gitarr: 'Gitarren kommer med', m_bd_noter: 'Skriv slingan som noter', m_bd_stamma: 'En egen rad', m_bd_bas: 'Basen', m_bd_fri: 'Nu bestämmer du' },
-  en: { q_slinga: 'Play the riff', q_slinga_noter: 'Write the riff as notes', q_slinga_egen: 'Play your own line', q_slinga_fri: 'Make up your own riff',
-    m_bd_slinga: 'The row shows the riff', m_bd_gitarr: 'The guitar joins in', m_bd_noter: 'Write the riff as notes', m_bd_stamma: 'A line of your own', m_bd_bas: 'The bass', m_bd_fri: 'Now you decide' },
+  sv: { q_slinga: 'Lär bandet slingan', q_slinga_fri: 'Hitta på bandets slinga',
+    m_bd_slinga: 'Raden visar slingan', m_bd_gitarr: 'Gitarren lär sig samma slinga', m_bd_noter: 'Skriv slingan åt flöjten', m_bd_stamma: 'Gitarren får en egen rad', m_bd_bas: 'Basen', m_bd_fri: 'Nu bestämmer du slingan' },
+  en: { q_slinga: 'Teach the band the riff', q_slinga_fri: 'Make up the band\'s riff',
+    m_bd_slinga: 'The row shows the riff', m_bd_gitarr: 'The guitar learns the same riff', m_bd_noter: 'Write the riff for the flute', m_bd_stamma: 'The guitar gets its own line', m_bd_bas: 'The bass', m_bd_fri: 'Now you decide the riff' },
 });
 
 // ---------- Det som går att räkna på ----------
@@ -26,33 +32,30 @@ export const CDE = [60, 62, 64], CG = [60, 62, 64, 65, 67];
 // Rösterna i bandet: vilket ljud, vilken oktav (mot det som står i raden) och vilken bild.
 export const ROST = {
   klav: { inst: 'keys', okt: 0, bild: 'piano' }, hals: { inst: 'guitar', okt: 0, bild: 'gitarr' },
-  noter: { inst: 'flute', okt: 12, bild: 'flojt' }, bas: { inst: 'bass', okt: -12, bild: 'bas' },
+  noter: { inst: 'flute', okt: 12, bild: 'flojt' }, bas: { inst: 'bassline', okt: -12, bild: 'bas' },
 };
-// Trappan. yta = instrumentet barnet klickar på. band = de som redan kan slingan. stod = stödet på ytan (namn, farg,
-// ingen). val = antal platser att välja på i notsystemet. stamma = barnet har en egen rad. fri = barnet hittar på.
+// Trappan. pool = slingans toner, n = antal toner (4 = en takt, 7 = två takter med lång sluton). delar = instrumenten i tur
+// och ordning: yta (tangenter, hals eller noter), stod (namn, farg, ingen), val (platser att välja på i notsystemet),
+// egen (instrumentet har en egen rad: 'ters' eller 'bas'). fri = barnet hittar på slingan på det första instrumentet.
 export const STEG = [
-  { yta: 'klav', pool: CDE, n: 2, stod: 'namn' },
-  { yta: 'klav', pool: CDE, n: 3, stod: 'namn' },
-  { yta: 'klav', pool: CDE, n: 3, stod: 'farg' },
-  { yta: 'klav', pool: CG, n: 4, stod: 'farg' },
-  { yta: 'hals', pool: CDE, n: 3, stod: 'namn', band: ['klav'] },
-  { yta: 'hals', pool: CDE, n: 3, stod: 'farg', band: ['klav'] },
-  { yta: 'klav', pool: CG, n: 4, stod: 'ingen', band: ['hals'] },
-  { yta: 'noter', pool: CDE, n: 3, val: 2, band: ['klav', 'hals'] },
-  { yta: 'noter', pool: CDE, n: 3, val: 3, band: ['klav', 'hals'] },
-  { yta: 'hals', pool: CG, n: 4, stod: 'farg', band: ['klav'] },
-  { yta: 'hals', pool: CG, n: 4, stod: 'ingen', band: ['klav', 'noter'] },
-  { yta: 'noter', pool: CG, n: 4, val: 3, band: ['klav', 'hals'] },
-  { yta: 'klav', pool: [64, 65, 67], n: 3, stod: 'farg', stamma: 'ters', band: ['hals'] },
-  { yta: 'hals', pool: [64, 65, 67], n: 4, stod: 'farg', stamma: 'ters', band: ['klav'] },
-  { yta: 'klav', rost: 'bas', pool: [48, 53, 55], n: 2, stod: 'namn', stamma: 'bas', band: ['klav', 'hals'] },
-  { yta: 'klav', pool: [60, 64, 67], n: 4, stod: 'farg', fri: true, band: ['bas'] },
-  { yta: 'klav', pool: [60, 62, 64, 67, 69], n: 4, stod: 'farg', fri: true, band: ['bas'] },
+  { pool: CDE, n: 4, delar: [{ yta: 'klav', stod: 'namn' }] },
+  { pool: CG, n: 4, delar: [{ yta: 'klav', stod: 'farg' }] },
+  { pool: CDE, n: 4, delar: [{ yta: 'klav', stod: 'namn' }, { yta: 'hals', stod: 'namn' }] },
+  { pool: CG, n: 7, delar: [{ yta: 'klav', stod: 'farg' }] },
+  { pool: CG, n: 4, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'hals', stod: 'farg' }] },
+  { pool: CDE, n: 4, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'noter', val: 2 }] },
+  { pool: CG, n: 7, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'hals', stod: 'farg' }] },
+  { pool: CDE, n: 4, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'hals', stod: 'farg' }, { yta: 'noter', val: 3 }] },
+  { pool: CG, n: 7, delar: [{ yta: 'hals', stod: 'ingen' }, { yta: 'noter', val: 3 }] },
+  { pool: CDE, n: 4, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'hals', stod: 'farg', egen: 'ters' }] },
+  { pool: CG, n: 4, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'klav', rost: 'bas', stod: 'namn', egen: 'bas' }] },
+  { pool: [60, 64, 67], n: 4, fri: true, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'hals', stod: 'farg' }] },
+  { pool: CG, n: 7, fri: true, delar: [{ yta: 'klav', stod: 'farg' }, { yta: 'hals', stod: 'farg' }] },
 ];
-export const MOT = { bd_slinga: 0, bd_gitarr: 4, bd_noter: 7, bd_stamma: 12, bd_bas: 14, bd_fri: 15 };
+export const MOT = { bd_slinga: 0, bd_gitarr: 2, bd_noter: 5, bd_stamma: 9, bd_bas: 10, bd_fri: 11 };
 const MOTVID = Object.fromEntries(Object.entries(MOT).filter(([, s]) => s > 0).map(([k, s]) => [s, k]));
 
-// En slinga: n toner ur pool. Den rör sig högst två platser i taget, har minst två olika toner och aldrig tre lika i rad.
+// En kort slinga: n toner ur pool. Den rör sig högst två platser i taget, har minst två olika toner och aldrig tre lika i rad.
 export function slinga(pool, n) {
   for (;;) {
     let i = Math.random() < 0.5 ? 0 : rnd(0, pool.length - 1); const ix = [i];
@@ -62,6 +65,16 @@ export function slinga(pool, n) {
     return ix.map((x) => pool[x]);
   }
 }
+// En lång slinga, två takter: fyra toner, sedan de två första igen och en lång ton hemma (poolens första). Sju toner, åtta slag.
+export function langSlinga(pool) {
+  for (;;) {
+    const a = slinga(pool, 4), ms = [...a, a[0], a[1], pool[0]];
+    if (ms.some((x, k) => k >= 2 && x === ms[k - 1] && x === ms[k - 2])) continue;
+    return ms.map((m, i) => ({ m, len: i === 6 ? 2 : 1 }));
+  }
+}
+// Slingan för ett steg som toner med längd: { m, len }.
+export const riff = (pool, n) => (n >= 7 ? langSlinga(pool) : slinga(pool, n).map(somTon));
 // En ters över, i C-dur: C blir E, D blir F, E blir G.
 export const TERS = { 60: 64, 62: 65, 64: 67 };
 // Platser att välja på i notsystemet för en ton i läge pos. Två val: den rätta och en långt bort. Tre val: den rätta och
@@ -72,19 +85,23 @@ export function kandidater(pos, val) {
   const ut = [pos]; for (const d of [-2, 2, -4, 4]) { const p = pos + d; if (ut.length < 3 && p >= LO && p <= HI) ut.push(p); }
   return ut.sort((a, b) => a - b);
 }
-// Uppgiftens data för ett steg. n kan kortas (möt-kortet).
+export const platserFor = (toner, val) => toner.map(({ m }) => kandidater(platsAv(m), val || 2));
+// Basen som följer med i slutet när inget instrument är bas: en lång ton hemma per halv takt.
+export const kompBas = (slag) => { const ut = []; for (let kvar = slag; kvar > 0; kvar -= 2) ut.push({ m: 48, len: Math.min(2, kvar) }); return ut; };
+// Så många fel tryck får barnet göra och ändå ha rätt: ett per instrument, och ett till när slingan är lång.
+export const gransFel = (delar) => delar.length + (delar[0].toner.length > 4 ? 1 : 0);
+// Uppgiftens data för ett steg. n kan kortas (möt-kortet). Delar med samma rad delar också på samma lista av toner.
 export function uppgift(step, { n: kort } = {}) {
-  const S = STEG[Math.max(0, Math.min(STEG.length - 1, step))], n = Math.min(S.n, kort || S.n), rost = S.rost || S.yta;
-  const t = { yta: S.yta, rost, stod: S.stod || 'ingen', pool: S.pool, fri: !!S.fri, egen: !!(S.stamma || S.fri), notes: [], answer: null };
-  const band = (toner) => (S.band || []).map((r) => ({ rost: r, toner }));
-  if (S.stamma === 'ters') { const riff = slinga(CDE, n); t.band = band(riff.map(somTon)); t.toner = riff.map((m) => ({ m: TERS[m], len: 1 })); }
-  else if (S.stamma === 'bas') { const riff = slinga(CG, 4), b = pick([[48, 55], [48, 53], [55, 48], [53, 48]]); t.band = band(riff.map(somTon)); t.toner = b.map((m) => ({ m, len: 2 })); }
-  else if (S.fri) { t.band = [{ rost: 'bas', toner: [{ m: 48, len: n }] }]; t.toner = Array.from({ length: n }, () => ({ m: S.pool[0], len: 1 })); }
-  else { const riff = slinga(S.pool, n).map(somTon); t.toner = riff; t.band = band(riff); }
-  if (S.yta === 'noter') t.kand = t.toner.map(({ m }) => kandidater(platsAv(m), S.val || 2));
-  t.prompt = S.fri ? 'q_slinga_fri' : S.stamma ? 'q_slinga_egen' : S.yta === 'noter' ? 'q_slinga_noter' : 'q_slinga';
-  t.answer = t.toner.map((x) => x.m);
-  return t;
+  const S = STEG[Math.max(0, Math.min(STEG.length - 1, step))], n = kort ? Math.min(S.n, kort) : S.n;
+  const huvud = S.fri ? riff(S.pool, n).map((t) => ({ m: S.pool[0], len: t.len })) : riff(S.pool, n);
+  const delar = S.delar.map((D, i) => {
+    const d = { yta: D.yta, rost: D.rost || D.yta, stod: D.stod || 'ingen', val: D.val || 2, egen: D.egen || null, fri: !!S.fri && i === 0, pool: S.pool, toner: huvud };
+    if (D.egen === 'ters') { d.toner = huvud.map((t) => ({ m: TERS[t.m], len: t.len })); d.pool = [64, 65, 67]; }
+    if (D.egen === 'bas') { d.toner = pick([[48, 55], [48, 53], [55, 48], [53, 48]]).map((m) => ({ m, len: 2 })); d.pool = [48, 53, 55]; }
+    if (D.yta === 'noter' && !S.fri) d.kand = platserFor(d.toner, d.val);
+    return d;
+  });
+  return { delar, fri: !!S.fri, notes: [], answer: delar[delar.length - 1].toner.map((x) => x.m), prompt: S.fri ? 'q_slinga_fri' : 'q_slinga' };
 }
 
 // ---------- Ytorna: samma handgrepp för tangenter, hals och notsystem ----------
@@ -98,7 +115,7 @@ function ytaKlav(task, tryck) {
 }
 const band5 = (m) => TON[nameOf(m)];
 function ytaHals(task, tryck) {
-  const pl = (task.pool.length > 3 ? CG : task.pool).map(band5);
+  const pl = [...new Set([...(task.pool.length > 3 ? CG : []), ...task.pool])].map(band5);
   const h = hals({ band: 4, visa: [3, 5], only: pl, sound: false, onPress: (s, f, ton) => tryck(ton) });
   for (const m of task.pool) { const [s, f] = band5(m); if (task.stod === 'namn') h.ball(s, f, true); else if (task.stod === 'farg') h.dot(s, f, true); }
   const vid = (m, fn) => { const p = band5(m); if (p) fn(p[0], p[1]); };
@@ -123,123 +140,155 @@ const YTA = { klav: ytaKlav, hals: ytaHals, noter: ytaNoter };
 // ---------- Ritningen ----------
 const SLAG = 0.44;                                     // sekunder per slag när bandet spelar
 function rita(task, ui) {
-  const q = ui.quiz, n = task.toner.length, guide = !!task.guide, R = ROST[task.rost];
-  const scen = el('div', 'bd-scen bd-las'), topp = el('div', 'bd-topp'), ytan = el('div', 'bd-yta bd-' + task.yta);
-  let at = 0, slips = 0, hint = false, klar = false, last = true;
+  const q = ui.quiz, guide = !!task.guide, delar = task.delar, N = delar.length;
+  const scen = el('div', 'bd-scen'), topp = el('div', 'bd-topp'), ytan = el('div', 'bd-yta');
+  const totalt = delar.reduce((a, d) => a + d.toner.length, 0), slagen = langd(delar[0].toner, 1);
+  let k = 0, at = 0, gjort = 0, fel = 0, slipat = false, hint = false, klar = false, last = false, jam = false, Y = null;
 
-  // Raderna: bandets (bara när den är en annan än barnets) och barnets. Framför varje rad står de som spelar den.
-  const ikon = (rost, cls) => el('span', 'bd-ikon ' + cls, INSTRUMENT[ROST[rost].bild] || '');
-  const radMed = (roster, cls, rad) => { const r = el('div', 'bd-rad ' + cls), b = el('span', 'bd-band'); roster.forEach(([rost, c]) => b.appendChild(ikon(rost, c))); r.append(b, rad.el); topp.appendChild(r); return r; };
-  const min = kulrad({ toner: task.toner, visa: task.fri ? 'dold' : 'bokstav', mitt: task.rost === 'bas' ? 48 : 60 });
-  let bandRad = null;
-  if (task.egen) { bandRad = kulrad({ toner: task.band[0].toner, mitt: task.band[0].rost === 'bas' ? 48 : 60 }); radMed(task.band.map((b) => [b.rost, 'med']), 'bd-bandet', bandRad); bandRad.sattTill(bandRad.antal); radMed([[task.rost, 'ny']], 'bd-min', min); }
-  else radMed([...task.band.map((b) => [b.rost, 'med']), [task.rost, 'ny']], 'bd-min', min);
-
-  const Y = YTA[task.yta](task, tryck); ytan.appendChild(Y.el); scen.append(topp, ytan); ui.el.appendChild(scen);
+  // Raderna: en för slingan, och en till för ett instrument som har en egen rad. Framför varje rad står instrumenten som
+  // spelar den, i den ordning de kommer med: de som kan slingan, det som är på tur (gul ram) och de som väntar (bleka).
+  const rader = [], radFor = [];
+  delar.forEach((d, i) => {
+    let r = d.egen ? null : rader.find((x) => !x.egen);
+    if (!r) {
+      r = { egen: !!d.egen, band: el('span', 'bd-band'), el: el('div', 'bd-rad' + (d.egen ? ' bd-egen' : '')), kr: kulrad({ toner: d.toner, visa: d.fri ? 'dold' : 'bokstav', mitt: d.rost === 'bas' ? 48 : 60 }) };
+      r.el.append(r.band, r.kr.el); topp.appendChild(r.el); rader.push(r);
+    }
+    d.ikon = el('span', 'bd-ikon kommer', INSTRUMENT[ROST[d.rost].bild] || ''); r.band.appendChild(d.ikon); radFor[i] = r;
+  });
+  scen.append(topp, ytan); ui.el.appendChild(scen);
   const las = (on) => { last = on; scen.classList.toggle('bd-las', on); };
-  const lat = (m) => A.note(R.inst, m + R.okt, { dur: 0.5, vel: 0.9 });
+  const lat = (d, m) => A.note(ROST[d.rost].inst, m + ROST[d.rost].okt, { dur: 0.5, vel: 0.9 });
   function visa() {
-    min.nu(at < n ? at : -1); Y.rensa(); Y.kolumn(at);
-    if (at >= n) return;
-    if (task.fri) { if (guide) for (const m of task.pool) Y.peka(m); } else if (guide || hint) Y.peka(task.toner[at].m);
+    const d = delar[k], n = d.toner.length;
+    radFor[k].kr.nu(at < n && !klar ? at : -1); Y.rensa(); Y.kolumn(klar ? n : at);
+    if (at >= n || last || klar) return;
+    if (d.fri) { if (guide) for (const m of d.pool) Y.peka(m); } else if (guide || hint) Y.peka(d.toner[at].m);
+  }
+  // Ett instrument står på tur: dess yta ritas, dess rad börjar om från första kulan.
+  function borja(i) {
+    k = i; at = 0; hint = false; const d = delar[k], r = radFor[k];
+    if (d.yta === 'noter' && !d.kand) d.kand = platserFor(d.toner, d.val);          // en egen slinga: platserna räknas ut när den är bestämd
+    r.kr.rensa(); if (!d.fri) r.kr.visa('bokstav');
+    delar.forEach((x, j) => { x.ikon.className = 'bd-ikon ' + (j < k ? 'med' : j === k ? 'ny' : 'kommer'); });
+    rader.forEach((x) => x.el.classList.toggle('bd-nu', x === r));
+    ytan.innerHTML = ''; ytan.className = 'bd-yta bd-' + d.yta; Y = YTA[d.yta](d, tryck); ytan.appendChild(Y.el);
+    A.warm(ROST[d.rost].inst, d.pool.map((m) => m + ROST[d.rost].okt));
+    visa();
   }
 
   // Ljudet räknas fram innan det läggs i tid. Flöjten hålls ut, så den får en tyst spelning med samma längd.
-  const delarAlla = [...task.band, { rost: task.rost, toner: task.toner }];
-  const varm = (delar, slag) => { for (const d of delar) { const r = ROST[d.rost]; for (const t of d.toner) { if (t.m == null) continue; if (r.inst === 'flute') A.note(r.inst, t.m + r.okt, { when: A.now(), dur: t.len * slag * 0.92, gain: 0.0001 }); else A.warm(r.inst, [t.m + r.okt]); } } };
-  varm(delarAlla, SLAG); A.warm(R.inst, task.pool.map((m) => m + R.okt)); for (const d of ['kick', 'hat']) A.drum(d, { when: A.now(), vel: 0.001 });
+  const bas = delar.some((d) => d.rost === 'bas') ? null : { rost: 'bas', toner: kompBas(slagen) };
+  const varm = (roster, slag) => { for (const d of roster) { const r = ROST[d.rost]; for (const t of d.toner) { if (t.m == null) continue; if (r.inst === 'flute') A.note(r.inst, t.m + r.okt, { when: A.now(), dur: t.len * slag * 0.92, gain: 0.0001 }); else A.warm(r.inst, [t.m + r.okt]); } } };
+  const varmAlla = () => { varm(bas ? [...delar, bas] : delar, SLAG); for (const d of ['kick', 'hat', 'snare']) A.drum(d, { when: A.now(), vel: 0.001 }); };
+  if (!task.fri) varmAlla();
 
-  // Spelar några av rösterna. rad = raden som blinkar i takt. Svarar med hur många sekunder det tar.
-  function spela(delar, { slag = SLAG, vantan = 0.15, varv = 1, trummor = false, rad = null, yta = false } = {}) {
-    const t0 = A.now(), hel = langd(delar[0].toner, slag), g = delar.length > 2 ? 0.6 : delar.length > 1 ? 0.75 : 0.95;
+  // Spelar de antal första instrumenten (och basen som följer med, om komp). Raderna blinkar i takt, och med yta blinkar också
+  // platserna på ytan som visas. Svarar med hur många sekunder det tar.
+  function spela(antal, { slag = SLAG, vantan = 0.15, varv = 1, trummor = false, komp = false, yta = false } = {}) {
+    const roster = delar.slice(0, antal), alla = komp && bas ? [...roster, bas] : roster;
+    const t0 = A.now(), hel = slagen * slag, g = alla.length > 3 ? 0.5 : alla.length > 2 ? 0.6 : alla.length > 1 ? 0.75 : 0.95;
     for (let v = 0; v < varv; v++) {
       const start = vantan + v * hel;
-      for (const d of delar) { const r = ROST[d.rost]; for (const { i, vid, sek } of tider(d.toner, slag)) { const m = d.toner[i].m; if (m != null) A.note(r.inst, m + r.okt, { when: t0 + start + vid, dur: sek * 0.92, vel: 0.85, gain: g }); } }
-      if (trummor) for (let b = 0; b * slag < hel - 0.01; b++) { A.drum('hat', { when: t0 + start + b * slag, vel: 0.35 }); if (b % 2 === 0) A.drum('kick', { when: t0 + start + b * slag, vel: 0.7 }); }
-      if (rad) rad.spela({ slag, vantan: start, later: (fn, s) => visaVid(q, fn, s) });
-      if (yta) min.spela({ slag, vantan: start, later: (fn, s) => visaVid(q, fn, s), vid: (i, t, sek) => Y.blink(t.m, Math.min(0.4, sek * 0.7), i) });
+      for (const d of alla) { const r = ROST[d.rost]; for (const { i, vid, sek } of tider(d.toner, slag)) { const m = d.toner[i].m; if (m != null) A.note(r.inst, m + r.okt, { when: t0 + start + vid, dur: sek * 0.92, vel: 0.85, gain: g }); } }
+      if (trummor) for (let b = 0; b < slagen; b++) {
+        A.drum('hat', { when: t0 + start + b * slag, vel: 0.35 });
+        if (b % 2 === 0) A.drum('kick', { when: t0 + start + b * slag, vel: 0.7 }); else if (komp) A.drum('snare', { when: t0 + start + b * slag, vel: 0.45 });
+      }
+      for (const r of new Set(roster.map((_, i) => radFor[i]))) {
+        const visas = yta && r === radFor[k];
+        r.kr.spela({ slag, vantan: start, later: (fn, sek) => visaVid(q, fn, sek), vid: visas ? (i, t, sek) => Y.blink(t.m, Math.min(0.4, sek * 0.7), i) : null });
+      }
     }
     if (trummor) ui.pulse(Math.round(60 / slag), t0 + vantan);
     return vantan + varv * hel;
   }
-  // Först hörs slingan: av bandet om det finns ett, annars av barnets eget instrument. Ytan är låst så länge.
-  const hors = task.band.length ? task.band : [{ rost: task.rost, toner: task.toner }];
-  function lyssna(slow, forst) {
-    const slag = SLAG * (slow ? 1.6 : 1); if (slow) varm(hors, slag);
-    las(true); const sek = spela(hors, { slag, vantan: forst ? ui.lead + 0.15 : 0.15, rad: bandRad || min });
-    ui.sounding(sek); q.later(() => { las(false); visa(); }, sek);
-  }
-  ui.listen((slow) => { if (klar || task.done) return; q.stop(); ui.sounding(0); min.stopp(); if (bandRad) bandRad.stopp(); lyssna(slow, false); });
+  // Lyssna-knappen: raden som är på tur hörs på sitt instrument. Ytan är låst så länge.
+  ui.listen((slow) => {
+    if (klar || task.done || last || delar[k].fri) return;
+    const slag = SLAG * (slow ? 1.6 : 1), d = delar[k], r = ROST[d.rost], t0 = A.now() + 0.15; varm([d], slag); las(true);
+    for (const { i, vid, sek } of tider(d.toner, slag)) A.note(r.inst, d.toner[i].m + r.okt, { when: t0 + vid, dur: sek * 0.92, vel: 0.85 });
+    radFor[k].kr.spela({ slag, vantan: 0.15, later: (fn, sek) => visaVid(q, fn, sek) });
+    const sek = 0.15 + slagen * slag; ui.sounding(sek); q.later(() => { las(false); visa(); }, sek);
+  });
 
-  function slut(ok) {
-    klar = true; min.nu(-1); Y.rensa(); Y.kolumn(n); scen.classList.add('bd-klar');
-    if (!ok) {                                         // facit: resten av raden visas på ytan och spelas långsamt
-      const part = at / n; for (let i = at; i < n; i++) min.satt(i, true, { bock: false });
-      Y.visaAlla(task.toner.slice(at).map((t) => t.m), at);
-      ui.finish({ right: false, part }, spela([{ rost: task.rost, toner: task.toner }], { slag: 0.6, vantan: 0.6, yta: true }));
-      return;
-    }
-    scen.classList.add('bd-spelar');                    // hela bandet spelar slingan två varv, med trummor
-    const sek = spela(delarAlla, { vantan: 0.45, varv: n <= 4 ? 2 : 1, trummor: true, rad: bandRad, yta: true });
-    ui.finish(task.meet ? { meet: true } : { right: true }, sek);
+  // Alla instrument kan slingan: hela bandet spelar den i flera varv med bas och trummor. Under tiden går ytan att spela på.
+  function slut() {
+    klar = true; scen.classList.add('bd-klar', 'bd-spelar'); visa();
+    const right = guide || task.fri || fel <= gransFel(delar), varv = (slagen <= 4 ? 4 : 2) / (guide || !right ? 2 : 1);
+    if (task.fri) varmAlla();
+    const sek = spela(N, { vantan: 0.45, varv, trummor: true, komp: true, yta: true });
+    task.fel = fel; jam = true; las(false); q.later(() => { jam = false; scen.classList.remove('bd-spelar'); }, sek);
+    ui.finish(task.meet ? { meet: true } : right ? { right: true } : { right: false, part: Math.max(0, 1 - fel / totalt) }, sek);
+  }
+  // Ett instrument är klart. Finns det fler spelar de som kan slingan ett varv med trummor, och sedan är nästa på tur.
+  function delKlar() {
+    delar[k].ikon.className = 'bd-ikon med'; radFor[k].kr.nu(-1); Y.rensa();
+    if (k + 1 >= N) return slut();
+    if (task.fri) varmAlla();
+    las(true); const sek = spela(k + 1, { vantan: 0.3, trummor: true, yta: true }); ui.sounding(sek);
+    q.later(() => { if (task.done) return; borja(k + 1); las(false); visa(); }, sek + 0.1);
   }
   function tryck(m) {
+    const d = delar[k];
+    if (jam) { lat(d, m); Y.ratt(m, d.toner.length); return; }          // bandet spelar: spela med, inget rättas
     if (klar || task.done || last) return;
-    if (task.fri) {                                    // fritt: varje ton ur pool duger, och raden fylls med det barnet väljer
-      if (!task.pool.includes(m)) return;
-      task.toner[at] = { m, len: 1 }; min.byt(at, m); min.satt(at, true, { bock: false }); lat(m); Y.ratt(m, at); at++; ui.progress(at / n);
-      if (at === n) { varm([{ rost: task.rost, toner: task.toner }], SLAG); slut(true); } else visa();
+    const n = d.toner.length, r = radFor[k];
+    if (d.fri) {                                       // fritt: varje ton ur pool duger, och raden fylls med det barnet väljer
+      if (!d.pool.includes(m)) return;
+      d.toner[at] = { m, len: d.toner[at].len }; r.kr.byt(at, d.toner[at]); r.kr.satt(at, true, { bock: false }); lat(d, m); Y.ratt(m, at); at++; gjort++; ui.progress(gjort / totalt);
+      if (at === n) delKlar(); else visa();
       return;
     }
-    if (m === task.toner[at].m) { lat(m); min.satt(at, true); Y.ratt(m, at); at++; hint = false; ui.progress(at / n); if (at === n) slut(true); else visa(); return; }
+    if (m === d.toner[at].m) { lat(d, m); r.kr.satt(at, true); Y.ratt(m, at); at++; gjort++; hint = false; ui.progress(gjort / totalt); if (at === n) delKlar(); else visa(); return; }
     if (guide) return;
-    Y.fel(m);
-    if (++slips === 1) { ui.slip(); hint = true; visa(); return; }      // första felet är gratis, och platsen pekas ut
-    slut(false);
+    Y.fel(m); fel++; hint = true; if (!slipat) { slipat = true; ui.slip(); }        // fel tryck avbryter inget: platsen pekas ut. Det första är gratis
+    visa();
   }
 
-  lyssna(false, true);
-  // Testroboten: väntar tills ytan är upplåst och trycker sedan in raden.
+  borja(0);
+  // Testroboten: väntar medan ytan är låst och trycker sedan in raderna, instrument för instrument.
   task.auto = async () => {
     const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < 300 && last && !task.done; i++) await vanta(60);
-    while (at < n && !klar && !task.done) { Y.tryck(task.fri ? pick(task.pool) : task.toner[at].m); await vanta(40); }
+    for (let i = 0; i < 1500 && !klar && !task.done; i++) {
+      if (last) { await vanta(60); continue; }
+      const d = delar[k]; Y.tryck(d.fri ? pick(d.pool) : d.toner[at].m); await vanta(40);
+    }
   };
-  task.fel = () => { const fel = task.pool.find((m) => m !== task.toner[at].m); Y.tryck(fel); };     // för prov: ett fel tryck
+  task.felTryck = () => { const d = delar[k], m = d.pool.find((x) => x !== d.toner[at].m); Y.tryck(m); };     // för prov: ett fel tryck
+  task.lage = () => ({ del: k, at, fel, klar, last, jam });
 }
 
+// Tyngden i striden: ett instrument och en kort slinga är en mellanlång uppgift, allt annat är långt.
+export const tyngd = (step) => { const S = STEG[Math.max(0, Math.min(STEG.length - 1, step))]; return S.delar.length === 1 && S.n <= 4 ? 2 : 3; };
 addSort('slinga', {
-  label: 'Bandet spelar slingan', max: STEG.length - 1, meets: ['bd_slinga'], meetAt: (s) => MOTVID[s] || null, weight: 2,
+  label: 'Bandet spelar slingan', max: STEG.length - 1, meets: ['bd_slinga'], meetAt: (s) => MOTVID[s] || null, weight: tyngd,
   range: [[36, 47], [60, 69]],
   make: (step) => uppgift(step),
-  meet(task, key) { Object.assign(task, uppgift(MOT[key] ?? 0, { n: 3 }), { prompt: 'm_' + key }); },
+  meet(task, key) { Object.assign(task, uppgift(MOT[key] ?? 0, { n: key === 'bd_slinga' ? 3 : 4 }), { prompt: 'm_' + key }); },
   render: rita,
 });
 
 // ---------- Tråden ----------
 const R = (step, fran, text, ny = '', mot) => ({ sort: 'slinga', step, fran, text, ny, mot });
-export const BAND = addTrad({ id: 'band', namn: 'Bandet spelar slingan', om: 'Klicka in en kort slinga på ett instrument i taget och hör bandet spela den tillsammans. Sist en egen stämma, basen och en egen slinga.', steg: [
-  R(0, 5, 'En rad med två kulor är slingan. Kulan som blinkar är på tur, och tangenten blinkar också.', 'raden av kulor är receptet', 'bd_slinga'),
-  R(0, 5, 'Två toner ur C, D, E. Tangenterna har bokstav och färg. Efteråt spelar pianot slingan med trummor.'),
-  R(1, 5, 'Tre toner ur C, D, E.', 'tre toner'),
-  R(2, 6, 'Tre toner. Tangenterna har bara färgprick.', 'utan bokstav på tangenterna'),
-  R(3, 6, 'Fyra toner ur C till G.', 'fyra toner, fem att välja bland'),
-  R(4, 6, 'Pianot kan redan slingan. Gitarren kommer med: tryck där det blinkar på halsen.', 'ett instrument till i bandet', 'bd_gitarr'),
-  R(4, 6, 'Pianot spelar slingan. Tryck in den på gitarren, där tonerna har kulor. Sedan spelar båda.'),
-  R(5, 7, 'Samma sak, men gitarrens toner har bara färgprick.', 'utan bokstav på gitarren'),
-  R(6, 7, 'Gitarren spelar slingan. Tryck in fyra toner på pianot utan stöd på tangenterna.', 'utan stöd på tangenterna'),
-  R(7, 7, 'Piano och gitarr kan slingan. Skriv den som noter: tryck på platsen som blinkar. Flöjten spelar det som skrivs.', 'skriva slingan som noter', 'bd_noter'),
-  R(7, 7, 'Skriv slingan som noter. Två platser att välja på för varje not, långt isär.'),
-  R(8, 8, 'Tre platser att välja på, alla på linje eller alla i mellanrum.', 'platser som liknar varandra'),
-  R(9, 7, 'Fyra toner på gitarren ur C till G, med färgprickar.', 'fem toner på gitarren'),
-  R(10, 8, 'Fyra toner på gitarren utan stöd. Piano och flöjt spelar med.', 'utan stöd på gitarren'),
-  R(11, 8, 'Fyra noter ur C till G.', 'fyra noter'),
-  R(12, 7, 'Bandet har en rad och du har en annan. Tryck där det blinkar, och hör hur raderna låter ihop.', 'två olika rader samtidigt', 'bd_stamma'),
-  R(12, 7, 'Gitarren spelar sin rad. Spela din egen rad på pianot, den ligger en ters över.'),
-  R(13, 8, 'Pianot spelar sin rad. Spela din egen rad på gitarren, fyra toner.'),
-  R(14, 7, 'Basen spelar långa mörka toner under de andra. Tryck där det blinkar.', 'basen', 'bd_bas'),
-  R(14, 8, 'Basens rad: två långa toner under bandets slinga.'),
-  R(15, 6, 'Nu finns ingen rad att följa. Tryck på vilka du vill av tangenterna som blinkar.', 'hitta på en egen slinga', 'bd_fri'),
-  R(15, 6, 'Hitta på en slinga med C, E och G. Basen spelar under, och sedan spelar bandet din slinga.'),
-  R(16, 7, 'Hitta på en slinga med fem toner: C, D, E, G och A.', 'fem toner att välja bland'),
+export const BAND = addTrad({ id: 'band', namn: 'Bandet spelar slingan', om: 'Lär bandet en slinga, ett instrument i taget: piano, gitarr och noter åt flöjten. Sedan spelar hela bandet den med bas och trummor, och du kan spela med. Sist en egen stämma, basen och en egen slinga.', steg: [
+  R(0, 5, 'En rad med tre kulor är slingan. Tryck på tangenten som blinkar. Sedan spelar pianot den med bas och trummor.', 'raden av kulor är receptet', 'bd_slinga'),
+  R(0, 5, 'Fyra toner ur C, D, E. Tangenterna har bokstav och färg. Sedan spelar bandet slingan i fyra varv, och du kan spela med.'),
+  R(1, 6, 'Fyra toner ur C till G. Tangenterna har bara färgprick.', 'fem toner att välja bland'),
+  R(2, 6, 'Samma slinga på två instrument: först pianot, sedan gitarren. Tryck där det blinkar.', 'gitarren lär sig samma slinga', 'bd_gitarr'),
+  R(2, 6, 'Lär pianot slingan. Pianot spelar den med trummor. Lär sedan gitarren samma slinga, och så spelar båda.'),
+  R(3, 6, 'En lång slinga på pianot: två takter, sju toner, den sista är lång.', 'en slinga på två takter'),
+  R(4, 7, 'Piano och gitarr, fyra toner ur C till G. Bara färgprickar.', 'utan bokstäver'),
+  R(5, 7, 'Pianot kan slingan. Skriv den som noter åt flöjten: tryck på platsen som blinkar.', 'skriva slingan som noter', 'bd_noter'),
+  R(5, 7, 'Lär pianot slingan och skriv den sedan som noter åt flöjten. Två platser att välja på för varje not.'),
+  R(6, 7, 'Den långa slingan på piano och sedan gitarr.', 'lång slinga på två instrument'),
+  R(7, 8, 'Hela bandet: piano, gitarr och noter åt flöjten, samma slinga på alla tre.', 'tre instrument'),
+  R(8, 8, 'Den långa slingan på gitarren utan stöd, och sedan som noter.', 'utan stöd på gitarren'),
+  R(9, 7, 'Pianot har slingan. Gitarren får en egen rad som låter bra ihop med den. Tryck där det blinkar.', 'två olika rader samtidigt', 'bd_stamma'),
+  R(9, 8, 'Lär pianot slingan. Gitarren får en egen rad, en ters över.'),
+  R(10, 7, 'Basen spelar långa mörka toner under slingan. Tryck där det blinkar.', 'basen', 'bd_bas'),
+  R(10, 8, 'Lär pianot slingan. Spela sedan basens rad: två långa toner.'),
+  R(11, 6, 'Nu finns ingen rad att följa. Tryck på vilka du vill av tangenterna som blinkar. Sedan lär sig gitarren din slinga.', 'hitta på en egen slinga', 'bd_fri'),
+  R(11, 6, 'Hitta på en slinga med C, E och G. Lär sedan gitarren den, och hör bandet spela din slinga.'),
+  R(12, 7, 'Hitta på en lång slinga med fem toner, C till G, och lär gitarren den.', 'en egen slinga på två takter'),
 ] });
