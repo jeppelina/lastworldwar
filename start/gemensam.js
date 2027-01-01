@@ -34,7 +34,7 @@ export function skapa({ namn, look, laser }) {
 // ---------- Demo ----------
 // Provspelaren med allt öppet, den fjärde platsen i båda spelen. Samma lås som i det engelska spelets main.js: den syns bara för ett
 // konto, eller där den redan är upplåst, och den som har låst upp den i det ena spelet kommer in i det andra. Lösenordet står inte i koden.
-const DEMO_HASH = '287abcb6', demoHash = (s) => { let x = 2166136261 >>> 0; for (const c of 'lv-demo|' + s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } for (let i = 0; i < 4000; i++) { x ^= x >>> 13; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 16; } return x.toString(16); };
+const DEMO_HASH = '38ab8458', demoHash = (s) => { let x = 2166136261 >>> 0; for (const c of 'lv-demo|' + s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } for (let i = 0; i < 4000; i++) { x ^= x >>> 13; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 16; } return x.toString(16); };
 const demoOppen = () => { try { return sessionStorage.getItem('lv-demo') === '1'; } catch { return false; } };
 export const demoSyns = () => { const s = sync.status(); return s.signedIn || s.needsLogin || demoOppen(); };
 export function lasUppDemo(fraga, felord = () => {}) {

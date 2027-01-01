@@ -43,7 +43,7 @@ function fresh() {
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
 // Demospelaren (profil p4): låst med lösenord, allt öppet, gott om guld och hög nivå. För att visa spelet, inte för barnen.
 // Lösenordet står inte i koden, bara en kontrollsumma. Det är ett lätt lås, inget riktigt skydd: koden är publik.
-const DEMO_HASH = '287abcb6', demoHash = (s) => { let x = 2166136261 >>> 0; for (const c of 'lv-demo|' + s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } for (let i = 0; i < 4000; i++) { x ^= x >>> 13; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 16; } return x.toString(16); };
+const DEMO_HASH = '38ab8458', demoHash = (s) => { let x = 2166136261 >>> 0; for (const c of 'lv-demo|' + s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } for (let i = 0; i < 4000; i++) { x ^= x >>> 13; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 16; } return x.toString(16); };
 if (S.profiles.length < 4) S.profiles.push({ name: 'Demo', look: { skin: '#e9b48c', hair: '#17171d', style: 'undercut' }, level: 1, xp: 0, gold: 0, owned: [], eq: {}, done: {}, bought: {}, seenShop: '', runs: 0, defeats: 0 });
 S.profiles[3].demo = true;
 function demoFill(p) {      // allt öppet för demon: alla banor klarade med tre stjärnor, alla bossar öppna, guld och nivå
