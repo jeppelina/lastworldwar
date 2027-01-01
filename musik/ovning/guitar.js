@@ -2,15 +2,16 @@
 // Utseendet står i guitar.css, rösten i guitar.rost.json, proven i guitar.test.mjs. Kontraktet står i MODULER.md.
 //
 // ---------- hals(): en gitarrhals att trycka på ----------
-// En bit av huvudet, sadeln och de första banden, ritad i svg efter ytans verkliga storlek (skarp på alla skärmar).
+// Huvudet med stämskruvarna, sadeln, halsen och kroppens kant, ritad i svg efter ytans verkliga storlek (skarp på alla skärmar),
+// så att barnet känner igen sin egen gitarr och ser var på den man är (Jespers önskemål).
 // Den vet inget om uppgiften. Strängarna räknas 0 till 5 från den tjockaste (låga E) till den tunnaste. Band 0 är lös
 // sträng, och den platsen sitter på huvudet intill sadeln. En plats är [sträng, band].
 //
 //   const h = hals({ band, visa, flip, names, hel, only, onPress, sound, inst });   ui.el.appendChild(h.el);
 //
-// band      antal band som syns (5). Prickar sitter på band 3, 5, 7 och 9.
-// visa      [lägsta, högsta] sträng som syns. [0, 5] är hela halsen. [3, 5] förstorar de tre ljusa strängarna, och
-//           halsen tonar bort där den fortsätter. Använd det när uppgiften bara rör några strängar: större träffytor.
+// band      antal band som uppgiften använder (5). Fler syns när de får plats: 12 och kroppens kant, annars 9 eller 7 (se matt).
+// visa      [lägsta, högsta] sträng som uppgiften rör. De andra tonas ner och går inte att trycka på. Är ytan låg (mobil)
+//           förstoras de i stället, och halsen tonar bort där den fortsätter.
 // flip      false: låga E längst ner (som i tabulatur). true: låga E överst. Förvalet är STD.flip (adressen ?flip vänder).
 // names     strängnamn vid huvudets kant: false, 'all' eller en lista strängar.
 // hel       hela strängen är en enda träffyta (band 0), för uppgifter om strängar och inte om platser.
@@ -18,7 +19,7 @@
 // onPress   (sträng, band, ton, api) när barnet trycker. sound: platsen låter själv vid tryck (true).
 // inst      ljudet ur audio.js ('guitar' = ren gitarr. 'gclean' är den inspelade, 'gtr' det som är valt i musiklabbet).
 //
-// Svaret: { el, inst, band, ton(s, f), xy(s, f),
+// Svaret: { el, inst, band, syns (antal band i bilden), ton(s, f), xy(s, f),
 //   names(läge, { letter })     strängnamn som kulor vid huvudets kant. letter: false ger bara färgen.
 //   ball(s, f, på, val)         en kula med tonens bokstav på platsen (val går till ballSvg, till exempel { letter: false })
 //   dot(s, f, på)               en liten färgprick på platsen (stödet mellan kula och inget)
@@ -52,22 +53,31 @@ const TJOCK = [0.2, 0.165, 0.132, 0.078, 0.058, 0.044], TJOCKMAX = [12, 10, 8, 5
 // Halsens mått för en yta som är w gånger h bildpunkter. Allt annat (bilden, platserna, träffytorna) räknas ur det här.
 // sp = avståndet mellan två strängar, top = greppbrädans överkant (kan ligga utanför bilden när den är förstorad),
 // nutX och nutW = sadeln, fretX[n] = bandstav n (fretX[0] = sadelns högra kant), D = så stor är en kula på en plats.
+// syns = antal band i bilden, hela = alla sex strängarna syns, kropp = kroppens kant syns, skruv[i] = stämskruv i från sadeln.
+const MINSTA = 34;                                            // Under MINSTA punkter mellan strängarna förstoras de som är med
 export function matt({ w = 900, h = 300, band = 5, visa = [0, 5], flip = false } = {}) {
-  const lo = clamp(Math.min(...visa), 0, 5), hi = clamp(Math.max(...visa), 0, 5), n = hi - lo + 1;
+  const lo = clamp(Math.min(...visa), 0, 5), hi = clamp(Math.max(...visa), 0, 5), n = hi - lo + 1, UT = h < 220 ? 0.6 : 0.9, hela = n === 6 || h / (6 + 2 * UT) >= MINSTA;
+  // UT = plats för huvudet och skruvarna utanför halsen, i strängavstånd. På en låg yta får skruvarna närmast sadeln gå lite utanför bilden.
   const row = (s) => (flip ? s : 5 - s), r0 = Math.min(row(lo), row(hi));          // rad 0 är överst
-  const cutTop = r0 > 0, cutBot = r0 + n < 6, cuts = cutTop + cutBot, m = clamp(h * 0.035, 5, 12);
-  const sp = (h - m * (2 - cuts)) / (n + KLIPP * cuts), top = (cutTop ? KLIPP * sp : m) - r0 * sp;
-  const nutW = clamp(sp * 0.17, 6, 13), badge = clamp(sp * 0.74, 16, 46);
-  let D = clamp(sp * 0.92, 18, 68);
-  const nutX = clamp(8 + badge + 8 + D + 5, w * 0.1, w * 0.26), x0 = nutX + nutW, tail = Math.max(10, w * 0.03);
-  const S = (w - tail - x0) / (1 - 2 ** (-band / 12));          // banden blir smalare mot kroppen, som på en riktig gitarr
-  const fretX = Array.from({ length: band + 1 }, (_, i) => x0 + S * (1 - 2 ** (-i / 12)));
-  D = Math.max(14, Math.min(D, (fretX[band] - fretX[band - 1]) * 0.8, nutX - 8 - badge - 8));
-  const g = { w, h, band, lo, hi, flip, sp, top, m, D, badge, nutX, nutW, fretX, cutTop, cutBot };
+  const cutTop = !hela && r0 > 0, cutBot = !hela && r0 + n < 6, cuts = cutTop + cutBot;
+  const sp = h / (hela ? 6 + 2 * UT : n + KLIPP * cuts + UT * (2 - cuts)), top = hela || !cutTop ? UT * sp : KLIPP * sp - r0 * sp;
+  const nutW = clamp(sp * 0.17, 5, 11), badge = clamp(sp * (h < 220 ? 0.94 : 0.8), 16, 40), steg = Math.min(sp * 1.02, w * 0.058);
+  let D = clamp(sp * 0.98, 16, 56);
+  const spets = steg * 0.62, nutX = spets + steg * 2.5 + 6 + badge + 7 + D + 5, x0 = nutX + nutW;
+  // Så mycket av halsen som får plats utan att uppgiftens band blir för smala för ett finger.
+  const langd = (k) => (w - (k === 12 ? clamp(w * 0.085, 30, 90) : Math.max(8, w * 0.02)) - x0) / (1 - 2 ** (-k / 12)), smal = (k) => langd(k) * (2 ** (-(band - 1) / 12) - 2 ** (-band / 12));
+  const syns = [12, 9, 7].find((k) => k > band && smal(k) >= 42) || band, S = langd(syns), kropp = syns === 12;
+  const fretX = Array.from({ length: syns + 1 }, (_, i) => x0 + S * (1 - 2 ** (-i / 12)));          // banden blir smalare mot kroppen, som på en riktig gitarr
+  D = Math.max(14, Math.min(D, (fretX[band] - fretX[band - 1]) * 0.84));
+  const g = { w, h, band, syns, hela, kropp, lo, hi, flip, sp, top, D, badge, nutX, nutW, fretX, S, x0, cutTop, cutBot, skruv: [2, 1, 0].map((i) => spets + steg * i), skyltX: nutX - 5 - D - 7 - badge / 2 };
   g.y = (s) => top + (row(s) + 0.5) * sp;
   g.x = (f) => (f <= 0 ? nutX - 5 - D / 2 : fretX[f - 1] + (fretX[f] - fretX[f - 1]) * 0.54);
+  g.d = (f) => (f <= band ? D : Math.min(D, (fretX[f] - fretX[f - 1]) * 0.9));
   g.th = (s) => clamp(sp * TJOCK[s], 1.3 + (5 - s) * 0.25, TJOCKMAX[s]);
-  g.cell = (f) => (f <= 0 ? [0, x0] : [fretX[f - 1], f >= band ? w : fretX[f]]);      // bandets del av bredden
+  g.cell = (f) => (f <= 0 ? [0, x0] : [fretX[f - 1], f >= syns ? w : fretX[f]]);      // bandets del av bredden
+  // Huvudet: strängen går från sadeln till sin pinne, de yttre strängarna närmast sadeln (tre skruvar på var sida).
+  g.pinne = (s) => { const q = row(s), i = q < 3 ? q : 5 - q, y = [0.44, 1.2, 1.9][i] * sp; return { x: g.skruv[i], y: q < 3 ? top + y : top + 6 * sp - y, upp: q < 3, i }; };
+  g.hy = (s, x) => { const p = g.pinne(s), u = clamp((nutX - x) / (nutX - p.x), 0, 1); return g.y(s) + (p.y - g.y(s)) * u; };      // strängens höjd på huvudet
   return g;
 }
 
@@ -75,13 +85,13 @@ export function matt({ w = 900, h = 300, band = 5, visa = [0, 5], flip = false }
 // vägen till grannsträngen på höjden. hel = hela strängen räknas som band 0. only = bara de platserna går att träffa,
 // och ett tryck intill en sådan plats räknas dit om det inte är lika nära en annan. Svarar { s, f } eller null.
 export function traff(g, x, y, { only = null, hel = false } = {}) {
-  let f = 0; if (!hel && x > g.fretX[0]) { f = g.band; for (let i = 1; i <= g.band; i++) if (x <= g.fretX[i]) { f = i; break; } }
+  let f = 0; if (!hel && x > g.fretX[0]) { f = g.syns; for (let i = 1; i <= g.syns; i++) if (x <= g.fretX[i]) { f = i; break; } }
   let s = -1, best = Infinity; for (let i = g.lo; i <= g.hi; i++) { const d = Math.abs(y - g.y(i)); if (d < best) { best = d; s = i; } }
   const nat = best <= g.sp * 0.78 ? { s, f } : null;
   if (!only) return nat;
   if (nat && only.some(([a, b]) => a === s && (hel || b === f))) return nat;
   const cw = (g.fretX[g.band] - g.fretX[0]) / g.band, far = hel ? 1.6 : 0.85;
-  const ds = only.filter(([a]) => a >= g.lo && a <= g.hi).map(([a, b]) => { const [l, r] = g.cell(b), dx = hel ? 0 : x < l ? (l - x) / cw : x > r ? (x - r) / cw : 0; return { s: a, f: hel ? 0 : b, d: Math.hypot(dx, (y - g.y(a)) / g.sp) }; }).sort((p, q) => p.d - q.d);
+  const ds = only.filter(([a, b]) => a >= g.lo && a <= g.hi && b <= g.syns).map(([a, b]) => { const [l, r] = g.cell(b), dx = hel ? 0 : x < l ? (l - x) / cw : x > r ? (x - r) / cw : 0; return { s: a, f: hel ? 0 : b, d: Math.hypot(dx, (y - g.y(a)) / g.sp) }; }).sort((p, q) => p.d - q.d);
   if (!ds.length || ds[0].d > far || (ds[1] && ds[1].d < ds[0].d * 1.25 + 0.05)) return null;
   return { s: ds[0].s, f: ds[0].f };
 }
@@ -89,26 +99,38 @@ export function traff(g, x, y, { only = null, hel = false } = {}) {
 // ---------- Halsens bild ----------
 const NS = 'http://www.w3.org/2000/svg', n1 = (x) => Math.round(x * 10) / 10;
 const slump = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const PRICKAR = [3, 5, 7, 9];
-// Det som ligger still: huvudet, sadeln, greppbrädan med ådring, prickarna och bandstavarna.
+const PRICKAR = [3, 5, 7, 9, 12];
+// Det som ligger still: kroppens kant, huvudet med skruvarna, sadeln, greppbrädan med ådring, prickarna och bandstavarna.
 function bildSvg(g, id) {
-  const { w: W, sp, top: bt, nutX: nx, nutW: nw, fretX, band } = g, bh = 6 * sp, bb = bt + bh, x0 = nx + nw, r = slump(11);
-  const fw = clamp(sp * 0.085, 3.4, 7), fl = Math.max(Math.min(sp * 0.32, 18), bt + 4);      // huvudet är bredare än halsen och går ut över bildens kant
+  const { w: W, sp, top: bt, nutX: nx, nutW: nw, fretX, syns } = g, bh = 6 * sp, bb = bt + bh, x0 = nx + nw, r = slump(11);
+  const fw = clamp(sp * 0.085, 2.6, 6), fl = sp * 0.44, [k1, , k3] = g.skruv, inn = sp * 0.16, sx = k3 - g.skruv[2] + 3;      // huvudet är bredare än halsen och smalnar av mot spetsen
   let s = `<defs>
     <linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="0" y1="${n1(bt)}" x2="0" y2="${n1(bb)}"><stop offset="0" stop-color="#22140b"/><stop offset=".07" stop-color="#40271a"/><stop offset=".5" stop-color="#5a3823"/><stop offset=".93" stop-color="#3c2416"/><stop offset="1" stop-color="#1e110a"/></linearGradient>
     <linearGradient id="${id}h" gradientUnits="userSpaceOnUse" x1="0" y1="${n1(bt - fl)}" x2="0" y2="${n1(bb + fl)}"><stop offset="0" stop-color="#8a5a30"/><stop offset=".3" stop-color="#b17a45"/><stop offset=".62" stop-color="#9a6537"/><stop offset="1" stop-color="#6b4222"/></linearGradient>
     <linearGradient id="${id}hs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
     <linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#565a63"/><stop offset=".28" stop-color="#fdfeff"/><stop offset=".55" stop-color="#b4b9c3"/><stop offset="1" stop-color="#474a52"/></linearGradient>
     <linearGradient id="${id}n" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfc5a6"/><stop offset=".3" stop-color="#fffbea"/><stop offset=".7" stop-color="#efe6ca"/><stop offset="1" stop-color="#a99d7c"/></linearGradient>
+    <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c98b47"/><stop offset=".35" stop-color="#e9b873"/><stop offset="1" stop-color="#f2c988"/></linearGradient>
+    <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfe"/><stop offset=".45" stop-color="#b9bfca"/><stop offset="1" stop-color="#5d626d"/></linearGradient>
+    <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf3"/><stop offset=".5" stop-color="#ece0c0"/><stop offset="1" stop-color="#b29f74"/></linearGradient>
     <radialGradient id="${id}p" cx=".38" cy=".34" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4ebef"/><stop offset="1" stop-color="#a9b6bf"/></radialGradient>
     <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
     <filter id="${id}a" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0028 ${n1(5.2 / sp * 10) / 10}" numOctaves="4" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 .09  0 0 0 0 .04  0 0 0 0 .015  2.4 0 0 0 -.92"/><feComposite operator="in" in2="SourceGraphic"/></filter>
     <filter id="${id}l" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0022 ${n1(3.4 / sp * 10) / 10}" numOctaves="3" seed="23"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .78  0 0 0 0 .55  1.5 0 0 0 -.72"/><feComposite operator="in" in2="SourceGraphic"/></filter>
   </defs>`;
-  // Huvudet: ljusare trä, lite bredare än halsen, med en mjuk skugga in mot sadeln.
-  const head = `M -4 ${n1(bt - fl)} L ${n1(nx - fl * 3.4)} ${n1(bt - fl)} C ${n1(nx - fl * 1.7)} ${n1(bt - fl)}, ${n1(nx - fl * 1.3)} ${n1(bt)}, ${n1(nx + 1)} ${n1(bt)} L ${n1(nx + 1)} ${n1(bb)} C ${n1(nx - fl * 1.3)} ${n1(bb)}, ${n1(nx - fl * 1.7)} ${n1(bb + fl)}, ${n1(nx - fl * 3.4)} ${n1(bb + fl)} L -4 ${n1(bb + fl)} Z`;
+  // Kroppens kant bakom halsen, där halsen slutar: ljust trä med en mörk kantlist.
+  if (g.kropp) {
+    const kx = fretX[12], ute = Math.max(bt, sp) + 6, kant = (d) => `M ${n1(W + 8)} ${n1(bt - ute)} L ${n1(kx + sp * 0.95 + d)} ${n1(bt - ute)} C ${n1(kx + sp * 0.3 + d)} ${n1(bt - sp * 0.75)}, ${n1(kx + d)} ${n1(bt - sp * 0.3)}, ${n1(kx + d)} ${n1(bt + sp * 0.4)} L ${n1(kx + d)} ${n1(bb - sp * 0.4)} C ${n1(kx + d)} ${n1(bb + sp * 0.3)}, ${n1(kx + sp * 0.3 + d)} ${n1(bb + sp * 0.75)}, ${n1(kx + sp * 0.95 + d)} ${n1(bb + ute)} L ${n1(W + 8)} ${n1(bb + ute)} Z`;
+    s += `<path d="${kant(0)}" fill="#3a2010"/><path d="${kant(3)}" fill="#f4e6c4"/><path d="${kant(6.5)}" fill="url(#${id}k)"/><path d="${kant(6.5)}" fill="#fff" filter="url(#${id}l)" opacity=".5"/>`;
+  }
+  // Huvudet: ljusare trä med stämskruvar på båda sidor, tre och tre. Det smalnar av mot spetsen, som på en riktig gitarr.
+  const head = `M ${n1(nx + 1)} ${n1(bt)} C ${n1(nx - sp * 0.5)} ${n1(bt)}, ${n1(nx - sp * 0.7)} ${n1(bt - fl)}, ${n1(nx - sp * 1.35)} ${n1(bt - fl)} L ${n1(k1)} ${n1(bt - fl)} L ${n1(sx + sp * 0.3)} ${n1(bt + inn)} Q ${n1(sx)} ${n1(bt + inn + sp * 0.06)} ${n1(sx)} ${n1(bt + inn + sp * 0.5)} Q ${n1(sx + sp * 0.5)} ${n1(bt + bh / 2)} ${n1(sx)} ${n1(bb - inn - sp * 0.5)} Q ${n1(sx)} ${n1(bb - inn - sp * 0.06)} ${n1(sx + sp * 0.3)} ${n1(bb - inn)} L ${n1(k1)} ${n1(bb + fl)} L ${n1(nx - sp * 1.35)} ${n1(bb + fl)} C ${n1(nx - sp * 0.7)} ${n1(bb + fl)}, ${n1(nx - sp * 0.5)} ${n1(bb)}, ${n1(nx + 1)} ${n1(bb)} Z`;
+  for (let i = 0; i < 3; i++) for (const upp of [true, false]) {          // skruvarna sticker ut bakom huvudet: en axel av metall och en knapp att vrida på
+    const x = g.skruv[i], u = clamp((k1 - x) / (k1 - sx - sp * 0.3), 0, 1), d = -fl + (fl + inn) * u, y = upp ? bt + d : bb - d, t = upp ? -1 : 1, bw = sp * 0.74, hh = sp * 0.36, y1 = y + t * sp * 0.07;
+    s += `<rect x="${n1(x - sp * 0.09)}" y="${n1(Math.min(y - t * 4, y1 + t * 3))}" width="${n1(sp * 0.18)}" height="${n1(Math.abs(y1 - y) + 7)}" fill="url(#${id}f)"/><rect x="${n1(x - bw / 2)}" y="${n1(upp ? y1 - hh : y1)}" width="${n1(bw)}" height="${n1(hh)}" rx="${n1(hh * 0.48)}" fill="url(#${id}e)" stroke="#2a180c" stroke-width="1.6"/>`;
+  }
   s += `<path d="${head}" fill="url(#${id}h)"/><path d="${head}" fill="#fff" filter="url(#${id}l)" opacity=".5"/><path d="${head}" fill="#000" filter="url(#${id}a)" opacity=".45"/>`;
-  s += `<rect x="${n1(nx - sp * 0.9)}" y="${n1(bt - fl)}" width="${n1(sp * 0.9)}" height="${n1(bh + 2 * fl)}" fill="url(#${id}hs)"/><path d="${head}" fill="none" stroke="#2a180c" stroke-width="2"/>`;
+  s += `<rect x="${n1(nx - sp * 0.45)}" y="${n1(bt)}" width="${n1(sp * 0.45)}" height="${n1(bh)}" fill="url(#${id}hs)"/><path d="${head}" fill="none" stroke="#2a180c" stroke-width="2.2"/>`;
   // Greppbrädan: mörkt trä, ljusast på mitten (den är lite kupig), med ådring.
   s += `<rect x="${n1(x0 - 1)}" y="${n1(bt)}" width="${n1(W - x0 + 8)}" height="${n1(bh)}" fill="url(#${id}b)"/>`;
   s += `<rect x="${n1(x0 - 1)}" y="${n1(bt)}" width="${n1(W - x0 + 8)}" height="${n1(bh)}" fill="#fff" filter="url(#${id}l)" opacity=".34"/><rect x="${n1(x0 - 1)}" y="${n1(bt)}" width="${n1(W - x0 + 8)}" height="${n1(bh)}" fill="#000" filter="url(#${id}a)"/>`;
@@ -118,27 +140,33 @@ function bildSvg(g, id) {
   }
   s += `<rect x="${n1(x0)}" y="${n1(bt)}" width="${n1(W - x0 + 8)}" height="${n1(Math.max(1.5, sp * 0.04))}" fill="#e9dcbc" opacity=".8"/><rect x="${n1(x0)}" y="${n1(bb - Math.max(1.5, sp * 0.04))}" width="${n1(W - x0 + 8)}" height="${n1(Math.max(1.5, sp * 0.04))}" fill="#e9dcbc" opacity=".62"/>`;
   // Prickarna i pärlemor.
-  for (const f of PRICKAR) if (f <= band) { const cx = (fretX[f - 1] + fretX[f]) / 2, cy = bt + bh / 2, pr = clamp(sp * 0.2, 5, 14); s += `<circle cx="${n1(cx)}" cy="${n1(cy + 1)}" r="${n1(pr + 1)}" fill="#000" opacity=".45"/><circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(pr)}" fill="url(#${id}p)"/>`; }
+  for (const f of PRICKAR) if (f <= syns) for (const cy of f === 12 ? [bt + bh / 3, bb - bh / 3] : [bt + bh / 2]) { const cx = (fretX[f - 1] + fretX[f]) / 2, pr = clamp(sp * 0.19, 4, 12); s += `<circle cx="${n1(cx)}" cy="${n1(cy + 1)}" r="${n1(pr + 1)}" fill="#000" opacity=".45"/><circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(pr)}" fill="url(#${id}p)"/>`; }
   // Bandstavarna i metall, med en skugga på sidan mot kroppen.
-  for (let f = 1; f <= band; f++) s += `<rect x="${n1(fretX[f] + fw * 0.3)}" y="${n1(bt)}" width="${n1(fw * 1.5)}" height="${n1(bh)}" fill="url(#${id}r)" transform="rotate(180 ${n1(fretX[f] + fw * 1.05)} ${n1(bt + bh / 2)})"/><rect x="${n1(fretX[f] - fw / 2)}" y="${n1(bt)}" width="${n1(fw)}" height="${n1(bh)}" rx="${n1(fw * 0.3)}" fill="url(#${id}f)"/>`;
+  const stavar = [...fretX]; if (g.kropp) for (const f of [13, 14, 15]) { const x = x0 + g.S * (1 - 2 ** (-f / 12)); if (x < W + fw) stavar.push(x); }
+  for (let f = 1; f < stavar.length; f++) s += `<rect x="${n1(stavar[f] + fw * 0.3)}" y="${n1(bt)}" width="${n1(fw * 1.5)}" height="${n1(bh)}" fill="url(#${id}r)" transform="rotate(180 ${n1(stavar[f] + fw * 1.05)} ${n1(bt + bh / 2)})"/><rect x="${n1(stavar[f] - fw / 2)}" y="${n1(bt)}" width="${n1(fw)}" height="${n1(bh)}" rx="${n1(fw * 0.3)}" fill="url(#${id}f)"/>`;
   // Sadeln i ben, med ett litet spår för varje sträng.
   s += `<rect x="${n1(x0)}" y="${n1(bt)}" width="${n1(nw * 0.9)}" height="${n1(bh)}" fill="#000" opacity=".3"/><rect x="${n1(nx)}" y="${n1(bt - 1.5)}" width="${n1(nw)}" height="${n1(bh + 3)}" rx="${n1(Math.min(3, nw * 0.25))}" fill="url(#${id}n)" stroke="#6f6548" stroke-width="1"/>`;
   for (let i = 0; i < 6; i++) s += `<rect x="${n1(nx)}" y="${n1(g.y(i) - g.th(i) * 0.7)}" width="${n1(nw)}" height="${n1(g.th(i) * 1.4)}" fill="#3b3423" opacity=".45"/>`;
   return s;
 }
+// Strängens väg på huvudet: från pinnen till sadeln. Höjden räknas från strängen själv.
+const borjan = (g, s) => { const p = g.pinne(s); return `M ${n1(p.x)} ${n1(p.y - g.y(s))} L ${n1(g.nutX)} 0`; };
 // Det som rör sig: strängarna. De tre tjocka är omspunna (mörk metall med räfflor), de tre tunna är blanka.
 function strangSvg(g, id) {
   let s = '<defs>';
   for (let i = 0; i < 3; i++) { const p = n1(clamp(g.th(i) * 0.34, 1.6, 3.2)); s += `<pattern id="${id}o${i}" width="${p}" height="${p}" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect width="${p}" height="${p}" fill="#b98f4f"/><rect width="${n1(p * 0.42)}" height="${p}" fill="#5b3c17"/></pattern>`; }
-  s += '</defs>';
-  const d = `M -6 0 H ${n1(g.w + 6)}`;
+  s += `<radialGradient id="${id}t" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#bfc5d0"/><stop offset="1" stop-color="#666b76"/></radialGradient></defs>`;
   for (let i = 0; i < 6; i++) {
-    const th = n1(g.th(i)), wound = i < 3;
+    const d = `${borjan(g, i)} H ${n1(g.w + 6)}`, th = n1(g.th(i)), wound = i < 3;
     s += `<g class="str" data-s="${i}" transform="translate(0 ${n1(g.y(i))})"><path class="sus" d="" fill="${wound ? '#d2a964' : '#eef2f8'}" opacity="0"/>`
       + `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${th}" transform="translate(0 ${n1(th * 0.5 + clamp(g.sp * 0.06, 2, 5))})"/>`
       + `<path d="${d}" fill="none" stroke="${wound ? `url(#${id}o${i})` : '#c9cfd9'}" stroke-width="${th}"/>`
       + `<path d="${d}" fill="none" stroke="${wound ? '#2a1706' : '#4a5160'}" stroke-opacity="${wound ? 0.55 : 0.6}" stroke-width="${n1(th * 0.3)}" transform="translate(0 ${n1(th * 0.36)})"/>`
       + `<path d="${d}" fill="none" stroke="${wound ? '#ffe9bd' : '#fff'}" stroke-opacity="${wound ? 0.62 : 1}" stroke-width="${n1(Math.max(0.6, th * 0.26))}" transform="translate(0 ${n1(-th * 0.2)})"/></g>`;
+  }
+  for (let i = 0; i < 6; i++) {                                // pinnarna som strängarna är lindade på
+    const { x, y } = g.pinne(i), R = g.sp * 0.23, guld = i < 3 ? '#b98f4f' : '#d8dde6';
+    s += `<circle cx="${n1(x + 1)}" cy="${n1(y + R * 0.3)}" r="${n1(R * 1.08)}" fill="#000" opacity=".4"/><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(R)}" fill="#50545d" stroke="#1d1b2e" stroke-width="1.2"/><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(R * 0.76)}" fill="none" stroke="${guld}" stroke-width="${n1(R * 0.3)}"/><circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(R * 0.52)}" fill="url(#${id}t)"/>`;
   }
   return s;
 }
@@ -150,52 +178,54 @@ export function hals({ band = 5, visa = [0, 5], flip = STD.flip, names = false, 
   bild.setAttribute('class', 'hals-bild'); liv.setAttribute('class', 'hals-liv'); root.append(bild, liv, lager);
   let g = matt({ band, visa, flip }), live = true, offer = only, whole = hel, namn = names, namnVal = {};
   const platser = new Map(), ljus = new Map(), skyltar = new Map(), dimmed = new Set(), strs = [], vib = [];
-  root.classList.toggle('klipp-upp', g.cutTop); root.classList.toggle('klipp-ner', g.cutBot);
   A.prepare([...new Set(Array.from({ length: g.hi - g.lo + 1 }, (_, i) => Array.from({ length: hel ? 1 : band + 1 }, (_, f) => tonAv(g.lo + i, f))).flat())].map((m) => [inst, m]));      // tonerna räknas fram i förväg, i små bitar
 
   // ----- lägga saker på rätt ställe -----
   const put = (node, x, y, w, hh = w) => { node.style.left = n1(x - w / 2) + 'px'; node.style.top = n1(y - hh / 2) + 'px'; node.style.width = n1(w) + 'px'; node.style.height = n1(hh) + 'px'; };
+  const putLjus = (b, s) => { const l = g.skyltX - g.badge / 2 - 5; put(b, (l + g.w - 4) / 2, g.y(s), g.w - 4 - l, Math.min(g.sp * 0.9, 64)); }, putSkylt = (b, s) => put(b, g.skyltX, g.hy(s, g.skyltX), g.badge);
+  const svaga = () => strs.forEach((n, s) => n.classList.toggle('svag', dimmed.has(s) || s < g.lo || s > g.hi));      // strängar utanför uppgiften tonas ner
   const place = () => {
-    for (const p of platser.values()) put(p, g.x(p.f), g.y(p.s), g.D);
-    for (const [s, b] of ljus) { put(b, g.w / 2, g.y(s), g.w - 8, Math.min(g.sp * 0.9, 64)); }
-    for (const [s, b] of skyltar) put(b, 8 + g.badge / 2, g.y(s), g.badge);
+    for (const p of platser.values()) put(p, g.x(p.f), g.y(p.s), g.d(p.f));
+    for (const [s, b] of ljus) putLjus(b, s);
+    for (const [s, b] of skyltar) putSkylt(b, s);
   };
   const draw = () => {
     bild.setAttribute('viewBox', `0 0 ${g.w} ${g.h}`); liv.setAttribute('viewBox', `0 0 ${g.w} ${g.h}`);
     bild.innerHTML = bildSvg(g, id); liv.innerHTML = strangSvg(g, id);
-    liv.querySelectorAll('.str').forEach((n) => { strs[+n.dataset.s] = n; n.classList.toggle('svag', dimmed.has(+n.dataset.s)); });
+    liv.querySelectorAll('.str').forEach((n) => { strs[+n.dataset.s] = n; }); svaga();
+    root.classList.toggle('klipp-upp', g.cutTop); root.classList.toggle('klipp-ner', g.cutBot);
     place();
   };
   const fit = () => { const w = root.clientWidth, h = root.clientHeight; if (w < 40 || h < 40 || (w === g.w && h === g.h && bild.firstChild)) return; g = matt({ w, h, band, visa, flip }); draw(); };
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(root);
   draw();
 
-  const plats = (s, f) => { const k = pk(s, f); let p = platser.get(k); if (!p) { p = el('span', 'plats', '<i class="ring"></i><i class="prick"></i><span class="kula"></span>'); p.s = s; p.f = f; p.style.setProperty('--c', colorOf(tonAv(s, f))); platser.set(k, p); lager.appendChild(p); put(p, g.x(f), g.y(s), g.D); } return p; };
-  const band1 = (s) => { let b = ljus.get(s); if (!b) { b = el('span', 'sljus'); ljus.set(s, b); lager.prepend(b); put(b, g.w / 2, g.y(s), g.w - 8, Math.min(g.sp * 0.9, 64)); } return b; };
+  const plats = (s, f) => { const k = pk(s, f); let p = platser.get(k); if (!p) { p = el('span', 'plats', '<i class="ring"></i><i class="prick"></i><span class="kula"></span>'); p.s = s; p.f = f; p.style.setProperty('--c', colorOf(tonAv(s, f))); platser.set(k, p); lager.appendChild(p); put(p, g.x(f), g.y(s), g.d(f)); } return p; };
+  const band1 = (s) => { let b = ljus.get(s); if (!b) { b = el('span', 'sljus'); ljus.set(s, b); lager.prepend(b); putLjus(b, s); } return b; };
 
   // ----- strängen darrar -----
   // Den del som låter går från bandet man trycker i och bort mot kroppen. Biten mot huvudet ligger still.
-  const still = (s) => { const n = strs[s]; if (!n) return; const d = `M -6 0 H ${n1(g.w + 6)}`; n.querySelectorAll('path:not(.sus)').forEach((p) => p.setAttribute('d', d)); n.firstChild.setAttribute('opacity', 0); n.classList.remove('later'); };
+  const still = (s) => { const n = strs[s]; if (!n) return; const d = `${borjan(g, s)} H ${n1(g.w + 6)}`; n.querySelectorAll('path:not(.sus)').forEach((p) => p.setAttribute('d', d)); n.firstChild.setAttribute('opacity', 0); n.classList.remove('later'); };
   const tick = (s) => (now) => {
     const v = vib[s], n = strs[s], t = (now - v.t0) / 1000; if (!n || t >= v.sec) { v.raf = 0; still(s); return; }
-    const from = v.f <= 0 ? g.fretX[0] : g.fretX[Math.min(v.f, g.band)], xe = g.w + 6, L = xe - from;
+    const from = v.f <= 0 ? g.fretX[0] : g.fretX[Math.min(v.f, g.syns)], xe = g.w + 6, L = xe - from;
     const env = clamp(g.sp * 0.15, 3.2, 10) * (1 + (0.45 * (5 - s)) / 5) * (0.55 + (0.45 * L) / (xe - g.fretX[0])) * Math.exp((-3 * t) / v.sec), a = env * Math.sin(t * 2 * Math.PI * 12.5);
     // En buk som är störst en bit in i bilden. Bakom strängen ligger en svag skugga av hela svängningen, som när en riktig sträng blir suddig.
-    const buk = (k) => `C ${n1(from + L * 0.33)} ${n1(k * 1.15)}, ${n1(from + L * 0.72)} ${n1(k * 1.15)}, ${n1(xe)} ${n1(k * 0.8)}`, d = `M -6 0 H ${n1(from)} ${buk(a)}`;
+    const buk = (k) => `C ${n1(from + L * 0.33)} ${n1(k * 1.15)}, ${n1(from + L * 0.72)} ${n1(k * 1.15)}, ${n1(xe)} ${n1(k * 0.8)}`, d = `${borjan(g, s)} H ${n1(from)} ${buk(a)}`;
     n.querySelectorAll('path:not(.sus)').forEach((p) => p.setAttribute('d', d));
     n.firstChild.setAttribute('d', `M ${n1(from)} 0 ${buk(-env)} V ${n1(env * 0.8)} C ${n1(from + L * 0.72)} ${n1(env * 1.15)}, ${n1(from + L * 0.33)} ${n1(env * 1.15)}, ${n1(from)} 0 Z`); n.firstChild.setAttribute('opacity', s < 3 ? 0.36 : 0.5);
     v.raf = requestAnimationFrame(tick(s));
   };
 
   const api = {
-    el: root, inst, band, ton: tonAv,
+    el: root, inst, band, get syns() { return g.syns; }, ton: tonAv,
     xy: (s, f) => ({ x: g.x(f), y: g.y(s) }),
     names(mode, val = {}) {
       namn = mode; namnVal = val;
       for (let s = 0; s < 6; s++) {
         const on = mode === 'all' || (Array.isArray(mode) && mode.includes(s)); let b = skyltar.get(s);
         if (!on) { if (b) { b.remove(); skyltar.delete(s); } continue; }
-        if (!b) { b = el('span', 'skylt'); skyltar.set(s, b); lager.appendChild(b); put(b, 8 + g.badge / 2, g.y(s), g.badge); }
+        if (!b) { b = el('span', 'skylt'); skyltar.set(s, b); lager.appendChild(b); putSkylt(b, s); }
         const html = ballSvg(OPEN[s], val); if (b.dataset.v !== html) { b.dataset.v = html; b.innerHTML = html; }
       }
       return api;
@@ -206,7 +236,7 @@ export function hals({ band = 5, visa = [0, 5], flip = STD.flip, names = false, 
     flash(s, f, sec = 0.3) { const p = plats(s, f); p.classList.add('lyser'); setTimeout(() => p.classList.remove('lyser'), sec * 1000); return api; },
     mark(s, f, cls, on = true) { plats(s, f).classList.toggle(cls, on); return api; },
     string(s, cls, on = true) { band1(s).classList.toggle(cls, on); return api; },
-    dim(list) { dimmed.clear(); for (const s of list || []) dimmed.add(s); strs.forEach((n, s) => n.classList.toggle('svag', dimmed.has(s))); return api; },
+    dim(list) { dimmed.clear(); for (const s of list || []) dimmed.add(s); svaga(); return api; },
     only(list) { offer = list && list.length ? list : null; return api; },
     whole(on) { whole = !!on; return api; },
     ring(s, f = 0, sec = 1.3) {
@@ -322,6 +352,7 @@ const ar = (a, b) => a[0] === b[0] && a[1] === b[1];
 // range och notes lämnas tomma i gitarrens sorter: motorn räknar fram dem som piano, och här låter gitarren. Halsen räknar
 // själv fram sina toner när den skapas (A.prepare), och uppgiftens toner står i task.toner.
 const INGA = [];
+const spann = (xs) => [Math.min(...xs), Math.max(...xs)];      // de strängar som är med förstoras när ytan är låg
 
 // ---------- Sorten strang: tjocka strängar låter mörkt ----------
 addSort('strang', {
@@ -329,7 +360,7 @@ addSort('strang', {
   make(step) { const { strangar, gratis } = strangSteg(step), svar = annan('strang' + step, strangar); return { strangar, gratis, svar, toner: [tonAv(svar, 0)] }; },
   meet(task) { task.strangar = ALLA; task.kort = 'strangar'; },
   render(task, ui) {
-    const R = ram(ui, { hel: true }), h = R.h, q = ui.quiz;
+    const R = ram(ui, { hel: true, visa: task.meet ? [0, 5] : spann(task.strangar) }), h = R.h, q = ui.quiz;
     if (task.meet) {
       // Möt: alla sex i tur och ordning, den tjockaste först. Varje tryck låter, och tonen blir ljusare för varje sträng.
       let at = 0; ui.noListen(); h.string(0, 'tapme');
@@ -360,7 +391,7 @@ addSort('strangnamn', {
   make(step) { const { kanda, stod, ny } = namnSteg(step), svar = ny >= 0 && Math.random() < 0.4 ? (forra['namn' + step] = ny) : annan('namn' + step, kanda); return { kanda, stod, svar, prompt: 'q_namn_' + STRANGNAMN[svar], toner: [tonAv(svar, 0)] }; },
   meet(task, key) { task.svar = STRANGNAMN.indexOf(key); task.kanda = ALLA; },
   render(task, ui) {
-    const R = ram(ui, { hel: true }), h = R.h, q = ui.quiz, t = task.svar;
+    const R = ram(ui, { hel: true, visa: task.meet ? [0, 5] : spann(task.kanda) }), h = R.h, q = ui.quiz, t = task.svar;
     ui.noListen();
     if (task.meet) {
       // Möt: strängen låter först. Sedan kommer namnet som en kula vid huvudet, och strängen pekas ut.
@@ -383,13 +414,13 @@ addSort('strangnamn', {
 });
 
 // ---------- Sorten band: närmare kroppen är ljusare ----------
-const TRE = [3, 5];                                             // de tre ljusa strängarna, förstorade
+const TRE = [3, 5];                                             // de tre ljusa strängarna
 addSort('band', {
   label: 'Uppför strängen', max: 2, weight: 1, range: INGA, meets: ['uppfor'],
   make(step) { const t = bandSteg(step); t.toner = [tonAv(t.s, t.f0)].concat(t.f1 == null ? [] : [tonAv(t.s, t.f1)]); return t; },
   meet(task) { task.s = 5; task.f0 = 0; task.rikt = 1; delete task.f1; },
   render(task, ui) {
-    const R = ram(ui, { visa: TRE }), h = R.h, q = ui.quiz, { s, f0, rikt, f1 } = task, rad = Array.from({ length: h.band + 1 }, (_, f) => [s, f]);
+    const R = ram(ui, { visa: TRE }), h = R.h, q = ui.quiz, { s, f0, rikt, f1 } = task, rad = Array.from({ length: (task.meet ? h.band : 12) + 1 }, (_, f) => [s, f]);      // allt som syns går att svara med, också långt upp på halsen
     h.dim([3, 4, 5].filter((x) => x !== s)).only(rad);
     if (task.meet) {
       // Möt: gå uppför strängen band för band. Varje plats pekas ut i tur och ordning och lämnar ett spår efter sig.
