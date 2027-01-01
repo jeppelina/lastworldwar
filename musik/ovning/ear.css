@@ -35,3 +35,28 @@
 .cards.yta { display:flex; align-items:stretch; justify-content:center; gap:10px; max-width:940px; min-width:0; min-height:0; }
 .quiz:has(.yta) { height:max(clamp(140px, 40dvh, 290px), min(46dvh, 360px)); }
 .tonkula { display:inline-block; width:1.5em; height:1.5em; vertical-align:middle; }
+/* Lägg i ordning: en rad med platser från mörk till ljus, och under den facket med tonerna. Bitarna går att trycka på eller dra. */
+.cards.ordna { flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px, 1.6dvh, 14px); --bit:clamp(44px, min(11.5vw, 13dvh), 92px); user-select:none; -webkit-user-select:none; }
+.cards.ordna.n5 { --bit:clamp(40px, min(10.5vw, 13dvh), 88px); }
+.or-rad, .or-fack { display:flex; align-items:center; justify-content:center; gap:clamp(4px, 1vw, 10px); }
+.or-fack { padding:clamp(3px, .8dvh, 8px) clamp(8px, 2vw, 18px); border-radius:16px; background:#ffffff14; }
+.or-plats, .or-hem { position:relative; width:var(--bit); height:var(--bit); border-radius:14px; display:grid; place-items:center; flex:none; }
+.or-plats { border:3px dashed #ffffff73; background:#ffffff1f; cursor:pointer; }
+.or-plats.tar { border-color:#fff; background:#ffffff47; }
+.or-skugga { position:absolute; inset:0; display:grid; place-items:center; opacity:.5; pointer-events:none; } .or-skugga .ic { width:62%; height:auto; }
+.or-plats:has(.or-bit) .or-skugga { display:none; }
+.or-bit { position:relative; z-index:1; width:92%; height:92%; padding:0; border:3px solid #1d1b2e; border-radius:13px; background:#fff; box-shadow:0 4px 0 #1d1b2e; display:grid; place-items:center; cursor:grab; touch-action:none; transition:transform .12s, box-shadow .12s; }
+.or-bit .ic { width:70%; height:auto; overflow:visible; pointer-events:none; }
+.or-bit.vald { transform:translateY(-7px); box-shadow:0 11px 0 #1d1b2e, 0 0 0 4px #fff; }
+.or-bit.dras { z-index:5; transition:none; cursor:grabbing; box-shadow:0 12px 18px #1d1b2e66; }
+.or-bit .cone { transform-box:fill-box; transform-origin:center; } .or-bit.playing .cone { animation:cone .16s ease-in-out infinite; }
+.or-bit.playing { background:#fff3b8; }
+.or-bit.placed { cursor:default; background:#eafff1; }
+.cards.ordna.facit .or-plats { border-style:solid; border-color:#ffffff40; }
+.or-ande { display:flex; flex-direction:column; align-items:center; gap:2px; width:calc(var(--bit) * .62); flex:none; font-size:clamp(11px, 1.7vw, 16px); font-weight:800; color:#f2f0ff; line-height:1; } .or-ande .ic { width:100%; height:auto; }
+.or-knapp { width:calc(var(--bit) * .82); height:calc(var(--bit) * .82); flex:none; border:3px solid #1d1b2e; border-radius:50%; display:grid; place-items:center; padding:0; cursor:pointer; box-shadow:0 4px 0 #1d1b2e; color:#1d1b2e; transition:opacity .2s; }
+.or-knapp svg { width:56%; height:56%; } .or-spela { background:#ffd84a; margin-right:clamp(0px, .8vw, 8px); } .or-klar { background:#5fd48a; margin-left:clamp(0px, .8vw, 8px); }
+.or-knapp.still { opacity:.4; pointer-events:none; box-shadow:0 2px 0 #1d1b2e; }
+.or-knapp:active, .or-bit:active { filter:brightness(.96); }
+.cards.ordna.skaka .or-rad { animation:or-skaka .45s; } @keyframes or-skaka { 20%, 60% { transform:translateX(-7px); } 40%, 80% { transform:translateX(7px); } }
+.cards.ordna .tapme { animation:tapme 0.9s ease-in-out infinite; }

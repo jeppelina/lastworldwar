@@ -10,10 +10,10 @@ export { loadVoice };
 // ---------- Texter och röst ----------
 // Texterna, rösten och listan över sorter ligger i bas.js, som alla övningsmoduler delar.
 addText({
-  sv: { q_hilo: 'Ljus eller mörk?', q_count: 'Hur många toner?', q_riktning: 'Upp eller ner?', k_upp: 'Mörkt till ljust', k_ner: 'Ljust till mörkt', k_berg: 'Upp och ner', k_dal: 'Ner och upp', q_same: 'Samma eller olika?', q_highest: 'Vilken lät ljusast?', q_echo: 'Härma tonerna', q_order: 'Mörkast först', q_kontur: 'Vilken form?', m_berg: 'Upp och sedan ner', m_dal: 'Ner och sedan upp',
-    m_hi: 'Ljus ton', m_lo: 'Mörk ton', m_up: 'Upp: från mörkt till ljust', m_down: 'Ner: från ljust till mörkt', m_same: 'Samma', m_diff: 'Olika', m_highest: 'Den som blinkar lät ljusast', m_echo: 'Tryck i samma ordning', m_order: 'Från mörkast till ljusast' },
-  en: { q_hilo: 'High or low?', q_count: 'How many notes?', q_riktning: 'Up or down?', k_upp: 'Low to high', k_ner: 'High to low', k_berg: 'Up and down', k_dal: 'Down and up', q_same: 'Same or different?', q_highest: 'Which one was highest?', q_echo: 'Copy the notes', q_order: 'Lowest first', q_kontur: 'Which shape?', m_berg: 'Up and then down', m_dal: 'Down and then up',
-    m_hi: 'A high note', m_lo: 'A low note', m_up: 'Up: from low to high', m_down: 'Down: from high to low', m_same: 'The same', m_diff: 'Different', m_highest: 'The one that blinks was highest', m_echo: 'Tap in the same order', m_order: 'From lowest to highest' },
+  sv: { q_hilo: 'Ljus eller mörk?', q_count: 'Hur många toner?', q_riktning: 'Upp eller ner?', k_upp: 'Mörkt till ljust', k_ner: 'Ljust till mörkt', k_berg: 'Upp och ner', k_dal: 'Ner och upp', q_same: 'Samma eller olika?', q_highest: 'Vilken lät ljusast?', q_echo: 'Härma tonerna', q_order: 'Lägg från mörkast till ljusast', k_mork: 'mörk', k_ljus: 'ljus', q_kontur: 'Vilken form?', m_berg: 'Upp och sedan ner', m_dal: 'Ner och sedan upp',
+    m_hi: 'Ljus ton', m_lo: 'Mörk ton', m_up: 'Upp: från mörkt till ljust', m_down: 'Ner: från ljust till mörkt', m_same: 'Samma', m_diff: 'Olika', m_highest: 'Den som blinkar lät ljusast', m_echo: 'Tryck i samma ordning', m_order: 'Lägg tonerna från mörkast till ljusast' },
+  en: { q_hilo: 'High or low?', q_count: 'How many notes?', q_riktning: 'Up or down?', k_upp: 'Low to high', k_ner: 'High to low', k_berg: 'Up and down', k_dal: 'Down and up', q_same: 'Same or different?', q_highest: 'Which one was highest?', q_echo: 'Copy the notes', q_order: 'Place from lowest to highest', k_mork: 'low', k_ljus: 'high', q_kontur: 'Which shape?', m_berg: 'Up and then down', m_dal: 'Down and then up',
+    m_hi: 'A high note', m_lo: 'A low note', m_up: 'Up: from low to high', m_down: 'Down: from high to low', m_same: 'The same', m_diff: 'Different', m_highest: 'The one that blinks was highest', m_echo: 'Tap in the same order', m_order: 'Place the notes from lowest to highest' },
 });
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
@@ -61,7 +61,7 @@ const PIC = {
   // vänster och höger: barnen läste inte den gamla trappan från vänster till höger (2026-12-30). Orden under säger samma sak.
   riktning: (up) => svg(pil(up) + `<g class="resa ${up ? 'upp' : 'ner'}">${ball(50, up ? 0 : 1)}</g>`, 'pilen') + `<span class="ord">${T(up ? 'k_upp' : 'k_ner')}</span>`,
   same: svg(ball(33, 0.5, 13) + ball(67, 0.5, 13)), diff: svg(ball(33, 0.1) + ball(67, 0.95)),
-  box: ['#e0483c', '#2fa866', '#8a63f0', '#f08a2c'].map((c) => svg(speaker(c), 'box', '22 0 56 70')),
+  box: ['#e0483c', '#2fa866', '#8a63f0', '#f08a2c', '#e05a9c', '#19a5b8'].map((c) => svg(speaker(c), 'box', '22 0 56 70')),
   dots: (n) => `<span class="dots">${'<i></i>'.repeat(n)}</span>`,
   form: Object.fromEntries(Object.entries({ berg: [0, 1, 0], dal: [1, 0, 1], upp: [0, 0.5, 1], ner: [1, 0.5, 0] }).map(([k, v]) => [k, svg(path(v.map((x) => 0.1 + 0.8 * x)), 'pilen') + `<span class="ord">${T('k_' + k)}</span>`])),
   step: (p) => svg(rail + ball(50, p), 'pad', '22 0 56 70'),      // en ton som har fått sin plats: kulan på sin höjd
@@ -77,8 +77,14 @@ const KLAR = (task) => ((task.weight || 1) >= 3 ? 2 : 3);
 const LAGST = { order: -3 };
 const lagst = (type) => (SORTS[type] ? SORTS[type].min : LAGST[type]) || 0;
 // Lägg i ordning: antal toner och avståndet mellan dem i halva tonsteg. Först två toner mycket långt isär, sedan närmare, sedan tre.
-const ORDNA = { '-3': [2, 14, 19], '-2': [2, 7, 10], '-1': [3, 9, 12], 0: [3, 5, 7], 1: [3, 3, 4], 2: [4, 3, 5], 3: [4, 1, 2], 4: [3, 0.5, 0.5] };
-const TYNGD = { order: 2, echo: 2 };          // de inbyggda sorter som tar längre tid än ett tryck
+// Sedan uppgiften blev att placera toner (Jesper 2027-01-01) växer antalet tidigt, till fyra och fem toner med gott om rum emellan.
+// Först därefter krymper avståndet: hela och halva tonsteg, kvartston och sist åttondelston. Steg 0 och nedåt betyder samma som förut.
+const ORDNA = { '-3': [2, 14, 19], '-2': [2, 7, 10], '-1': [3, 9, 12], 0: [3, 5, 7], 1: [4, 4, 6], 2: [5, 3, 5], 3: [5, 2, 3], 4: [4, 1, 2], 5: [5, 1, 2], 6: [3, 0.5, 0.5], 7: [4, 0.5, 0.5], 8: [3, 0.25, 0.25] };
+const ordna = (s) => ORDNA[Math.max(-3, Math.min(8, s))];
+// Samma eller olika: avståndet när tonerna är olika. En oktav, ett helt tonsteg, ett halvt, en kvartston och sist en åttondelston.
+// Till 2027-01-01 fanns kvint och ters emellan, men barnen hade lätt för allt ner till hela tonsteg (se flyttaOra).
+const SAMMA = [12, 2, 1, ...FINE];
+export const TYNGD = { order: (s) => (ordna(s)[0] >= 5 ? 3 : 2), echo: 2 };          // de inbyggda sorter som tar längre tid än ett tryck. Fem toner att lägga är en lång uppgift
 const PADS = [60, 64, 67];                 // de tre plattornas toner: C, E, G (mörk till ljus, från vänster)
 
 export class EarQuiz {
@@ -90,6 +96,9 @@ export class EarQuiz {
     Object.assign(this, o);
     const st = this.state; for (const k of ['step', 'streak', 'seen', 'fel', 'klar', 'sist', 'svar']) st[k] = st[k] || {};
     st.nr = (st.nr || 0) + 1;
+    // 2027-01-01 blev "lägg i ordning" en annan uppgift (placera toner). Den som mötte den gamla får möta den nya en gång.
+    // Värdena nollas i stället för att tas bort, så att ändringen följer med till barnets andra enheter (stad/synk.js).
+    if (!st.ora2) { st.ora2 = 1; if (st.seen.order) { st.seen.order = 0; st.sist.order = 0; } }
     loadVoice(); this.timers = []; this.said = {}; this.busyUntil = 0; this.last = null; this.queue = []; this.onSlip = null; this.n = 0; this.motIRad = 0; this.klarNu = {}; this.rad = {}; this.friGiven = {};
     // En sort med lättare steg under noll: den som inte har klarat något i den, eller som har mindre än sex av tio rätt på steg 0,
     // börjar längst ner. Det händer en gång, för sedan finns det svar på de lättare stegen.
@@ -219,7 +228,7 @@ export class EarQuiz {
       t.notes = (up ? shape : [...shape].reverse()).map((d) => root + d); t.gap = [0.85, 0.75, 0.42, 0.55][s] ?? 0.6; t.dur = t.gap + 0.15; t.answer = up ? 'up' : 'down';
       t.opts = [{ id: 'up', html: PIC.riktning(true) }, { id: 'down', html: PIC.riktning(false) }];
     } else if (type === 'same') {
-      const same = Math.random() < 0.5, a = rnd(57, 69), d = [12, 7, pick([3, 4]), 2, 1, ...FINE][Math.min(6, s)] * (Math.random() < 0.5 ? 1 : -1);
+      const same = Math.random() < 0.5, a = rnd(57, 69), d = SAMMA[Math.max(0, Math.min(SAMMA.length - 1, s))] * (Math.random() < 0.5 ? 1 : -1);
       t.notes = [a, same ? a : a + d]; t.gap = 0.75; t.dur = 0.7; t.answer = same ? 'same' : 'diff'; t.opts = [{ id: 'same', html: PIC.same }, { id: 'diff', html: PIC.diff }];
     } else if (type === 'highest') {
       const n = s === 4 ? 3 : 2, base = rnd(55, 66), d = [12, 7, 4, 2, 3, 1, ...FINE][Math.min(7, s)];
@@ -231,12 +240,11 @@ export class EarQuiz {
       const id = pick(ids), d = [7, 5, 4, 2, 1][Math.min(4, s)], root = rnd(57, 64);
       t.notes = FORM[id].map((x) => root + x * d); t.gap = 0.55; t.dur = 0.6; t.answer = id; t.opts = ids.map((k) => ({ id: k, html: PIC.form[k] }));
     } else if (type === 'order') {
-      // Lägg i ordning: tonerna hörs i blandad ordning, sedan trycker barnet på dem från mörkast till ljusast.
-      const [n, ...g] = ORDNA[Math.max(-3, Math.min(4, s))], ms = [rnd(52, 60)];
+      // Lägg i ordning: tonerna ligger som bitar i blandad ordning, och barnet lägger dem på rad från mörkast till ljusast (renderOrdna).
+      const [n, ...g] = ordna(s), ms = [rnd(52, n >= 5 ? 58 : 60)];
       while (ms.length < n) ms.push(ms[ms.length - 1] + rnd(...g));
-      t.notes = shuffle(ms); t.gap = 0.85; t.dur = 0.75; t.sing = true; t.order = true;
-      t.rank = t.notes.map((m, i) => [m, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);          // kortens nummer, mörkast först
-      t.opts = t.notes.map((_, i) => ({ id: String(i), html: PIC.box[i] }));
+      do t.notes = shuffle(ms); while (t.notes.every((m, i) => m === ms[i]));          // bitarna får inte ligga rätt från början
+      t.order = true; t.rank = t.notes.map((m, i) => [m, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);          // bitarnas nummer, mörkast först
     } else if (type === 'echo') {
       // Steg: 2 toner med ljus, 3 med ljus, 2 där bara den första lyser, 3 där bara den första lyser, 4 med ljus, 4 där bara den första lyser.
       const len = [2, 3, 2, 3, 4, 4][Math.min(5, s)]; let prev = -1;
@@ -253,7 +261,7 @@ export class EarQuiz {
     else if (type === 'same') { t.notes = m === 'same' ? [64, 64] : [60, 72]; t.answer = m; t.opts = t.opts.filter((o) => o.id === m); }
     else if (type === 'highest') { t.notes = [57, 69]; t.answer = '1'; t.opts = t.notes.map((_, i) => ({ id: String(i), html: PIC.box[i] })); t.gap = 0.9; }
     else if (type === 'kontur') { t.notes = m === 'berg' ? [60, 67, 60] : [67, 60, 67]; t.answer = m; t.opts = [{ id: m, html: PIC.form[m] }]; }
-    else if (type === 'order') { t.notes = [74, 52]; t.rank = [1, 0]; t.opts = t.notes.map((_, i) => ({ id: String(i), html: PIC.box[i] })); t.guide = true; }
+    else if (type === 'order') { t.notes = [74, 52]; t.rank = [1, 0]; t.guide = true; }
     else if (type === 'echo') { t.seq = [0, 2]; t.notes = [60, 67]; t.light = true; t.guide = true; }
     return t;
   }
@@ -282,9 +290,10 @@ export class EarQuiz {
   render(task, quizEl, wordEl, cb) {
     this.stop(); this.facit = null;
     if (SORTS[task.type] && SORTS[task.type].render) return this.renderCustom(SORTS[task.type], task, quizEl, wordEl, cb);      // utan egen render ritas sorten som vanliga kort
+    if (task.order) return this.renderOrdna(task, quizEl, wordEl, cb);
     A.prepare(task.notes.map((m) => ['keys', m]));               // räknas fram i små bitar medan rösten läser frågan
     const cards = quizEl.querySelector('.cards'), speak = quizEl.querySelector('.speak');
-    cards.className = `cards n${task.opts.length}${task.pads ? ' pads' : ''}${task.order ? ' order' : ''} wait`; cards.innerHTML = '';
+    cards.className = `cards n${task.opts.length}${task.pads ? ' pads' : ''} wait`; cards.innerHTML = '';
     wordEl.textContent = T(task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
     const els = task.opts.map((o) => { const b = document.createElement('button'); b.className = 'card ear'; b.dataset.id = o.id; b.innerHTML = o.html; cards.appendChild(b); return b; });
     // Rösten läser frågan de två första gångerna per sort i en strid, och alltid på ett möt-kort. Sedan kommer tonerna.
@@ -309,7 +318,6 @@ export class EarQuiz {
     const locked = () => task.done || cards.classList.contains('wait');
 
     if (task.pads) return this.renderEcho(task, els, total, play, finish, cards, speak);
-    if (task.order) return this.renderOrder(task, els, play, finish, cards, locked, (f) => { onOpen = f; });
     if (task.meet) {
       // Möt-kortet: lyssna, sedan blinkar rätt kort och ett tryck ger ett gratis slag. Kortet låter en gång till när man trycker.
       const target = els.find((e) => e.dataset.id === task.answer), others = els.filter((e) => e !== target);
@@ -394,43 +402,107 @@ export class EarQuiz {
     });
   }
 
-  // Lägg i ordning: tryck på tonerna från mörkast till ljusast. Varje tryck låter. Rätt ton får sin kula på rätt höjd.
-  // Första felet är gratis (alla hörs en gång till), det andra är fel svar. Med bara två
-  // toner är första felet fel svar, annars räcker det att gissa. När alla ligger rätt hörs trappan uppåt.
-  renderOrder(task, els, play, finish, cards, locked, whenOpen) {
-    const n = task.rank.length; let at = 0, slips = 0;
-    const point = () => { els.forEach((e) => e.classList.remove('tapme')); if (task.guide && at < n) els[task.rank[at]].classList.add('tapme'); };
-    const place = (k) => { const b = els[task.rank[k]]; b.innerHTML = PIC.step(n > 1 ? k / (n - 1) : 0); b.classList.add('placed'); };
-    // Spelar tonerna i rätt ordning, mörkast först, och låter korten blinka i tur och ordning.
-    const stairs = (wait, gap) => {
-      this.later(() => { const t0 = A.now() + 0.05; task.rank.forEach((c, k) => A.note('keys', task.notes[c], { when: t0 + k * gap, dur: gap * 1.4, vel: 0.85 })); }, wait);
-      task.rank.forEach((c, k) => { vid(this, () => els[c].classList.add('playing'), wait + 0.05 + k * gap); vid(this, () => els[c].classList.remove('playing'), wait + 0.05 + k * gap + gap * 0.8); });
+  // Lägg i ordning (Jesper 2027-01-01): tonerna ligger som bitar i ett fack. Ett tryck på en bit låter och väljer den, ett tryck
+  // på en tom plats lägger den där, och man kan också dra biten dit. Inget tryck kan bli fel: barnet lyssnar på sin rad med ▶ så
+  // många gånger det vill, flyttar om, och trycker ✓ när tonerna ligger från mörkast till ljusast. Först då rättas raden.
+  // Första felet är gratis med tre toner eller fler (raden hörs långsamt och går att ändra), det andra är fel svar och facit visas.
+  // Med två toner är första felet fel svar, annars räcker det att gissa. Samma uppgift växer från två toner till fem.
+  renderOrdna(task, quizEl, wordEl, cb) {
+    A.prepare(task.notes.map((m) => ['keys', m]));
+    const cards = quizEl.querySelector('.cards'), speak = quizEl.querySelector('.speak'), n = task.notes.length, rank = task.rank;
+    cards.className = `cards yta ordna n${n}`; cards.innerHTML = '';
+    wordEl.textContent = T(task.prompt); wordEl.className = 'word mq' + (wordEl.textContent.length > 34 ? ' lang' : '');
+    const key = task.said || task.prompt, read = task.meet || (this.said[key] = (this.said[key] || 0) + 1) <= 2, lead = read ? say(key) + 0.15 : 0;
+    const mk = (tag, cls, html, i) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html || ''; i.appendChild(e); return e; };
+    const radEl = mk('div', 'or-rad', '', cards), fack = mk('div', 'or-fack', '', cards);
+    const spela = mk('button', 'or-knapp or-spela', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', radEl);
+    mk('span', 'or-ande', svg(ball(50, 0, 13, 40), '', '22 14 56 52') + `<b>${T('k_mork')}</b>`, radEl);
+    const platser = rank.map((_, k) => { const p = mk('div', 'or-plats', `<span class="or-skugga">${PIC.step(n > 1 ? k / (n - 1) : 0)}</span>`, radEl); p.dataset.k = k; return p; });
+    mk('span', 'or-ande', svg(ball(50, 1, 9, 40), '', '22 14 56 52') + `<b>${T('k_ljus')}</b>`, radEl);
+    const klar = mk('button', 'or-knapp or-klar', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>', radEl);
+    const hem = task.notes.map(() => mk('div', 'or-hem', '', fack));
+    const bitar = task.notes.map((_, i) => { const b = mk('button', 'or-bit', PIC.box[i % PIC.box.length], hem[i]); b.dataset.id = i; return b; });
+    let rad = rank.map(() => null), hand = null, slips = 0;          // rad[k] = biten på plats k, hand = den valda biten
+    // På möt-kortet pekas ett tryck i taget ut: den mörkaste biten, dess plats, nästa bit, och sist ✓. Bara det utpekade flyttar något.
+    const framme = () => { let k = 0; while (k < n && rad[k] === rank[k]) k++; return k; };
+    const far = (i, k) => !task.guide || (k === framme() && i === rank[k]);
+    const rita = () => {
+      bitar.forEach((b, i) => { const k = rad.indexOf(i), till = k < 0 ? hem[i] : platser[k]; if (b.parentNode !== till) till.appendChild(b); b.classList.toggle('vald', hand === i && !task.done); });
+      platser.forEach((p, k) => p.classList.toggle('tar', hand !== null && rad[k] === null && !task.done && far(hand, k)));
+      klar.classList.toggle('still', rad.includes(null)); spela.classList.toggle('still', rad.every((x) => x === null));
+      [...bitar, ...platser, klar].forEach((e) => e.classList.remove('tapme'));
+      if (task.guide && !task.done) { const k = framme(); (k >= n ? klar : hand === rank[k] ? platser[k] : bitar[rank[k]]).classList.add('tapme'); }
+    };
+    const slack = () => { bitar.forEach((b) => b.classList.remove('playing')); speak.classList.remove('sounding'); };
+    // Lägger bit i på plats k (k = -1: tillbaka i facket). Ligger en annan bit där byter de plats.
+    const lagg = (i, k) => {
+      const fran = rad.indexOf(i), annan = k < 0 ? null : rad[k]; if (fran === k) return;
+      if (fran >= 0) rad[fran] = null; if (k >= 0) rad[k] = i; if (annan !== null && annan !== i && fran >= 0) rad[fran] = annan;
+    };
+    // Spelar bitarna i den ordning de ligger, från vänster. Biten som låter visar det (konen slår).
+    const spelaFoljd = (foljd, slow, tyst) => {
+      if (tyst) { this.stop(); slack(); } if (!foljd.length) return 0;
+      const gap = slow ? 0.95 : 0.6, dur = gap * 1.15; A.warm('keys', foljd.map((i) => task.notes[i])); const t0 = A.now() + 0.06;
+      foljd.forEach((i, j) => { A.note('keys', task.notes[i], { when: t0 + j * gap, dur, vel: 0.85 }); vid(this, () => bitar[i].classList.add('playing'), 0.06 + j * gap); vid(this, () => bitar[i].classList.remove('playing'), 0.06 + j * gap + gap * 0.8); });
+      const total = (foljd.length - 1) * gap + dur; speak.classList.add('sounding'); this.later(() => speak.classList.remove('sounding'), total); return total;
+    };
+    const minRad = () => { const lagda = rad.filter((x) => x !== null); return lagda.length ? lagda : bitar.map((_, i) => i); };        // inget lagt än: bitarna i facket
+    const trappa = (wait, gap) => {                                  // facit: tonerna från mörkast till ljusast
+      this.later(() => { A.warm('keys', task.notes); const t0 = A.now() + 0.05; rank.forEach((c, k) => A.note('keys', task.notes[c], { when: t0 + k * gap, dur: gap * 1.4, vel: 0.85 })); }, wait);
+      rank.forEach((c, k) => { vid(this, () => bitar[c].classList.add('playing'), wait + 0.05 + k * gap); vid(this, () => bitar[c].classList.remove('playing'), wait + 0.05 + k * gap + gap * 0.8); });
       return wait + (n - 1) * gap + gap * 1.4;
     };
-    whenOpen(point);
-    els.forEach((b, i) => {
-      b.onclick = () => {
-        if (locked() || b.classList.contains('placed')) return;
-        this.stop(); els.forEach((e) => e.classList.remove('playing'));
-        A.note('keys', task.notes[i], { dur: 0.6, vel: 0.9 });
-        if (i === task.rank[at]) {
-          place(at); b.classList.add('right'); at++; point();
-          if (at < n) return;
-          this.busyUntil = performance.now() + stairs(0.55, 0.24) * 1000;
-          if (task.meet) { this.state.seen.order = 1; this.save(); return finish({ meet: true }); }
-          this.record(task, true); return finish({ right: true });
-        }
-        if (task.guide) return;                                    // på möt-kortet kostar ett feltryck ingenting
-        b.classList.add('wrong'); slips++;
-        if (slips === 1 && n > 2) {                                // en gång till: alla hörs igen, långsamt
-          setTimeout(() => b.classList.remove('wrong'), 500); if (this.onSlip) this.onSlip(task);
-          cards.classList.add('wait'); this.later(() => play(true, false), 0.7); return;
-        }
-        for (let k = at; k < n; k++) place(k);                     // facit: kulorna visar ordningen och trappan hörs
-        this.busyUntil = performance.now() + stairs(0.7, 0.5) * 1000;
-        this.record(task, false); finish({ right: false });
+    const finish = (res) => { task.done = true; speak.classList.remove('sounding'); rita(); cb(res); };
+    const visaFacit = () => { rad = [...rank]; hand = null; rank.forEach((c, k) => { bitar[c].innerHTML = PIC.step(n > 1 ? k / (n - 1) : 0); bitar[c].classList.add('placed'); }); cards.classList.add('facit'); };
+    const valj = (i) => {                                            // ett tryck på en bit: den låter och blir vald
+      if (task.done) return; this.stop(); slack();
+      A.note('keys', task.notes[i], { dur: 0.6, vel: 0.9 }); bitar[i].classList.add('playing'); this.later(() => bitar[i].classList.remove('playing'), 0.45);
+      if (!task.guide || i === rank[framme()]) hand = i; rita();
+    };
+    bitar.forEach((b, i) => {
+      let d = null;
+      b.onpointerdown = (e) => { if (task.done) return; d = { x: e.clientX, y: e.clientY, drar: false }; try { b.setPointerCapture(e.pointerId); } catch { /* går bra utan */ } valj(i); };
+      b.onpointermove = (e) => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.drar && Math.hypot(dx, dy) < 14) return; d.drar = true; b.classList.add('dras'); b.style.transform = `translate(${dx}px, ${dy}px)`; };
+      b.onpointerup = b.onpointercancel = (e) => {
+        if (!d) return; const drog = d.drar; d = null; b.classList.remove('dras'); b.style.transform = ''; if (!drog || e.type === 'pointercancel' || task.done) return;
+        // Släppt: närmaste plats om fingret är på raden, facket om det är där, annars ligger biten kvar.
+        const x = e.clientX, y = e.clientY, inne = (r) => x >= r.left && x <= r.right && y >= r.top - 12 && y <= r.bottom + 12, R = radEl.getBoundingClientRect();
+        let k = null;
+        if (inne(R)) { let bast = 1e9; platser.forEach((p, j) => { const r = p.getBoundingClientRect(), a = Math.abs(x - (r.left + r.right) / 2); if (a < bast && a < r.width * 0.9) { bast = a; k = j; } }); }
+        else if (inne(fack.getBoundingClientRect())) k = -1;
+        if (k === null || (k >= 0 && !far(i, k)) || (k < 0 && task.guide)) return;
+        lagg(i, k); hand = null; rita();
       };
+      b.onclick = (e) => { e.stopPropagation(); if (e.detail === 0) valj(i); };        // fingret räknades när det landade. Ett click utan finger (robot, tangentbord) väljer
     });
+    platser.forEach((p, k) => { p.onclick = () => { if (task.done || hand === null || rad[k] !== null || !far(hand, k)) return; lagg(hand, k); hand = null; rita(); }; });
+    fack.onclick = () => { if (task.done || task.guide || hand === null || rad.indexOf(hand) < 0) return; lagg(hand, -1); hand = null; rita(); };      // en vald bit på raden går att lägga tillbaka
+    spela.onclick = () => { if (!task.done) spelaFoljd(rad.filter((x) => x !== null), false, true); };
+    speak.style.visibility = 'visible'; speak.classList.remove('sounding');
+    speak.querySelector('.again').onclick = () => { if (!task.done) spelaFoljd(minRad(), false, true); };
+    speak.querySelector('.slow').onclick = () => { if (!task.done) spelaFoljd(minRad(), true, true); };
+    klar.onclick = () => {
+      if (task.done || rad.includes(null)) return; this.stop(); slack();
+      const ratt = rad.filter((c, k) => c === rank[k]).length;
+      if (ratt === n) {
+        visaFacit(); this.busyUntil = performance.now() + trappa(0.35, 0.24) * 1000;
+        if (task.meet) { this.state.seen.order = 1; this.save(); return finish({ meet: true }); }
+        this.record(task, true); return finish({ right: true });
+      }
+      if (task.guide) return;
+      if (!slips++ && n > 2) {                                       // en gång till: raden hörs långsamt som den ligger, och går att ändra
+        if (this.onSlip) this.onSlip(task); cards.classList.add('skaka'); setTimeout(() => cards.classList.remove('skaka'), 500);
+        hand = null; rita(); this.later(() => spelaFoljd(rad, true, false), 0.5); return;
+      }
+      task.part = ratt / n; visaFacit(); this.busyUntil = performance.now() + trappa(0.7, 0.5) * 1000;
+      this.record(task, false); finish({ right: false });
+    };
+    // Provrobotarna (provsidan och staden) löser uppgiften med task.auto: bitarna läggs i rätt ordning och ✓ trycks.
+    task.auto = () => { if (task.done) return; rad = rank.map(() => null); hand = null; rita(); rank.forEach((c, k) => { if (rad[k] !== c) { bitar[c].click(); platser[k].click(); } }); klar.click(); };
+    rita();
+    // Först läser rösten frågan, sedan hörs bitarna en gång som de ligger i facket. Ett tryck avbryter, ingenting är låst.
+    this.later(() => spelaFoljd(bitar.map((_, i) => i), false, false), lead);
+    this.busyUntil = performance.now() + lead * 1000;
   }
 }
 // Tonerna som en bana kan behöva, räknade fram i förväg i lugn takt (en ton i taget med paus emellan), så att frågorna
@@ -451,8 +523,13 @@ export async function prewarm(types, pause = 120) {
 const MEETS = { hilo: ['hi', 'lo'], riktning: ['up', 'down'], same: ['same', 'diff'], highest: ['highest'], kontur: ['berg', 'dal'], order: ['order'], echo: ['echo'] };
 // ---------- Örats tråd ----------
 // Trappan för tonhöjd: först stora skillnader, sedan mindre och mindre. En ny sak i taget. mot = ett möt-kort.
+// Ombyggd 2027-01-01 efter Jespers besked: det lätta (samma eller olika) går fort ner till halvt tonsteg och kvartston, lägg i
+// ordning är en uppgift där man placerar toner och växer tidigt till fyra och fem, och den gamla extratråden Skärpning (mindre än
+// ett halvt tonsteg) ligger nu sist i samma trappa. Åttondelstonen väntar så länge det går. Ordningen här är ordningen i världarna
+// (stad/plan.js): steg 1 till 20 är värld 1, och steg 53 och framåt har ingen bana än.
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
-addTrad({ id: 'ora', namn: 'Öra: tonhöjd', om: 'Höra skillnad på toner, från en hel oktav ner till mindre än ett halvt tonsteg.', steg: [
+addTrad({ id: 'ora', namn: 'Öra: tonhöjd', om: 'Höra skillnad på toner och lägga dem i ordning, från en hel oktav ner till mindre än ett halvt tonsteg.', steg: [
+  // Orden: ljus och mörk, upp och ner, samma och olika
   R('hilo', 0, 'En ljus ton hörs. Tryck på kulan.', 'en ton kan vara ljus', 5, 'hi'), R('hilo', 0, 'En mörk ton hörs. Tryck på kulan.', 'en ton kan vara mörk', 5, 'lo'),
   R('hilo', 0, 'En ton hörs. Ljus eller mörk? Tonerna ligger mycket långt isär.'),
   R('count', 0, 'En, två eller tre toner hörs efter varandra. Hur många?', 'räkna toner'),
@@ -464,52 +541,55 @@ addTrad({ id: 'ora', namn: 'Öra: tonhöjd', om: 'Höra skillnad på toner, frå
   R('riktning', 1, 'Två toner en oktav isär. Upp eller ner?'),
   R('same', 0, 'Samma ton två gånger. Tryck på kortet.', 'två toner kan vara samma', 5, 'same'), R('same', 0, 'Två olika toner. Tryck på kortet.', 'två toner kan vara olika', 5, 'diff'),
   R('same', 0, 'Två toner. Samma eller olika? Olika betyder en hel oktav.'),
+  R('same', 1, 'Samma eller olika? Olika betyder ett helt tonsteg.'),
+  // Lägg i ordning: först två toner, sedan fler och fler med gott om rum emellan
+  R('order', -3, 'Två toner ligger i facket. Lägg dem på raden med hjälp, den mörka först. Tryck på ✓.', 'lägga toner i ordning', 5, 'order'),
+  R('order', -3, 'Två toner mycket långt isär, mer än en oktav. Lägg den mörka först. Lyssna på raden med ▶ och tryck ✓ när den är klar.', '', 5),
+  R('order', -2, 'Två toner lite närmare varandra, ungefär en kvint. Lägg dem från mörkast till ljusast.', '', 5),
+  R('order', -1, 'Tre toner mycket långt isär. Lägg dem från mörkast till ljusast.', 'tre toner att lägga i ordning', 5),
+  R('order', 0, 'Tre toner, en kvart eller kvint emellan. Från mörkast till ljusast.', '', 5),
+  R('same', 2, 'Samma eller olika? Olika betyder ett halvt tonsteg.', 'minsta steget på pianot', 6),
+  R('riktning', 2, 'Fyra toner med stora steg. Går de upp eller ner?', 'fler än två toner'),
+  R('order', 1, 'Fyra toner att lägga i ordning, en ters eller kvart emellan.', 'fyra toner', 6),
   R('highest', 0, 'Två högtalare låter i tur och ordning. Den som blinkar lät ljusast.', 'jämföra två toner', 5, 'highest'),
   R('highest', 0, 'Två högtalare, en oktav isär. Vilken lät ljusast?'),
-  R('riktning', 2, 'Fyra toner med stora steg. Går de upp eller ner?', 'fler än två toner'),
-  R('same', 1, 'Samma eller olika? Olika betyder en kvint.'),
   R('riktning', 3, 'Tre toner bredvid varandra. Upp eller ner?', 'små steg i stället för hopp'),
-  R('riktning', 4, 'Bara två toner, en ters isär. Upp eller ner?'),
+  R('order', 2, 'Fem toner att lägga i ordning, en ters eller kvart emellan.', 'fem toner', 6),
+  R('same', 3, 'Samma eller olika? Olika betyder en kvartston, mindre än pianots minsta steg.', 'mindre än pianots minsta steg', 7),
+  // Avstånden krymper
   R('highest', 1, 'Vilken lät ljusast? En kvint isär.'),
+  R('riktning', 4, 'Bara två toner, en ters isär. Upp eller ner?'),
+  R('order', 3, 'Fem toner tätare ihop, två eller tre halva tonsteg emellan.', '', 7),
+  R('highest', 2, 'Vilken lät ljusast? En ters isär.'),
+  R('order', 4, 'Fyra toner bredvid varandra, ett helt eller ett halvt tonsteg emellan.', 'toner bredvid varandra', 7),
   R('kontur', 0, 'Tre toner går upp och sedan ner, som ett berg. Tryck på bilden.', 'tre toner har en form', 6, 'berg'), R('kontur', 0, 'Tre toner går ner och sedan upp, som en dal. Tryck på bilden.', '', 6, 'dal'),
   R('kontur', 0, 'Tre toner. Berg eller dal? Stora hopp.', '', 6),
-  R('order', -3, 'Två toner mycket långt isär. Tryck på dem med hjälp, mörkast först.', 'lägga toner i ordning', 5, 'order'),
-  R('order', -3, 'Två toner mycket långt isär, mer än en oktav. Tryck på den mörka först.', '', 5),
-  R('order', -2, 'Två toner lite närmare varandra, ungefär en kvint. Mörkast först.', '', 5),
-  R('order', -1, 'Tre toner mycket långt isär. Mörkast först.', 'tre toner att lägga i ordning', 5),
-  R('order', 0, 'Tre toner långt isär. Tryck på dem från mörkast till ljusast.', '', 6),
-  R('same', 2, 'Samma eller olika? Olika betyder en ters.'),
-  R('kontur', 2, 'Vilken form? Tonerna ligger en ters isär.', '', 6),
-  R('highest', 2, 'Vilken lät ljusast? En ters isär.'),
-  R('order', 1, 'Tre toner närmare varandra. Mörkast först.', '', 6),
+  R('riktning', 5, 'Två toner bredvid varandra (ett eller ett halvt tonsteg). Upp eller ner?', '', 6),
   R('kontur', 1, 'Tre toner. Berg, dal, trappa upp eller trappa ner?', 'fyra former att välja bland', 6),
+  R('order', 5, 'Fem toner bredvid varandra, ett helt eller ett halvt tonsteg emellan.', '', 7),
   R('echo', 0, 'Två plattor spelar. Tryck på dem i samma ordning, med hjälp.', 'härma toner', 5, 'echo'),
   R('echo', 0, 'Två toner på plattorna. Härma dem. Plattorna lyser.', '', 5),
   R('count', 2, 'En till fyra toner, snabbt, och samma ton kan komma två gånger. Hur många?', '', 6),
   R('echo', 1, 'Tre toner på plattorna. Plattorna lyser.', '', 6),
-  R('riktning', 5, 'Två toner bredvid varandra (ett eller ett halvt tonsteg). Upp eller ner?', '', 6),
-  R('same', 3, 'Samma eller olika? Olika betyder ett helt tonsteg.', '', 6),
   R('highest', 3, 'Vilken lät ljusast? Ett helt tonsteg isär.', '', 6),
-  R('kontur', 3, 'Vilken form? Tonerna ligger ett helt tonsteg isär.', '', 7),
-  R('order', 2, 'Fyra toner. Mörkast först.', 'fyra toner att hålla i huvudet', 7),
-  R('echo', 2, 'Två toner. Bara den första plattan lyser, den andra måste höras.', 'härma utan att se', 6),
-  R('echo', 3, 'Tre toner. Bara den första plattan lyser.', '', 7),
-  R('same', 4, 'Samma eller olika? Olika betyder ett halvt tonsteg.', 'minsta steget på pianot', 7),
+  R('kontur', 2, 'Vilken form? Tonerna ligger en ters isär.', '', 6),
+  // Mindre än pianots minsta steg
+  R('riktning', 6, 'Två toner en kvartston isär. Upp eller ner?', '', 8),
+  R('order', 6, 'Tre toner med en kvartston emellan. Från mörkast till ljusast.', '', 8),
   R('highest', 4, 'Tre högtalare. Vilken lät ljusast?', 'tre toner att jämföra', 7),
-  R('order', 3, 'Fyra toner tätt ihop. Mörkast först.', '', 8),
+  R('kontur', 3, 'Vilken form? Tonerna ligger ett helt tonsteg isär.', '', 7),
+  R('echo', 2, 'Två toner. Bara den första plattan lyser, den andra måste höras.', 'härma utan att se', 6),
+  R('order', 7, 'Fyra toner med en kvartston emellan.', '', 8),
+  R('same', 4, 'Samma eller olika? Olika betyder en åttondels ton.', 'det minsta avståndet', 8),
+  // Har ingen bana än
+  R('highest', 5, 'Vilken lät ljusast? Ett halvt tonsteg isär.', '', 8),
+  R('echo', 3, 'Tre toner. Bara den första plattan lyser.', '', 7),
+  R('kontur', 4, 'Vilken form? Tonerna ligger ett halvt tonsteg isär.', '', 8),
+  R('highest', 6, 'Vilken lät ljusast? En kvartston.', '', 8),
   R('echo', 4, 'Fyra toner. Plattorna lyser.', 'fyra toner att hålla i huvudet', 7),
   R('echo', 5, 'Fyra toner. Bara den första plattan lyser.', '', 8),
-  R('kontur', 4, 'Vilken form? Tonerna ligger ett halvt tonsteg isär.', '', 8),
-  R('highest', 5, 'Vilken lät ljusast? Ett halvt tonsteg isär.', '', 8),
-] });
-// Skärpning: mindre än pianots minsta steg. En egen extratråd, så att den inte står i vägen för det som kommer efter.
-addTrad({ id: 'skarpning', namn: 'Öra: skärpning', om: 'Samma lyssnande som i örats tråd, men med skillnader som är mindre än ett halvt tonsteg. En extratråd.', steg: [
-  R('riktning', 6, 'Två toner en kvartston isär. Upp eller ner?', 'mindre än pianots minsta steg', 8),
-  R('same', 5, 'Samma eller olika? En kvartston.', '', 8),
-  R('highest', 6, 'Vilken lät ljusast? En kvartston.', '', 8),
-  R('order', 4, 'Tre toner med en kvartston emellan. Mörkast först.', '', 8),
-  R('riktning', 7, 'Två toner en åttondels ton isär. Upp eller ner?', 'ännu mindre', 8),
-  R('same', 6, 'Samma eller olika? En åttondels ton.', '', 8),
+  R('riktning', 7, 'Två toner en åttondels ton isär. Upp eller ner?', '', 8),
   R('highest', 7, 'Vilken lät ljusast? En åttondels ton.', '', 8),
+  R('order', 8, 'Tre toner med en åttondels ton emellan.', '', 8),
 ] });
 export { EarQuiz as Quiz };

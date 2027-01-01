@@ -19,5 +19,5 @@ import './andring.js';
 import './form.js';
 import './uttryck.js';
 import './lager.js';
-export { EarQuiz, Quiz, STAGES, LEVELS, prewarm, loadVoice } from './ear.js';
+export { EarQuiz, Quiz, STAGES, LEVELS, TYNGD, prewarm, loadVoice } from './ear.js';
 export { level, lage, klarat, rapport, TRADAR, SORTS, T, lang } from './bas.js';
