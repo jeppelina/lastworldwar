@@ -182,7 +182,7 @@ export const PLAN = [
     { namn: 'Tagg i trådar', mitt: true, nytt: {}, gammalt: { ackbyte: 1, byggack: 1, enflera: 2, rockack: 1, fem: 1, kontur: 3 } },
     { namn: 'Krockbilarna', nytt: { ackord: [18, 19] }, gammalt: { ackbyte: 1, byggack: 1, uppner: 1, count: 4 } },
     { namn: 'Lustiga huset', nytt: { ora: [57, 57] }, gammalt: { ackordrad: 0, starksvag: 2, hitta: 10, svarta: 2 } },
-    { namn: 'Vagnarna', nytt: { ackord: [20, 25] }, gammalt: { kontur: 4, ackordrad: 0, harmatang: 4, vilken: 2 } },
+    { namn: 'Vagnarna', nytt: { ackord: [20, 26] }, gammalt: { kontur: 4, ackordrad: 0, harmatang: 4, vilken: 2 } },
     { namn: 'Maskeraden', nytt: { gitarr: [14, 15] }, gammalt: { gladtuff: 0, kontur: 4, lasmelodi: 2 } },
     { namn: 'Trådloftet', nytt: { klang: [22, 25] }, gammalt: { strang: 2, band: 1, gladtuff: 0, highest: 4 } },
     { namn: 'Kulissen', nytt: { skalor: [17, 18] }, gammalt: { instrument: 5, instnamn: 3, strang: 2, band: 1, same: 4 } },

@@ -3,7 +3,7 @@
 // Orden till barnen: glad (dur), ledsen (moll), rockens ackord (grundton och kvint, bara två toner).
 // Det som går att räkna på ligger i rena funktioner överst och prövas i chord.test.mjs. Kontraktet står i MODULER.md.
 import * as A from '../audio.js';
-import { addSort, addText, addTrad, addOrd } from './bas.js';
+import { addSort, addText, addTrad, addOrd, say } from './bas.js';
 import { nameOf, isBlack, colorOf, inkOf, INK, ballSvg, tap, el, addStyle, rnd, pick, shuffle } from './ton.js';
 import { keyboard } from './klav.js';
 import { klocka, nyRunda, ljudtid, pulsVid, synk } from './klocka.js';
@@ -13,6 +13,8 @@ addStyle(new URL('./chord.css', import.meta.url));
 export const glad = (r) => [r, r + 4, r + 7];                    // dur
 export const tuff = (r) => [r, r + 3, r + 7];                    // moll
 export const rock = (r) => [r, r + 7];                           // rockens ackord: grundton och kvint
+// Durskalans sju toner från C. Ton 1, 3 och 5 i den är durackordet (möt-kortet ak_skala).
+export const DURSKALA = [60, 62, 64, 65, 67, 69, 71];
 export const kansla = (ack) => (ack.length === 2 ? 'rock' : ack[1] - ack[0] === 4 ? 'glad' : 'tuff');
 const vitaFran = (a, b) => { const v = []; for (let m = a; m <= b; m++) if (!isBlack(m)) v.push(m); return v; };
 // Ackordet man får på vita tangenter: ta en, hoppa över en, ta en, hoppa över en, ta en.
@@ -63,9 +65,9 @@ export const GOR = {
   },
   gladtuff(step) {
     const s = Math.min(4, step);
-    if (s === 0) { const r = pick([60, 60, 65, 55, 62, 57]), forst = Math.random() < 0.5, par = forst ? [glad(r), tuff(r)] : [tuff(r), glad(r)]; return { form: 'par', par, answer: forst ? '0' : '1', prompt: 'q_gladtuff_j', notes: uniq(par.flat()) }; }
+    if (s === 0) { const r = pick([60, 60, 65, 55, 62, 57]), forst = Math.random() < 0.5, par = forst ? [glad(r), tuff(r)] : [tuff(r), glad(r)]; return { form: 'par', par, answer: forst ? '0' : '1', svep: Math.random() < 0.5, prompt: 'q_gladtuff_j', notes: uniq(par.flat()) }; }
     const val = s === 4 ? ['glad', 'tuff', 'rock'] : ['glad', 'tuff'], k = pick(val), ack = { glad, tuff, rock }[k](rnd(55, 65));
-    return { form: 'ett', ack, val, answer: k, enitaget: s === 2, inst: s === 3 ? pick(['epiano', 'guitar', 'organ']) : s === 4 ? pick(['keys', 'epiano']) : 'keys', prompt: s === 4 ? 'q_gladtuff3' : 'q_gladtuff', notes: ack };
+    return { form: 'ett', ack, val, answer: k, enitaget: s === 2, svep: s !== 2 && k !== 'rock' && Math.random() < 0.5, inst: s === 3 ? pick(['epiano', 'guitar', 'organ']) : s === 4 ? pick(['keys', 'epiano']) : 'keys', prompt: s === 4 ? 'q_gladtuff3' : 'q_gladtuff', notes: ack };
   },
   mitten(step) {
     const s = Math.min(2, step), root = s < 2 ? 60 : pick(ROTTER), till = s === 0 ? 'tuff' : pick(['tuff', 'glad']), [lo, hi] = fonster(root);
@@ -104,12 +106,13 @@ export const MOT = {
   ak_tryck: (t) => Object.assign(t, { form: 'tryck', rad: [60, 60, 60, 67, 67, 67], slag: 0.8 }),
   ak_rock: (t) => Object.assign(t, { root: 60, ratt: 67, kand: vitaFran(61, 72), ringar: false, lo: 60, hi: 72, inst: 'keys' }),
   ak_hoppa: (t) => Object.assign(t, { root: 60, ack: [60, 64, 67], ringar: true, lo: 60, hi: 72 }),
-  ak_glad: (t) => Object.assign(t, { form: 'ett', par: null, ack: glad(60), val: ['glad'], answer: 'glad', enitaget: false, inst: 'keys' }),
-  ak_tuff: (t) => Object.assign(t, { form: 'ett', par: null, ack: tuff(60), val: ['tuff'], answer: 'tuff', enitaget: false, inst: 'keys' }),
-  ak_glad2: (t) => Object.assign(t, { form: 'ett', par: null, ack: glad(55), val: ['glad'], answer: 'glad', enitaget: false, inst: 'keys' }),
-  ak_tuff2: (t) => Object.assign(t, { form: 'ett', par: null, ack: tuff(57), val: ['tuff'], answer: 'tuff', enitaget: false, inst: 'keys' }),
-  ak_jamfor: (t) => Object.assign(t, { form: 'par', val: null, par: [glad(60), tuff(60)], answer: '0' }),
-  ak_tom: (t) => Object.assign(t, { form: 'ett', par: null, ack: rock(60), val: ['rock'], answer: 'rock', enitaget: false, inst: 'keys' }),
+  ak_glad: (t) => Object.assign(t, { form: 'ett', par: null, svep: true, ack: glad(60), val: ['glad'], answer: 'glad', enitaget: false, inst: 'keys' }),
+  ak_skala: (t) => Object.assign(t, { form: 'skala', par: null, val: null, answer: null, skala: DURSKALA, ack: glad(60), lo: 60, hi: 71 }),
+  ak_tuff: (t) => Object.assign(t, { form: 'ett', par: null, svep: true, ack: tuff(60), val: ['tuff'], answer: 'tuff', enitaget: false, inst: 'keys' }),
+  ak_glad2: (t) => Object.assign(t, { form: 'ett', par: null, svep: false, ack: glad(55), val: ['glad'], answer: 'glad', enitaget: false, inst: 'keys' }),
+  ak_tuff2: (t) => Object.assign(t, { form: 'ett', par: null, svep: false, ack: tuff(57), val: ['tuff'], answer: 'tuff', enitaget: false, inst: 'keys' }),
+  ak_jamfor: (t) => Object.assign(t, { form: 'par', val: null, svep: false, par: [glad(60), tuff(60)], answer: '0' }),
+  ak_tom: (t) => Object.assign(t, { form: 'ett', par: null, svep: false, ack: rock(60), val: ['rock'], answer: 'rock', enitaget: false, inst: 'keys' }),
   ak_flytta: (t) => Object.assign(t, { root: 60, till: 'tuff', start: 64, ratt: 63, kand: [63, 64], ringar: false, lo: 60, hi: 72 }),
   ak_flytta2: (t) => Object.assign(t, { root: 60, till: 'glad', start: 63, ratt: 64, kand: [63, 64], ringar: false, lo: 60, hi: 72 }),
   ak_lucka: (t) => Object.assign(t, { root: 60, ack: [60, 64, 67], fast: [60, 67], ratt: 64, lo: 60, hi: 72 }),
@@ -118,7 +121,7 @@ export const MOT = {
   ak_f: (t) => Object.assign(t, { rad: [60, 65, 67], pool: [60, 65, 67], ljus: true }),
   ak_lat: (t) => Object.assign(t, { n: 4, takt: false }),
 };
-const mot = (task, key) => { MOT[key](task); task.notes = uniq([...(task.notes || []), ...[task.ack, task.rad && task.rad.flatMap((r) => full(r)), task.par && task.par.flat(), task.kand].filter(Boolean).flat()]); };
+const mot = (task, key) => { MOT[key](task); task.notes = uniq([...(task.notes || []), ...[task.ack, task.skala, task.rad && task.rad.flatMap((r) => full(r)), task.par && task.par.flat(), task.kand].filter(Boolean).flat()]); };
 
 // ---------- Texter ----------
 addText({
@@ -127,7 +130,7 @@ addText({
     q_ackbyte: 'Samma eller byte?', q_ackbyte_tryck: 'Tryck när ackordet byts', m_ak_samma: 'Samma ackord hela tiden', m_ak_byte: 'Ackordet byts', m_ak_tryck: 'Tryck när ackordet byts',
     q_rockack: 'Hitta den andra tonen', m_ak_rock: 'Rockens ackord: två toner',
     q_byggack: 'Ta en, hoppa över en, ta en', m_ak_hoppa: 'Ta en, hoppa över en, ta en',
-    q_gladtuff: 'Glad eller ledsen?', q_gladtuff_j: 'Vilken lät glad?', q_gladtuff3: 'Glad, ledsen eller rock?', m_ak_glad: 'Ett glatt ackord kallas dur', m_ak_tuff: 'Ett ledset ackord kallas moll', m_ak_glad2: 'Också glatt: dur', m_ak_tuff2: 'Också ledset: moll', m_ak_jamfor: 'Först dur (glad), sedan moll (ledsen)', m_ak_tom: 'Rockens ackord: varken glad eller ledsen',
+    q_gladtuff: 'Glad eller ledsen?', q_gladtuff_j: 'Vilken lät glad?', q_gladtuff3: 'Glad, ledsen eller rock?', m_ak_glad: 'Ett glatt ackord kallas dur', m_ak_skala: 'Durskalan: 1, 3 och 5 blir durackordet', ak_135: 'Ton 1, 3 och 5 blir durackordet', tal_1: '1', tal_2: '2', tal_3: '3', tal_4: '4', tal_5: '5', tal_6: '6', tal_7: '7', m_ak_tuff: 'Ett ledset ackord kallas moll', m_ak_glad2: 'Också glatt: dur', m_ak_tuff2: 'Också ledset: moll', m_ak_jamfor: 'Först dur (glad), sedan moll (ledsen)', m_ak_tom: 'Rockens ackord: varken glad eller ledsen',
     q_mitten_tuff: 'Gör ackordet ledset', q_mitten_glad: 'Gör ackordet glatt', m_ak_flytta: 'Mittentonen ett litet steg ner: ledset', m_ak_flytta2: 'Mittentonen ett litet steg upp: glatt',
     q_acklucka: 'Vilken ton saknas?', m_ak_lucka: 'En ton saknas i ackordet',
     q_ackbas: 'Vilken baston passar?', m_ak_bas: 'Basen tar ackordets nedersta ton',
@@ -139,7 +142,7 @@ addText({
     q_ackbyte: 'Same or change?', q_ackbyte_tryck: 'Tap when the chord changes', m_ak_samma: 'The same chord all the time', m_ak_byte: 'The chord changes', m_ak_tryck: 'Tap when the chord changes',
     q_rockack: 'Find the other note', m_ak_rock: 'The rock chord: two notes',
     q_byggack: 'Take one, skip one, take one', m_ak_hoppa: 'Take one, skip one, take one',
-    q_gladtuff: 'Happy or sad?', q_gladtuff_j: 'Which one was happy?', q_gladtuff3: 'Happy, sad or rock?', m_ak_glad: 'A happy chord is called major', m_ak_tuff: 'A sad chord is called minor', m_ak_glad2: 'Happy too: major', m_ak_tuff2: 'Sad too: minor', m_ak_jamfor: 'First major (happy), then minor (sad)', m_ak_tom: 'The rock chord: neither happy nor sad',
+    q_gladtuff: 'Happy or sad?', q_gladtuff_j: 'Which one was happy?', q_gladtuff3: 'Happy, sad or rock?', m_ak_glad: 'A happy chord is called major', m_ak_skala: 'The major scale: 1, 3 and 5 make the major chord', ak_135: 'Notes 1, 3 and 5 make the major chord', m_ak_tuff: 'A sad chord is called minor', m_ak_glad2: 'Happy too: major', m_ak_tuff2: 'Sad too: minor', m_ak_jamfor: 'First major (happy), then minor (sad)', m_ak_tom: 'The rock chord: neither happy nor sad',
     q_mitten_tuff: 'Make the chord sad', q_mitten_glad: 'Make the chord happy', m_ak_flytta: 'The middle note one small step down: sad', m_ak_flytta2: 'The middle note one small step up: happy',
     q_acklucka: 'Which note is missing?', m_ak_lucka: 'One note is missing',
     q_ackbas: 'Which bass note fits?', m_ak_bas: 'The bass takes the lowest note of the chord',
@@ -158,9 +161,13 @@ function varm(inst, ms, dur) {
   const key = `${inst}:${ms.join('.')}:${HALLS[inst] ? dur : 0}`; if (VARMT.has(key)) return; VARMT.add(key);
   if (ETT[inst]) A.note(inst, ms, { when: A.now() + 0.01, dur: 0.05, gain: 0 }); else for (const m of ms) A.note(inst, m, { when: A.now() + 0.01, dur, gain: 0 });
 }
+// Ett lätt svep: tonerna i ett ackord kommer tätt efter varandra, nerifrån och upp, så att man hör att de är tre (Jesper
+// 2027-01-02: "lite arpeggio, minimalt"). SVEP är tiden mellan två toner. Används där ackordet ska höras som tre toner:
+// ibland i glad eller ledsen, när man har byggt ett ackord, och när en ton saknas. Inte i "en ton eller flera": där är det frågan.
+export const SVEP = 0.055;
 // Lägger ut en rad händelser så att de hörs i tid på plattans klocka (klocka.js). Allt räknas fram först, sedan tas tiden:
 // toner som hör ihop kommer då ihop. Går inte ljudet läggs inget ut, men starttiden gäller ändå.
-// h: { t (sekunder från start), ms (toner som låter samtidigt), dur, vel, inst } eller { t, trumma }. Svarar med starttiden
+// h: { t (sekunder från start), ms (toner som låter samtidigt), dur, vel, inst, svep (sekunder mellan tonerna) } eller { t, trumma }. Svarar med starttiden
 // på plattans klocka.
 function lagg(hs, lead = 0.07) {
   for (const h of hs) if (h.ms) varm(h.inst || 'keys', h.ms, h.dur || 1.2);
@@ -168,7 +175,7 @@ function lagg(hs, lead = 0.07) {
   for (const h of hs) {
     const w = ljudtid(t0 + h.t); if (w === null) break;          // ljudet går inte
     if (h.trumma) { A.drum(h.trumma, { when: w, vel: h.vel ?? 0.8 }); continue; }
-    const inst = h.inst || 'keys', o = { when: w, dur: h.dur || 1.2, vel: h.vel ?? 0.85 };
+    const inst = h.inst || 'keys', o = { when: w, dur: h.dur || 1.2, vel: h.vel ?? 0.85, strum: h.svep || 0 };
     if (ETT[inst]) A.note(inst, h.ms, o); else A.chord(inst, h.ms, o);
   }
   return t0;
@@ -393,7 +400,7 @@ addSort('byggack', {
         satta.add(m); kb.ball(m, true, kulaPa(m)).mark(m, 'ring', false); peka(); ui.progress(satta.size / 3);
         if (satta.size < 3) return;
         kb.enable(false); for (const x of ack) kb.mark(x, 'ratt');
-        return ui.finish(task.meet ? { meet: true } : { right: true }, kor(ui, [{ t: 0, ms: ack, dur: 1.8 }], 0.45));
+        return ui.finish(task.meet ? { meet: true } : { right: true }, kor(ui, [{ t: 0, ms: ack, dur: 1.8, svep: SVEP }], 0.45));
       }
       if (task.guide) return;
       blinka(kb.key(m), 'fel', 0.5); slips++;
@@ -408,23 +415,58 @@ addSort('byggack', {
   },
 });
 
+// Durskalan repeteras när durackordet får sitt namn (Jesper 2027-01-02): skalan spelas på tangenterna och tonerna räknas,
+// 1 till 7, med siffran på tangenten och i rösten. Sedan lyfts 1, 3 och 5 fram och hörs som ackord, och barnet trycker på dem.
+function skalkort(task, ui) {
+  const g = grind(task, ui), { skala, ack } = task, satta = new Set();
+  const kb = keyboard({ lo: task.lo, hi: task.hi, onPress: (m) => tryck(m) });
+  const yta = el('div', 'klavyta'); yta.appendChild(kb.el); ui.el.appendChild(yta);
+  for (const m of kb.map.keys()) if (isBlack(m)) kb.mark(m, 'vila');
+  const siffror = skala.map((m, i) => { const b = el('span', 'siffra', String(i + 1)); kb.key(m).appendChild(b); return b; });
+  const peka = () => { kb.clear('tapme'); const m = ack.find((x) => !satta.has(x)); if (m != null) kb.mark(m, 'tapme'); };
+  // Först räknas skalan. Sedan säger rösten vilka tre som blir ackordet, och de hörs en i taget och tillsammans.
+  function visa(slow, first) {
+    if (!first) ui.quiz.stop();
+    const steg = slow ? 1.15 : 0.85, lead = first ? ui.lead : 0;
+    const upp = skala.flatMap((m, i) => [{ t: i * steg, ms: [m], dur: steg * 0.95 }, { t: i * steg, gor: () => { kb.flash(m, steg * 0.6); siffror[i].classList.add('syns'); say('tal_' + (i + 1)); } }]);
+    const sek = kor(ui, upp, lead);
+    ui.quiz.later(() => {
+      const rost = say('ak_135');
+      siffror.forEach((b, i) => { b.classList.add('syns'); b.classList.toggle('ute', !ack.includes(skala[i])); b.classList.toggle('med', ack.includes(skala[i])); });
+      const tre = isar(ack, 'keys', slow ? 0.8 : 0.6), blink = ack.map((m, i) => ({ t: i * (slow ? 0.8 : 0.6), gor: () => kb.flash(m, 0.45) }));
+      const sek2 = kor(ui, [...tre, ...blink], rost ? rost + 0.1 : 0.5);
+      if (!g.open) ui.quiz.later(() => { g.unlock(); peka(); }, sek2 - 1.2);
+    }, sek + 0.25);
+  }
+  function tryck(m) {
+    if (!g.open || satta.has(m) || !ack.includes(m)) return;
+    satta.add(m); siffror[skala.indexOf(m)].classList.add('satt'); peka(); ui.progress(satta.size / ack.length);
+    if (satta.size < ack.length) return;
+    kb.enable(false); ui.quiz.stop(); for (const x of ack) kb.mark(x, 'ratt');
+    ui.finish({ meet: true }, kor(ui, [{ t: 0, ms: ack, dur: 1.8 }], 0.45));
+  }
+  ui.listen((slow) => visa(slow, false)); visa(false, true);
+  task.auto = () => g.when(() => ack.forEach((m) => kb.press(m)));
+}
+
 addSort('gladtuff', {
-  label: 'Glad eller ledsen', max: 4, weight: 1, meets: ['ak_glad', 'ak_tuff', 'ak_jamfor', 'ak_glad2', 'ak_tuff2'], meetAt: (s) => (s === 4 ? 'ak_tom' : null), range: [[55, 72]],
+  label: 'Glad eller ledsen', max: 4, weight: 1, meets: ['ak_glad', 'ak_skala', 'ak_tuff', 'ak_jamfor', 'ak_glad2', 'ak_tuff2'], meetAt: (s) => (s === 4 ? 'ak_tom' : null), range: [[55, 72]],
   make: (step) => GOR.gladtuff(step), meet: mot,
   render(task, ui) {
+    if (task.form === 'skala') return skalkort(task, ui);
     if (task.form === 'par') {
       // Jämför sida vid sida: samma grundton, först det ena och sedan det andra. Efter svaret får lådorna sina ansikten.
       const lador = [lada('#3d6fe0'), lada('#f08a2c')];
       return kortval(task, ui, {
         opts: task.par.map((_, i) => ({ id: String(i), html: lador[i] })), helt: true,
-        ljud: (slow, els) => task.par.flatMap((ack, i) => { const t = i * (slow ? 2.5 : 1.7), dur = slow ? 2.1 : 1.4; return [{ t, ms: ack, dur }, { t, gor: () => blinka(els[i], 'playing', dur * 0.85) }]; }),
+        ljud: (slow, els) => task.par.flatMap((ack, i) => { const t = i * (slow ? 2.5 : 1.7), dur = slow ? 2.1 : 1.4; return [{ t, ms: ack, dur, svep: task.svep ? SVEP : 0 }, { t, gor: () => blinka(els[i], 'playing', dur * 0.85) }]; }),
         efter: (els) => els.forEach((e, i) => { e.innerHTML = ANSIKTE[kansla(task.par[i])]; }),
       });
     }
     const ack = task.ack, inst = task.inst || 'keys';
     kortval(task, ui, {
       opts: task.val.map((k) => ({ id: k, html: ANSIKTE[k] })),
-      ljud: (slow) => (task.enitaget ? ack.map((m, i) => ({ t: i * (slow ? 0.8 : 0.5), ms: [m], dur: slow ? 0.9 : 0.6, inst })) : [{ t: 0, ms: ack, dur: slow ? 2.4 : 1.5, inst }]),
+      ljud: (slow) => (task.enitaget ? ack.map((m, i) => ({ t: i * (slow ? 0.8 : 0.5), ms: [m], dur: slow ? 0.9 : 0.6, inst })) : [{ t: 0, ms: ack, dur: slow ? 2.4 : 1.5, inst, svep: task.svep ? SVEP : 0 }]),
       facit: () => isar(ack, inst),
     });
   },
@@ -451,8 +493,8 @@ addSort('acklucka', {
     const { ack, fast } = task, med = (m) => [...fast, m].sort((a, b) => a - b);
     prova(task, ui, {
       lo: task.lo, hi: task.hi, fast, ratt: task.ratt,
-      mal: (slow) => (slow ? isar(ack, 'keys') : [{ t: 0, ms: ack, dur: 1.7 }]),
-      lat: (m) => [{ t: 0, ms: med(m), dur: 1.6 }],
+      mal: (slow) => (slow ? isar(ack, 'keys') : [{ t: 0, ms: ack, dur: 1.7, svep: SVEP }]),
+      lat: (m) => [{ t: 0, ms: med(m), dur: 1.6, svep: SVEP }],
       facit: () => isar(ack, 'keys'),
     });
   },
@@ -586,7 +628,7 @@ addSort('acklat', {
 // sedan glad och ledsen (många möt-kort och jämförelser före frågan), sedan flytta, lucka, bas, brickor och till sist en låt.
 // Orden som ska läras står framlyfta i rubriken, och rösten säger dem två gånger.
 const DM = { sv: ['dur', 'moll'], en: ['major', 'minor'] };
-addOrd({ m_ak_flera: { sv: ['ackord'], en: ['chord'] }, m_ak_glad: DM, m_ak_tuff: DM, m_ak_glad2: DM, m_ak_tuff2: DM, m_ak_jamfor: DM });
+addOrd({ m_ak_flera: { sv: ['ackord'], en: ['chord'] }, m_ak_skala: { sv: ['durskalan', 'durackordet'], en: ['major scale', 'major chord'] }, m_ak_glad: DM, m_ak_tuff: DM, m_ak_glad2: DM, m_ak_tuff2: DM, m_ak_jamfor: DM });
 
 const R = (sort, step, text, ny = '', fran = 5, mot) => ({ sort, step, text, ny, fran, mot });
 addTrad({ id: 'ackord', namn: 'Ackord', om: 'Från att höra om det är en ton eller flera, till att bygga ackord med tre toner, höra glad och ledsen, höra när ackordet byts och spela tre ackord till en melodi.', steg: [
@@ -611,6 +653,7 @@ addTrad({ id: 'ackord', namn: 'Ackord', om: 'Från att höra om det är en ton e
   R('ackordrad', 0, 'Tre ackord i rad med två brickor (C och G). Brickorna lyser när de spelas. Tryck i samma ordning.', '', 6),
   // Aldrig fler än två möt-kort i rad: motorn lägger en fråga ur en känd sort emellan (next i ear.js). Trappan står i samma ordning.
   R('gladtuff', 0, 'Ett glatt ackord hörs. Tryck på det glada ansiktet.', 'ett glatt ackord kallas dur, och tonerna kommer från durskalan', 6, 'ak_glad'),
+  R('gladtuff', 0, 'Durskalan spelas på tangenterna och tonerna räknas: 1, 2, 3, 4, 5, 6, 7. Sedan lyfts 1, 3 och 5 fram: de blir durackordet. Tryck på dem.', 'durackordet är ton 1, 3 och 5 i durskalan', 6, 'ak_skala'),
   R('gladtuff', 0, 'Ett ledset ackord hörs. Tryck på det ledsna ansiktet.', 'ett ledset ackord kallas moll', 6, 'ak_tuff'),
   R('gladtuff', 0, 'Två högtalare från samma ton: först glad, sedan ledsen. Tryck på den glada.', 'jämföra glad och ledsen sida vid sida', 6, 'ak_jamfor'),
   R('gladtuff', 0, 'Ett glatt ackord från en annan ton. Tryck på ansiktet.', '', 6, 'ak_glad2'),
