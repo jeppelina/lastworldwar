@@ -1,3 +1,4 @@
+@import url('./pekare.css');   /* handpekaren för dator, se pekare.css */
 :root { --panel:#1f2236; --panel2:#2a2e48; --line:#3a3f60; --text:#eef0fa; --dim:#9aa0bd; --gold:#ffc83d; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { margin:0; height:100%; overflow:hidden; background:#141622; color:var(--text); font:600 15px/1.3 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
