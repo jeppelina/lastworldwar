@@ -105,7 +105,7 @@ const OKEN = [
       for (let i = 0; i < 4; i++) foe(g, OKENFOES.konvoj, lerp(W + 30 + i * 34, -150 + i * 34, del(t, 1, 7.4)), gy + 5 - q.P * 2.2, t + i, 1, { puls: { p: q.P, n: q.n } });
       for (let i = 0; i < 3; i++) damm(f, lerp(W + 150, -20, del(t, 1, 7.4)) + i * 8, gy + 6, (t * 1.7 + i / 3) % 1, '#a88a80', 6, 14);
     } },
-  { id: 'oken3', titel: 'Motoröknen', titelAt: 3, sv: 'Den värsta heter Dunderbussen. Slå i takt, du också!', en: 'The worst one is the Thunder Bus. Keep the beat, you too!', dur: 8,
+  { id: 'oken3', titel: 'Motoröknen', titelAt: 3, sv: 'Den värsta heter Dunderbussen. Hitta tonerna, och spela din egen melodi!', en: 'The worst one is the Thunder Bus. Find the notes, and play your own tune!', dur: 8,
     init(x) { return { B: okenBackdrop(x.W, x.H, x.gy, 'arena', 2) }; }, skak: (t) => max(skak(t, 0.3, 2, 0.5), slagAt(t).P * 0.35 * del(t, 0.3, 1)),
     ljud(A, t0) { trummor(A, t0, 7.6); for (let i = 0; i < 6; i++) A.drum('tom', { when: t0 + i * PULS * 2, vel: 1, rate: 0.32 }); A.drum('crash', { when: t0 + PULS * 4, vel: 0.6 }); },
     draw(x) {
