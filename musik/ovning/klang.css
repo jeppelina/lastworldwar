@@ -2,3 +2,6 @@
 .card:has(.kl-namn) { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
 .card:has(.kl-namn) .ic { flex:1; min-height:0; height:auto; max-height:76%; }
 .kl-namn { flex:none; font-weight:800; font-size:clamp(15px, 2.8vmin, 24px); line-height:1.1; color:#1d1b2e; }
+/* Foton av instrumenten: hela bilden syns, oavsett om den är bred (flöjt, bas) eller hög (saxofon, harpa) */
+.card.ear .ic.kl-foto { width:auto; height:auto; max-width:min(92cqw, 300px); max-height:min(92cqh, 250px); object-fit:contain; border-radius:10px; border:3px solid #1d1b2e; background:#fff; }
+.card:has(.kl-namn) .ic.kl-foto { flex:0 1 auto; min-height:0; max-height:min(72cqh, 230px); }

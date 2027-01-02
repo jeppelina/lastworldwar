@@ -1,6 +1,6 @@
 {
  "sr": 44100,
- "built": "2026-12-29",
+ "built": "2027-01-02",
  "inst": {
   "upright": {
    "name": "Upright piano",
@@ -284,6 +284,231 @@
      "midi": 51,
      "file": "growly/51.flac",
      "cents": 3.5
+    }
+   ]
+  },
+  "cflute": {
+   "name": "Flute",
+   "notes": [
+    {
+     "midi": 69,
+     "file": "cflute/69.flac",
+     "cents": 0
+    },
+    {
+     "midi": 72,
+     "file": "cflute/72.flac",
+     "cents": 0
+    },
+    {
+     "midi": 76,
+     "file": "cflute/76.flac",
+     "cents": -0.1
+    },
+    {
+     "midi": 81,
+     "file": "cflute/81.flac",
+     "cents": 0
+    },
+    {
+     "midi": 84,
+     "file": "cflute/84.flac",
+     "cents": 0
+    },
+    {
+     "midi": 88,
+     "file": "cflute/88.flac",
+     "cents": 0.2
+    }
+   ]
+  },
+  "trumpet": {
+   "name": "Trumpet",
+   "notes": [
+    {
+     "midi": 63,
+     "file": "trumpet/63.flac",
+     "cents": 0.2
+    },
+    {
+     "midi": 67,
+     "file": "trumpet/67.flac",
+     "cents": 8.1
+    },
+    {
+     "midi": 70,
+     "file": "trumpet/70.flac",
+     "cents": 4.5
+    },
+    {
+     "midi": 74,
+     "file": "trumpet/74.flac",
+     "cents": 10.3
+    },
+    {
+     "midi": 77,
+     "file": "trumpet/77.flac",
+     "cents": 2.3
+    },
+    {
+     "midi": 81,
+     "file": "trumpet/81.flac",
+     "cents": 5.7
+    }
+   ]
+  },
+  "violin": {
+   "name": "Violin",
+   "notes": [
+    {
+     "midi": 60,
+     "file": "violin/60.flac",
+     "cents": -7.9
+    },
+    {
+     "midi": 69,
+     "file": "violin/69.flac",
+     "cents": 22.7
+    },
+    {
+     "midi": 76,
+     "file": "violin/76.flac",
+     "cents": 24.1
+    },
+    {
+     "midi": 81,
+     "file": "violin/81.flac",
+     "cents": -9.3
+    }
+   ]
+  },
+  "cello": {
+   "name": "Cello",
+   "notes": [
+    {
+     "midi": 36,
+     "file": "cello/36.flac",
+     "cents": 5.4
+    },
+    {
+     "midi": 45,
+     "file": "cello/45.flac",
+     "cents": 0.1
+    },
+    {
+     "midi": 51,
+     "file": "cello/51.flac",
+     "cents": 3.3
+    },
+    {
+     "midi": 60,
+     "file": "cello/60.flac",
+     "cents": -1.9
+    }
+   ]
+  },
+  "dbass": {
+   "name": "Double bass, plucked",
+   "notes": [
+    {
+     "midi": 36,
+     "file": "dbass/36.flac",
+     "cents": 13
+    },
+    {
+     "midi": 40,
+     "file": "dbass/40.flac",
+     "cents": -5.6
+    },
+    {
+     "midi": 45,
+     "file": "dbass/45.flac",
+     "cents": 37.1
+    },
+    {
+     "midi": 52,
+     "file": "dbass/52.flac",
+     "cents": 1.9
+    }
+   ]
+  },
+  "tsax": {
+   "name": "Tenor saxophone",
+   "notes": [
+    {
+     "midi": 52,
+     "file": "tsax/52.flac",
+     "cents": 0.1
+    },
+    {
+     "midi": 58,
+     "file": "tsax/58.flac",
+     "cents": 0.1
+    },
+    {
+     "midi": 66,
+     "file": "tsax/66.flac",
+     "cents": -0.1
+    },
+    {
+     "midi": 74,
+     "file": "tsax/74.flac",
+     "cents": 0.1
+    }
+   ]
+  },
+  "accordion": {
+   "name": "Accordion",
+   "notes": [
+    {
+     "midi": 50,
+     "file": "accordion/50.flac",
+     "cents": 35.1
+    },
+    {
+     "midi": 55,
+     "file": "accordion/55.flac",
+     "cents": 15.4
+    },
+    {
+     "midi": 59,
+     "file": "accordion/59.flac",
+     "cents": 27.3
+    },
+    {
+     "midi": 62,
+     "file": "accordion/62.flac",
+     "cents": 33.1
+    },
+    {
+     "midi": 67,
+     "file": "accordion/67.flac",
+     "cents": 8.8
+    }
+   ]
+  },
+  "harp": {
+   "name": "Harp",
+   "notes": [
+    {
+     "midi": 52,
+     "file": "harp/52.flac",
+     "cents": -4.4
+    },
+    {
+     "midi": 62,
+     "file": "harp/62.flac",
+     "cents": -12.7
+    },
+    {
+     "midi": 69,
+     "file": "harp/69.flac",
+     "cents": -9
+    },
+    {
+     "midi": 79,
+     "file": "harp/79.flac",
+     "cents": -5.6
     }
    ]
   }

@@ -12,8 +12,8 @@ const KEY = 'musik-sound';
 export const prefs = Object.assign({ kit: 'tight', bass: 'bass', gtr: 'crunch', keys: 'piano', vol: 0.9 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 export function setPref(k, v) { prefs[k] = v; localStorage.setItem(KEY, JSON.stringify(prefs)); if (k === 'vol' && master) master.gain.value = v; if (ctx && isSampled(v)) loadSamples(v); }
 // Hur starkt varje instrument ligger i mixen, och hur mycket rumsklang det får.
-const GAIN = { upright: 0.9, gclean: 0.75, gdist: 0.55, growly: 0.85, piano: 0.8, epiano: 0.6, guitar: 0.9, crunch: 0.55, heavy: 0.5, bass: 0.75, sbass: 0.42, organ: 0.42, flute: 0.5, brass: 0.42, lead: 0.34 };
-const ROOM = { upright: 0.14, gclean: 0.16, gdist: 0.1, growly: 0.02, piano: 0.16, epiano: 0.18, guitar: 0.16, crunch: 0.1, heavy: 0.1, bass: 0.02, sbass: 0.02, organ: 0.14, flute: 0.22, brass: 0.18, lead: 0.14 };
+const GAIN = { upright: 0.9, gclean: 0.75, gdist: 0.55, growly: 0.85, cflute: 0.38, trumpet: 0.55, violin: 0.5, cello: 0.55, dbass: 0.9, tsax: 0.42, accordion: 0.55, harp: 0.9, piano: 0.8, epiano: 0.6, guitar: 0.9, crunch: 0.55, heavy: 0.5, bass: 0.75, sbass: 0.42, organ: 0.42, flute: 0.5, brass: 0.42, lead: 0.34 };
+const ROOM = { upright: 0.14, gclean: 0.16, gdist: 0.1, growly: 0.02, cflute: 0.2, trumpet: 0.16, violin: 0.18, cello: 0.16, dbass: 0.04, tsax: 0.12, accordion: 0.1, harp: 0.18, piano: 0.16, epiano: 0.18, guitar: 0.16, crunch: 0.1, heavy: 0.1, bass: 0.02, sbass: 0.02, organ: 0.14, flute: 0.22, brass: 0.18, lead: 0.14 };
 const DGAIN = { kick: 0.95, snare: 0.7, hat: 0.3, openHat: 0.3, clap: 0.6, tom: 0.7, crash: 0.4, cowbell: 0.45, shaker: 0.4, tick: 0.5, tock: 0.4 };
 const DROOM = { snare: 0.1, clap: 0.14, tom: 0.1, crash: 0.12 };
 const HELD = { organ: 1, flute: 1, brass: 1, lead: 1 };       // toner som hålls ut i stället för att klinga av
@@ -21,8 +21,10 @@ const HELD = { organ: 1, flute: 1, brass: 1, lead: 1 };       // toner som håll
 // ---------- Inspelade ljud ----------
 // Fria inspelningar (CC0) i samples/, gjorda av samples-build.mjs. De hämtas först när de är valda på sidan Sounds.
 // Tills de är hämtade, eller om hämtningen misslyckas, spelas det framräknade ljudet i FALLBACK i stället.
-const FALLBACK = { upright: 'piano', gclean: 'guitar', gdist: 'crunch', growly: 'bass' }, KITBACK = { rusty: 'rock' };
-const RELEASE = { upright: 0.18, gclean: 0.07, gdist: 0.06, growly: 0.07 };
+// De åtta sista (flöjt till harpa) används av tråden Klang (ovning/klang.js), som väntar på inspelningen: reservljudet låter
+// inte som instrumentet och är bara till för att inget ska bli tyst om hämtningen misslyckas.
+const FALLBACK = { upright: 'piano', gclean: 'guitar', gdist: 'crunch', growly: 'bass', cflute: 'flute', trumpet: 'brass', violin: 'lead', cello: 'organ', dbass: 'bass', tsax: 'brass', accordion: 'organ', harp: 'guitar' }, KITBACK = { rusty: 'rock' };
+const RELEASE = { upright: 0.18, gclean: 0.07, gdist: 0.06, growly: 0.07, cflute: 0.12, trumpet: 0.1, violin: 0.15, cello: 0.18, dbass: 0.1, tsax: 0.12, accordion: 0.1, harp: 0.3 };
 const BASE = new URL('./samples/', import.meta.url);
 let manifest = null, manifestP = null;
 const sbuf = new Map(), sstate = new Map(), swait = new Map(); let hatFlip = 0;

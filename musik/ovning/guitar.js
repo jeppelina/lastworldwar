@@ -542,15 +542,17 @@ addTrad({ id: 'gitarr', namn: 'Gitarr', om: 'Från att höra att tjocka stränga
   R('strang', 0, 'En sträng låter utan att synas. Var det den tjockaste eller den tunnaste?', 'höra vilken sträng det var'),
   R('band', 0, 'Gå uppför den tunnaste strängen, band för band. Tonen blir ljusare för varje steg.', 'närmare kroppen blir tonen ljusare', 5, 'uppfor'),
   R('band', 0, 'En plats lyser och låter. Tryck på en plats på samma sträng som låter ljusare.'),
+  // Jesper 2027-01-01: gitarren kommer in sent och långsamt, och det första den ska ge är att C, D och E finns där också.
+  // Därför kommer tonerna på halsen före strängarnas namn.
+  R('gtrhitta', 0, 'C, D och E sitter som kulor på halsen. Tryck på var och en och lyssna.', 'tonerna C, D och E på gitarren', 5, 'cde'),
+  R('gtrhitta', 0, 'Tonen hörs först. Hitta C, D eller E. Kulorna sitter kvar.'),
+  R('gtrharma', 0, 'Två toner spelas och lyser. Tryck på dem i samma ordning, med hjälp.', 'härma toner på halsen', 5, 'harma'),
+  R('gtrharma', 0, 'Två toner bland C, D och E. Härma dem. Platserna lyser när de spelas.'),
   R('strangnamn', 0, 'Den tunnaste strängen låter och får sitt namn: E. Tryck på den.', 'strängen E (den tunna)', 5, 'e1'),
   R('strangnamn', 0, 'Nästa sträng heter B. Tryck på den.', 'strängen B', 5, 'b'),
   R('strang', 1, 'Tre strängar långt isär. Vilken lät?'),             // en fråga mellan möt-korten: aldrig fler än två i rad
   R('strangnamn', 0, 'Den tredje strängen heter G. Tryck på den.', 'strängen G', 5, 'g'),
   R('strangnamn', 0, 'Hitta E, B eller G bland de tre tunna strängarna. Namnen står som kulor vid huvudet.', '', 6),
-  R('gtrhitta', 0, 'C, D och E sitter som kulor på halsen. Tryck på var och en och lyssna.', 'tonerna C, D och E på gitarren', 5, 'cde'),
-  R('gtrhitta', 0, 'Tonen hörs först. Hitta C, D eller E. Kulorna sitter kvar.'),
-  R('gtrharma', 0, 'Två toner spelas och lyser. Tryck på dem i samma ordning, med hjälp.', 'härma toner på halsen', 5, 'harma'),
-  R('gtrharma', 0, 'Två toner bland C, D och E. Härma dem. Platserna lyser när de spelas.'),
   R('strang', 2, 'Tre strängar bredvid varandra (de tre tjocka eller de tre tunna). Vilken lät?', 'grannsträngar ligger närmare i ton', 6),
   R('band', 1, 'En plats lyser. Tryck på en ljusare eller en mörkare, det som bilden och rösten säger.', 'mörkare är åt huvudets håll', 6),
   R('gtrhitta', 1, 'Hitta C, D eller E. Nu sitter bara färgprickar på platserna.', 'bokstaven är borta, färgen är kvar', 6),
