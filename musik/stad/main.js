@@ -178,7 +178,7 @@ async function startBattle(i, node, prov, k = 0) {                              
   }
   const V = VARLDAR[k], L = V.banor[i], level = { ...(prov || nivaAv(L.bana, (await ovningar()).level)), kind: L.kind, land: V.land, band: !prov && L.band, final: !prov && L.bana.final }, lv = B.levelOf(P), worn = B.wornOf(P); prewarm(Object.keys(level.types), 250);
   if (battle) battle.destroy(); show('battle');
-  const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear;
+  const prova = P.demo || DEMO, lage = prova ? demoLage(P, level) : P.ear; if (prova) delete level.ikapp;          // Demo provar banan som planen har den, utan att lära ut det som saknas först (ikapp i ovning/bas.js)
   quiz = new EarQuiz({ level, state: lage, save: prova ? () => { for (const x in lage) if (!LAGE.includes(x)) P.ear[x] = lage[x]; save(); } : save }); const mine = quiz;
   pagar({ v: V.id, i }); battle = new CityBattle($('battle-root'), { onStopp: (vad, sort, steg, fel) => handelse('stopp', { vad, sort, steg, fel, bana: V.id + ':' + i }),  profile: { name: nameOf(P), look: look(P), level: lv, eq: {} }, worn, hero: prova ? B.expected(L.rec) : B.stats(lv, worn), fights: B.foes(k, i, DEFS, P), worldIdx: 50, nodeIdx: i, node: { type: node.type, name: node.name, rec: L.rec, ease: 1, waves: L.fights.map((f) => f[0]) }, level,
     words: [], quiz, mini: false, play: () => Promise.resolve(), sfx, voiceIdle: () => mine.idle(), onEnd: (r) => endBattle(r, i, node, k) });

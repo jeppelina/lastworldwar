@@ -138,10 +138,11 @@ export function linjeUppgift(step) {
 }
 
 // steghopp: den första tonen visas på tangenterna, nästa är ett steg (grannen) eller ett hopp (över en tangent) bort.
-export const STEGHOPP = [{ n: 2, drag: [1] }, { n: 2, drag: [1, 2, 2] }, { n: 3, drag: [1, 1, 2] }];
+// hogst = det högsta läget (0 = C): först bara C, D och E, som barnet kan som noter när steg och hopp kommer, sedan C till G och sist C till B.
+export const STEGHOPP = [{ n: 2, drag: [1], hogst: 2 }, { n: 2, drag: [1, 2, 2], hogst: 4 }, { n: 3, drag: [1, 1, 2], hogst: 6 }];
 export function steghoppUppgift(step) {
   const S = steg(STEGHOPP, step); let p;
-  do { p = [rnd(0, 6)]; while (p.length < S.n) p.push(p[p.length - 1] + pick(S.drag) * (Math.random() < 0.5 ? 1 : -1)); } while (p.some((x) => x < 0 || x > 6));
+  do { p = [rnd(0, S.hogst)]; while (p.length < S.n) p.push(p[p.length - 1] + pick(S.drag) * (Math.random() < 0.5 ? 1 : -1)); } while (p.some((x) => x < 0 || x > S.hogst));
   return { pos: p, notes: p.map(tonAv), answer: p.map(tonAv) };
 }
 
@@ -442,24 +443,22 @@ addSort('lasmelodi', { label: 'Läs en melodi', max: LASMELODI.length - 1, meets
 // ---------- Tråden ----------
 // Först begrepp utan namn (högt och lågt, linje och mellanrum, steg och hopp), sedan en not i taget med stöd som tas bort.
 const R = (sort, step, fran, text, ny = '', mot) => ({ sort, step, fran, text, ny, mot });
+// Ordningen sedan 2027-01-02 (Jesper: notövningarna var svåra, man måste ha fattat hur noter fungerar för att göra dem):
+// det handfasta först. Noten C och D med färg och bokstav, där tangenten har samma färgprick, kommer direkt efter upp och ner.
+// Linje och mellanrum kommer när färgen ska bort, och steg och hopp först när C, D och E är kända, så att ett steg är C till D.
 export const NOTER = addTrad({ id: 'noter', namn: 'Noter', om: 'Från att en kula högre upp är en ljusare ton, till att läsa en kort melodi i notsystemet och spela den på tangenterna.', steg: [
   R('uppner', 0, 5, 'Två kulor i ett notsystem, en långt ner och en högt upp. De låter. Tryck på dem.', 'kulor i ett notsystem: högt upp låter ljust', 'not_hog'),
   R('uppner', 0, 5, 'Två toner långt isär hörs. Vilken bild stämmer, den som går upp eller den som går ner?'),
   R('uppner', 1, 6, 'Tre toner hörs. Fyra bilder att välja på.', 'tre toner i rad'),
-  R('linje', 0, 5, 'En kula på en linje. Linjen lyser. Tryck på bilden.', 'en kula kan sitta på en linje', 'not_pa'),
-  R('linje', 0, 5, 'En kula i ett mellanrum. Mellanrummet lyser. Tryck på bilden.', 'en kula kan sitta i ett mellanrum', 'not_mellan'),
-  R('linje', 0, 5, 'En kula. Sitter den på en linje eller i ett mellanrum?'),
-  R('linje', 1, 6, 'Fyra kulor. Tryck på alla som sitter på en linje (eller i ett mellanrum, bilden visar vilket).', 'leta bland flera kulor'),
-  R('steghopp', 0, 6, 'Från en linje till mellanrummet bredvid är ett steg. Tryck på tangenterna som blinkar.', 'ett steg är tangenten bredvid', 'not_steg'),
-  R('steghopp', 0, 6, 'Två toner ett steg isär. Den första tangenten lyser. Spela båda.'),
-  R('steghopp', 1, 6, 'Från en linje till nästa linje är ett hopp. Tryck på tangenterna som blinkar.', 'ett hopp går över en tangent', 'not_hopp'),
-  R('steghopp', 1, 6, 'Två toner, ett steg eller ett hopp isär. Den första lyser.'),
-  R('steghopp', 2, 7, 'Tre toner med steg och hopp. Den första lyser.', 'tre toner i rad'),
   R('lasnot', 0, 6, 'Noten C sitter på en egen liten linje under systemet. Tryck på C.', 'noten C', 'not_c'),
   R('lasnot', 0, 6, 'Noten C med färg och bokstav. Tangenten har samma färgprick.'),
   R('lasnot', 1, 6, 'Noten D hänger under nedersta linjen. Tryck på D.', 'noten D', 'not_d'),
   R('lasnot', 1, 6, 'C eller D, med färg och bokstav. Tangenterna har färgprickar.'),
   R('lasnot', 2, 6, 'C eller D, bara färg. Tangenterna har färgprickar.', 'utan bokstav i noten'),
+  R('linje', 0, 5, 'En kula på en linje. Linjen lyser. Tryck på bilden.', 'en kula kan sitta på en linje', 'not_pa'),
+  R('linje', 0, 5, 'En kula i ett mellanrum. Mellanrummet lyser. Tryck på bilden.', 'en kula kan sitta i ett mellanrum', 'not_mellan'),
+  R('linje', 0, 5, 'En kula. Sitter den på en linje eller i ett mellanrum?'),
+  R('linje', 1, 6, 'Fyra kulor. Tryck på alla som sitter på en linje (eller i ett mellanrum, bilden visar vilket).', 'leta bland flera kulor'),
   R('lasnot', 3, 7, 'C eller D som svart not. Tangenterna har bokstäver.', 'svart not: platsen avgör'),
   R('lasnot', 4, 7, 'C eller D, utan stöd.', 'utan stöd'),
   R('skrivnot', 0, 7, 'Tangenten C lyser. Tryck på platsen som blinkar i notsystemet.', 'sätta noten själv', 'not_skriv'),
@@ -469,6 +468,11 @@ export const NOTER = addTrad({ id: 'noter', namn: 'Noter', om: 'Från att en kul
   R('lasnot', 6, 7, 'C, D eller E som svart not. Tangenterna har bokstäver.'),
   R('lasnot', 7, 7, 'C, D eller E, utan stöd.'),
   R('skrivnot', 1, 7, 'En tangent lyser (C, D eller E). Tre platser att välja på.', 'tre platser'),
+  R('steghopp', 0, 6, 'Från en linje till mellanrummet bredvid är ett steg. Tryck på tangenterna som blinkar.', 'ett steg är tangenten bredvid', 'not_steg'),
+  R('steghopp', 0, 6, 'Två toner ett steg isär. Den första tangenten lyser. Spela båda.'),
+  R('steghopp', 1, 6, 'Från en linje till nästa linje är ett hopp. Tryck på tangenterna som blinkar.', 'ett hopp går över en tangent', 'not_hopp'),
+  R('steghopp', 1, 6, 'Två toner, ett steg eller ett hopp isär. Den första lyser.'),
+  R('steghopp', 2, 7, 'Tre toner med steg och hopp. Den första lyser.', 'tre toner i rad'),
   R('lasmelodi', 0, 7, 'Tre noter i rad. Spela dem från vänster. Tangenten som blinkar är på tur.', 'flera noter i rad', 'not_melodi'),
   R('lasmelodi', 0, 7, 'Två noter i rad (C, D, E) med färg. Spela dem i ordning.'),
   R('lasmelodi', 1, 7, 'Två svarta noter i rad.', 'utan färg'),

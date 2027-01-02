@@ -85,6 +85,42 @@ export function level(spec) {
   }
   return { types, fresh, nya };
 }
+// Ikapp. En bana lär ut sitt fönster i tråden. Men planen läggs om ibland, och övningar byts, efter att ett barn har spelat
+// banan där ett steg lärs ut. Då stod barnet inför steg som bygger på något det aldrig hade fått (Jesper 2027-01-02: noter
+// utan att ha blivit introducerad till noter). Därför: har barnet varken klarat eller fått (state.lart, se record i ear.js) ett frågesteg som planen lägger
+// i en tidigare bana i samma tråd, börjar banan där i stället, med högst två frågesteg, i trådens ordning. Barnet ställs på
+// det steget om det står högre, och stegets möt-kort visas igen. L.ikapp = { spec, fore, gammalt } sätts av nivaAv i stad/plan.js: banans fönster, trådens
+// fönster i tidigare banor (nummer från noll) och det banan repeterar. Utan L.ikapp (provsidan, Trådar i Demo) ändras inget.
+export function ikapp(L, state) {
+  if (!L || !L.ikapp || !state) return L;
+  const { spec, fore, gammalt = {} } = L.ikapp, fatt = (r) => klarat(state, r.sort, r.step) || (state.lart || {})[r.sort + '@' + r.step];
+  const types = { ...L.types }, fresh = [...L.fresh], nya = []; let andrat = false;
+  for (const [id, [from, to]] of Object.entries(spec)) {
+    const t = TRADAR.find((x) => x.id === id); if (!t) continue;
+    const fraga = (i) => t.steg[i] && !t.steg[i].mot, egna = [], luckor = [];
+    for (let i = from; i <= to; i++) if (fraga(i)) egna.push(i);
+    for (const [a, b] of fore[id] || []) for (let i = a; i <= b; i++) if (fraga(i) && i < from && !fatt(t.steg[i]) && !luckor.includes(i)) luckor.push(i);
+    luckor.sort((a, b) => a - b);
+    const lika = (i, j) => t.steg[i].sort === t.steg[j].sort && t.steg[i].step === t.steg[j].step;
+    const tar = luckor.length ? [...luckor, ...egna.filter((i) => !fatt(t.steg[i]))].filter((i, n, A) => A.findIndex((j) => lika(i, j)) === n).slice(0, 2) : egna;
+    if (luckor.length) {
+      andrat = true;
+      for (let i = from; i <= to; i++) { const k = t.steg[i].sort; if (k in gammalt) types[k] = Math.max(gammalt[k], 0); else delete types[k]; const f = fresh.indexOf(k); if (f >= 0) fresh.splice(f, 1); }
+      for (const i of tar) {
+        const r = t.steg[i]; types[r.sort] = Math.max(types[r.sort] ?? -Infinity, r.step);
+        if (!t.steg.some((x, j) => j < tar[0] && !x.mot && x.sort === r.sort) && !fresh.includes(r.sort)) fresh.push(r.sort);          // sorten börjar här
+        if (i >= from) continue;
+        if ((state.step[r.sort] || 0) > r.step) { state.step[r.sort] = r.step; state.streak[r.sort] = 0; state.fel[r.sort] = 0; }
+        // Stegets möt-kort visas igen, också om barnet har sett dem en gång: det är introduktionen som saknades. Nollas i
+        // stället för att tas bort, så att det följer med till barnets andra enheter (stad/synk.js).
+        if (state.seen[r.sort + '@' + r.step]) state.seen[r.sort + '@' + r.step] = 0;
+        if (state.seen[r.sort] && !t.steg.some((x, j) => j < i && !x.mot && x.sort === r.sort)) state.seen[r.sort] = 0;
+      }
+    }
+    for (const i of tar) if (!nya.some((n) => n[0] === t.steg[i].sort && n[1] === t.steg[i].step)) nya.push([t.steg[i].sort, t.steg[i].step]);
+  }
+  return andrat ? { ...L, types, fresh, nya } : L;
+}
 // I hur många banor ett barn har klarat ett steg. Ett svårare steg i samma sort räknas också: den som klarar det kan det lättare.
 export function klarat(state, sort, steg) {
   let n = 0; const klar = (state && state.klar) || {};
